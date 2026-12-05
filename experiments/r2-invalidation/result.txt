@@ -1,0 +1,15 @@
+test_initial ... ok
+test_invalid_op ... ok
+test_no_approval ... ok
+test_read_gate ... ok
+test_rebuild ... ok
+test_restart ... ok
+test_revoke ... ok
+test_stale_revision ... ok
+test_stale_stage ... ok
+test_transitive ... ok
+test_type ... ok
+test_wrong_pin ... ok
+Ran 12 tests in 0.273s
+OK
+Python 3.13.5; SQLite 3.46.1; Linux tool container
