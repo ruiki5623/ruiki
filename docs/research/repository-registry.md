@@ -1,4 +1,4 @@
-# Ruiki — Research registry (202 candidates)
+# Ruiki — Research registry (205 candidates)
 
 2026-12-06 · Phase 0 · Không phải dependency manifest. P0 = nghiên cứu trước, P1/P2 = sàng lọc sau. Nguồn ảnh là nhận diện hoặc đối chiếu tên, không bảo đảm chính xác owner. Đã thấy nguồn web = trang repo hoặc kết quả tìm kiếm đã truy xuất; chưa phải audit code, license, pin commit hay benchmark. Những mục còn lại là ứng viên cần xác minh URL, trạng thái bảo trì, license, chi phí và compatibility. Không cài tự động. Thay thế ứng viên sai/không phù hợp sau khi audit; không chạy theo số sao.
 
@@ -39,7 +39,7 @@
 | R026 | [Aider-AI/aider](https://github.com/Aider-AI/aider) | Chỉnh sửa mã qua Git | P1/P2 | Ảnh/đối chiếu tên | Chờ xác minh |
 | R027 | [RooCodeInc/Roo-Code](https://github.com/RooCodeInc/Roo-Code) | Vai trò coding agent | P1/P2 | Ảnh/đối chiếu tên | Chờ xác minh |
 | R028 | [continuedev/continue](https://github.com/continuedev/continue) | Tích hợp IDE | P1/P2 | Ảnh/đối chiếu tên | Chờ xác minh |
-| R029 | [anomalyco/opencode](https://github.com/anomalyco/opencode) | Coding agent CLI | P1/P2 | Ảnh/đối chiếu tên | Chờ xác minh |
+| R029 | [anomalyco/opencode](https://github.com/anomalyco/opencode) | Coding agent CLI | P0 | Ảnh/đối chiếu tên | Đã thấy nguồn web |
 | R030 | [crewAIInc/crewAI](https://github.com/crewAIInc/crewAI) | Phân công đa agent | P1/P2 | Ảnh/đối chiếu tên | Chờ xác minh |
 | R031 | [langchain-ai/langgraph](https://github.com/langchain-ai/langgraph) | State machine và checkpoint | P0 | Ảnh/đối chiếu tên | Đã thấy nguồn web |
 | R032 | [microsoft/autogen](https://github.com/microsoft/autogen) | Giao tiếp đa agent | P1/P2 | Mở rộng | Chờ xác minh |
@@ -253,7 +253,7 @@
 | R200 | [cporter202/API-mega-list](https://github.com/cporter202/API-mega-list) | Danh mục API; kiểm tra điều khoản | P1/P2 | Ảnh/đối chiếu tên | Chờ xác minh |
 
 ## Ứng viên từ ảnh chưa xác định chắc chắn hoặc không phải GitHub repo
-Pillowfort, Cirkit Designer, GENEX/pixelfx, OhMyGame, CUA Driver, OpenGCUA, Harness2, Claude-BugHunter, Memanto, ai memory, COG second brain, agent second brain, tiny-voca, gpu-unlock, LocalCode, Astryx, F1, Command Code, Agnes AI, CrommaCode, kimi-k3-in-c, Free Claude Code, VoiceStudio, Motion2MixamoRig, SoulFlame VRM Exporter, ArtCraft, morluto/rea, Citadel, Houdini MCP, Cinema 4D MCP, mixamo-llm-mocap, Algo Lab, Paperclip, Qwen3.8 27B, DeepSeek/Qwen Heretic, các mẫu dashboard và đồ thị. Đưa vào hàng chờ định danh, không tính vào danh mục chính nếu chưa có định danh repo riêng. LLM Wiki của Karpathy là gist, không tính vào danh mục chính. Các ảnh trùng chủ đề không tạo thêm repo. GPU/driver patch, tuyên bố miễn phí vĩnh viễn, trading và benchmark quảng cáo không được coi là bằng chứng. Không ưu tiên sửa kernel/driver, công cụ tài chính hay quét hệ thống ngoài phạm vi được phép.
+Pillowfort, Cirkit Designer, GENEX/pixelfx, OhMyGame, CUA Driver, OpenGCUA, Claude-BugHunter, Memanto, ai memory, COG second brain, agent second brain, tiny-voca, gpu-unlock, LocalCode, Astryx, F1, Command Code, Agnes AI, CrommaCode, kimi-k3-in-c, Free Claude Code, VoiceStudio, Motion2MixamoRig, SoulFlame VRM Exporter, ArtCraft, morluto/rea, Citadel, Houdini MCP, Cinema 4D MCP, mixamo-llm-mocap, Algo Lab, Paperclip, Qwen3.8 27B, DeepSeek/Qwen Heretic, các mẫu dashboard và đồ thị. Đưa vào hàng chờ định danh, không tính vào danh mục chính nếu chưa có định danh repo riêng. LLM Wiki của Karpathy là gist, không tính vào danh mục chính. Các ảnh trùng chủ đề không tạo thêm repo. GPU/driver patch, tuyên bố miễn phí vĩnh viễn, trading và benchmark quảng cáo không được coi là bằng chứng. Không ưu tiên sửa kernel/driver, công cụ tài chính hay quét hệ thống ngoài phạm vi được phép.
 
 ## 11 — Priority additions (2026-12-06)
 
@@ -265,3 +265,13 @@ Hai ứng viên do chủ dự án bổ sung; giữ nguyên 200 ID ban đầu đ�
 | R202 | [DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail) | Tối giản mã, dependency và phạm vi thay đổi; chống overengineering | P0 | Chủ dự án bổ sung | Đã thấy nguồn web |
 
 Hướng khảo sát: Hermes — STUDY, so sánh vòng lặp học skill, provenance, cơ chế cập nhật và bảo mật với Voyager/Nanobot; kiểm tra provider local và quyền hạn. Ponytail — STUDY, trích xuất heuristic tối giản, so sánh với Superpowers/Spec Kit; kiểm chứng task success, regression, số dòng thay đổi, dependency, token và thời gian. Không dùng benchmark quảng cáo upstream làm kết quả Ruiki. Chưa quyết định tích hợp.
+
+## 12 — Additional P0 references (2026-12-06)
+
+| ID | Repository | Vai trò cần nghiên cứu | Ưu tiên | Nguồn | Trạng thái |
+|---|---|---|---|---|---|
+| R203 | [open-jarvis/OpenJarvis](https://github.com/open-jarvis/OpenJarvis) | Local-first personal AI; đo hiệu quả năng lực trên tài nguyên; primitives và học từ trace | P0 | Chủ dự án bổ sung | Đã thấy nguồn web |
+| R204 | [google-research/harness2](https://github.com/google-research/harness2) | Recursive harnessing; tổ hợp và đánh giá harness trên tác vụ chưa thấy | P0 | Ảnh/đối chiếu tên | Đã thấy nguồn web |
+| R205 | [NousResearch/hermes-agent-self-evolution](https://github.com/NousResearch/hermes-agent-self-evolution) | Tối ưu skills, prompts và code qua DSPy/GEPA; kiểm chứng và rollback | P0 | Mở rộng liên quan | Đã thấy nguồn web |
+
+OpenCode (R029) được nâng lên P0. Hermes Agent và Harness² là hai dự án khác nhau; nếu Hermes 2 chỉ dòng model thì cần xác định model card riêng. OpenJarvis: đối chiếu local-first, primitives, metric năng lượng/latency/cost, trace learning. Harness²: nghiên cứu recursive harness; kiểm tra phụ thuộc cloud trong setup đánh giá, không mặc định miễn phí. Hermes self-evolution: đối chiếu cơ chế tạo đề xuất và đánh giá độc lập; không cho tự sửa policy hoặc test gate. OpenCode: khảo sát tool interface, permission, context, session và provider local. Chưa audit commit, license, runtime hay benchmark. Không cài đặt.
