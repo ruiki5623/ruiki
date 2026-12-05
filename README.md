@@ -6,7 +6,7 @@ Ruiki is a research project for a personal, multidisciplinary, local-first AI as
 
 **Status:** Phase 0 — Research & Foundation. No application code, framework selection, or empirical performance claim yet.
 
-- [Research registry: 200 candidates](docs/research/repository-registry.md)
+- [Research registry: 205 candidates](docs/research/repository-registry.md)
 - [Phase 0 research charter and acceptance gates](docs/research/phase-0.md)
 
 Research candidates are not dependencies. Do not install or execute external repositories without reviewing provenance, license, security, runtime and cost. Preserve human authority, reproducibility and rollback.
