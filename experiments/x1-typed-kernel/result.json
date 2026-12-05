@@ -1,0 +1,22 @@
+{
+  "environment": "Linux x86-64 tool container, CPython 3.13.5; not owner machine",
+  "python": {
+    "cases": 50000,
+    "round_trip_checks_per_run": 100000,
+    "invalid_inputs_rejected": 2,
+    "checksum": 450000,
+    "median_ms": 156.873,
+    "samples_ms": [
+      160.217,
+      147.646,
+      163.473,
+      156.873,
+      156.159
+    ]
+  },
+  "rust": {
+    "status": "NOT_RUN",
+    "reason": "rustc and cargo absent in research container"
+  },
+  "limitations": "Synthetic repetitive fixed topology; no token, semantic transfer, memory or cross-language performance claim."
+}
