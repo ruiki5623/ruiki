@@ -1,0 +1,12 @@
+{
+  "environment": "JavaScript tool isolate; same pilot function as factorization.mjs; not owner hardware",
+  "skills": 12,
+  "uniqueBodies": 3,
+  "flatBytes": 3043,
+  "factoredBytes": 1768,
+  "reductionPercent": 41.9,
+  "exactReconstruction": 12,
+  "guardChecks": 36,
+  "guardChecksPassed": 36,
+  "negativeControlFalseAccepts": 12
+}
