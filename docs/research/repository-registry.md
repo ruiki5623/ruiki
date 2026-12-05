@@ -1,0 +1,256 @@
+# Ruiki — Research registry (200 candidates)
+
+2026-12-06 · Phase 0 · Không phải dependency manifest. P0 = nghiên cứu trước, P1/P2 = sàng lọc sau. Nguồn ảnh là nhận diện hoặc đối chiếu tên, không bảo đảm chính xác owner. Đã thấy nguồn web = trang repo hoặc kết quả tìm kiếm đã truy xuất; chưa phải audit code, license, pin commit hay benchmark. Những mục còn lại là ứng viên cần xác minh URL, trạng thái bảo trì, license, chi phí và compatibility. Không cài tự động. Thay thế ứng viên sai/không phù hợp sau khi audit; không chạy theo số sao.
+
+## 01 — Skill standards & engineering workflows
+
+| ID | Repository | Vai trò cần nghiên cứu | Ưu tiên | Nguồn | Trạng thái |
+|---|---|---|---|---|---|
+| R001 | [agentskills/agentskills](https://github.com/agentskills/agentskills) | Chuẩn đóng gói skill | P0 | Mở rộng | Đã thấy nguồn web |
+| R002 | [anthropics/skills](https://github.com/anthropics/skills) | Ví dụ cấu trúc skill | P1/P2 | Mở rộng | Chờ xác minh |
+| R003 | [obra/superpowers](https://github.com/obra/superpowers) | Quy trình kiểm thử và review | P0 | Ảnh/đối chiếu tên | Đã thấy nguồn web |
+| R004 | [github/spec-kit](https://github.com/github/spec-kit) | Đặc tả trước triển khai | P0 | Ảnh/đối chiếu tên | Đã thấy nguồn web |
+| R005 | [mattpocock/skills](https://github.com/mattpocock/skills) | Quy trình kỹ thuật tinh gọn | P0 | Ảnh/đối chiếu tên | Đã thấy nguồn web |
+| R006 | [affaan-m/everything-claude-code](https://github.com/affaan-m/everything-claude-code) | Hooks và quy tắc agent | P1/P2 | Ảnh/đối chiếu tên | Chờ xác minh |
+| R007 | [msitarzewski/agency-agents](https://github.com/msitarzewski/agency-agents) | Vai trò chuyên môn | P1/P2 | Ảnh/đối chiếu tên | Chờ xác minh |
+| R008 | [Leonxlnx/taste-skill](https://github.com/Leonxlnx/taste-skill) | Quy tắc thẩm mỹ giao diện | P1/P2 | Ảnh/đối chiếu tên | Chờ xác minh |
+| R009 | [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills) | Kỹ năng web | P1/P2 | Ảnh/đối chiếu tên | Chờ xác minh |
+| R010 | [AgriciDaniel/claude-seo](https://github.com/AgriciDaniel/claude-seo) | Kỹ năng SEO | P1/P2 | Ảnh/đối chiếu tên | Chờ xác minh |
+| R011 | [cobusgreyling/loop-engineering](https://github.com/cobusgreyling/loop-engineering) | Thiết kế vòng lặp | P1/P2 | Ảnh/đối chiếu tên | Chờ xác minh |
+| R012 | [Donchitos/Claude-Code-Game-Studios](https://github.com/Donchitos/Claude-Code-Game-Studios) | Phân công studio game | P1/P2 | Ảnh/đối chiếu tên | Chờ xác minh |
+| R013 | [Orchestra-Research/AI-Research-SKILLs](https://github.com/Orchestra-Research/AI-Research-SKILLs) | Quy trình nghiên cứu | P1/P2 | Mở rộng | Đã thấy nguồn web |
+| R014 | [wshobson/agents](https://github.com/wshobson/agents) | Tổ chức skill và agent | P1/P2 | Mở rộng | Chờ xác minh |
+| R015 | [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills) | Workflow kỹ thuật | P1/P2 | Mở rộng | Chờ xác minh |
+| R016 | [modelcontextprotocol/specification](https://github.com/modelcontextprotocol/specification) | Chuẩn giao tiếp công cụ | P0 | Mở rộng | Chờ xác minh |
+| R017 | [modelcontextprotocol/python-sdk](https://github.com/modelcontextprotocol/python-sdk) | Adapter MCP | P1/P2 | Mở rộng | Chờ xác minh |
+| R018 | [modelcontextprotocol/typescript-sdk](https://github.com/modelcontextprotocol/typescript-sdk) | Adapter MCP JS | P1/P2 | Mở rộng | Chờ xác minh |
+| R019 | [modelcontextprotocol/servers](https://github.com/modelcontextprotocol/servers) | Mẫu server công cụ | P1/P2 | Mở rộng | Chờ xác minh |
+| R020 | [pydantic/pydantic](https://github.com/pydantic/pydantic) | Hợp đồng dữ liệu có kiểu | P0 | Mở rộng | Chờ xác minh |
+
+## 02 — Agent execution & orchestration
+
+| ID | Repository | Vai trò cần nghiên cứu | Ưu tiên | Nguồn | Trạng thái |
+|---|---|---|---|---|---|
+| R021 | [cline/cline](https://github.com/cline/cline) | Agent IDE | P1/P2 | Ảnh/đối chiếu tên | Chờ xác minh |
+| R022 | [OpenHands/OpenHands](https://github.com/OpenHands/OpenHands) | Agent kỹ thuật và sandbox | P1/P2 | Ảnh/đối chiếu tên | Chờ xác minh |
+| R023 | [SWE-agent/SWE-agent](https://github.com/SWE-agent/SWE-agent) | Vòng lặp sửa mã | P1/P2 | Ảnh/đối chiếu tên | Chờ xác minh |
+| R024 | [SWE-agent/mini-swe-agent](https://github.com/SWE-agent/mini-swe-agent) | Harness tối giản | P0 | Ảnh/đối chiếu tên | Chờ xác minh |
+| R025 | [SWE-agent/SWE-ReX](https://github.com/SWE-agent/SWE-ReX) | Thực thi cách ly | P1/P2 | Ảnh/đối chiếu tên | Chờ xác minh |
+| R026 | [Aider-AI/aider](https://github.com/Aider-AI/aider) | Chỉnh sửa mã qua Git | P1/P2 | Ảnh/đối chiếu tên | Chờ xác minh |
+| R027 | [RooCodeInc/Roo-Code](https://github.com/RooCodeInc/Roo-Code) | Vai trò coding agent | P1/P2 | Ảnh/đối chiếu tên | Chờ xác minh |
+| R028 | [continuedev/continue](https://github.com/continuedev/continue) | Tích hợp IDE | P1/P2 | Ảnh/đối chiếu tên | Chờ xác minh |
+| R029 | [anomalyco/opencode](https://github.com/anomalyco/opencode) | Coding agent CLI | P1/P2 | Ảnh/đối chiếu tên | Chờ xác minh |
+| R030 | [crewAIInc/crewAI](https://github.com/crewAIInc/crewAI) | Phân công đa agent | P1/P2 | Ảnh/đối chiếu tên | Chờ xác minh |
+| R031 | [langchain-ai/langgraph](https://github.com/langchain-ai/langgraph) | State machine và checkpoint | P0 | Ảnh/đối chiếu tên | Chờ xác minh |
+| R032 | [microsoft/autogen](https://github.com/microsoft/autogen) | Giao tiếp đa agent | P1/P2 | Mở rộng | Chờ xác minh |
+| R033 | [pydantic/pydantic-ai](https://github.com/pydantic/pydantic-ai) | Agent có hợp đồng kiểu | P1/P2 | Mở rộng | Chờ xác minh |
+| R034 | [huggingface/smolagents](https://github.com/huggingface/smolagents) | Agent nhẹ | P1/P2 | Mở rộng | Chờ xác minh |
+| R035 | [HKUDS/nanobot](https://github.com/HKUDS/nanobot) | Kiến trúc trợ lý gọn | P0 | Mở rộng | Chờ xác minh |
+| R036 | [openclaw/openclaw](https://github.com/openclaw/openclaw) | Trợ lý và kênh giao tiếp | P1/P2 | Ảnh/đối chiếu tên | Chờ xác minh |
+| R037 | [agno-agi/agno](https://github.com/agno-agi/agno) | Agent và memory | P1/P2 | Mở rộng | Chờ xác minh |
+| R038 | [BerriAI/litellm](https://github.com/BerriAI/litellm) | Gateway nhiều model | P1/P2 | Mở rộng | Chờ xác minh |
+| R039 | [PrefectHQ/prefect](https://github.com/PrefectHQ/prefect) | Điều phối tác vụ | P1/P2 | Mở rộng | Chờ xác minh |
+| R040 | [temporalio/sdk-python](https://github.com/temporalio/sdk-python) | Workflow bền vững | P1/P2 | Mở rộng | Chờ xác minh |
+
+## 03 — Local inference & resource efficiency
+
+| ID | Repository | Vai trò cần nghiên cứu | Ưu tiên | Nguồn | Trạng thái |
+|---|---|---|---|---|---|
+| R041 | [ggml-org/llama.cpp](https://github.com/ggml-org/llama.cpp) | Inference GGUF CPU/GPU | P0 | Mở rộng | Đã thấy nguồn web |
+| R042 | [ggml-org/ggml](https://github.com/ggml-org/ggml) | Tensor runtime | P1/P2 | Mở rộng | Chờ xác minh |
+| R043 | [ollama/ollama](https://github.com/ollama/ollama) | Quản lý model local | P1/P2 | Mở rộng | Chờ xác minh |
+| R044 | [vllm-project/vllm](https://github.com/vllm-project/vllm) | Tham khảo scheduling inference | P1/P2 | Mở rộng | Chờ xác minh |
+| R045 | [sgl-project/sglang](https://github.com/sgl-project/sglang) | Scheduling và constrained output | P1/P2 | Mở rộng | Chờ xác minh |
+| R046 | [huggingface/transformers](https://github.com/huggingface/transformers) | Kiến trúc model | P1/P2 | Mở rộng | Chờ xác minh |
+| R047 | [huggingface/tokenizers](https://github.com/huggingface/tokenizers) | Tokenization | P1/P2 | Mở rộng | Chờ xác minh |
+| R048 | [huggingface/optimum](https://github.com/huggingface/optimum) | Tối ưu inference | P1/P2 | Mở rộng | Chờ xác minh |
+| R049 | [huggingface/peft](https://github.com/huggingface/peft) | Adapter huấn luyện | P1/P2 | Mở rộng | Chờ xác minh |
+| R050 | [TimDettmers/bitsandbytes](https://github.com/TimDettmers/bitsandbytes) | Lượng tử hóa trọng số | P1/P2 | Mở rộng | Chờ xác minh |
+| R051 | [AutoGPTQ/AutoGPTQ](https://github.com/AutoGPTQ/AutoGPTQ) | Tham khảo lượng tử hóa | P1/P2 | Mở rộng | Chờ xác minh |
+| R052 | [mlc-ai/mlc-llm](https://github.com/mlc-ai/mlc-llm) | Inference đa nền tảng | P1/P2 | Mở rộng | Chờ xác minh |
+| R053 | [microsoft/onnxruntime](https://github.com/microsoft/onnxruntime) | Inference tối ưu | P1/P2 | Mở rộng | Chờ xác minh |
+| R054 | [ggerganov/whisper.cpp](https://github.com/ggerganov/whisper.cpp) | STT local | P1/P2 | Mở rộng | Chờ xác minh |
+| R055 | [AlexsJones/llmfit](https://github.com/AlexsJones/llmfit) | Ước tính model phù hợp | P1/P2 | Ảnh/đối chiếu tên | Chờ xác minh |
+| R056 | [QwenLM/Qwen3](https://github.com/QwenLM/Qwen3) | Tham khảo model Qwen | P1/P2 | Mở rộng | Chờ xác minh |
+| R057 | [deepseek-ai/DeepSeek-R1](https://github.com/deepseek-ai/DeepSeek-R1) | Suy luận và distillation | P1/P2 | Mở rộng | Chờ xác minh |
+| R058 | [astral-sh/uv](https://github.com/astral-sh/uv) | Quản lý môi trường Python | P1/P2 | Mở rộng | Chờ xác minh |
+| R059 | [microsoft/LLMLingua](https://github.com/microsoft/LLMLingua) | Nén context | P0 | Mở rộng | Đã thấy nguồn web |
+| R060 | [guidance-ai/guidance](https://github.com/guidance-ai/guidance) | Sinh đầu ra có ràng buộc | P1/P2 | Mở rộng | Chờ xác minh |
+
+## 04 — Retrieval & knowledge graph
+
+| ID | Repository | Vai trò cần nghiên cứu | Ưu tiên | Nguồn | Trạng thái |
+|---|---|---|---|---|---|
+| R061 | [asg017/sqlite-vec](https://github.com/asg017/sqlite-vec) | Vector search nhúng | P0 | Mở rộng | Đã thấy nguồn web |
+| R062 | [facebookresearch/faiss](https://github.com/facebookresearch/faiss) | ANN và vector quantization | P1/P2 | Mở rộng | Chờ xác minh |
+| R063 | [unum-cloud/usearch](https://github.com/unum-cloud/usearch) | ANN nhẹ | P0 | Mở rộng | Chờ xác minh |
+| R064 | [nmslib/hnswlib](https://github.com/nmslib/hnswlib) | HNSW | P1/P2 | Mở rộng | Chờ xác minh |
+| R065 | [qdrant/qdrant](https://github.com/qdrant/qdrant) | Vector search đối chứng | P1/P2 | Mở rộng | Chờ xác minh |
+| R066 | [chroma-core/chroma](https://github.com/chroma-core/chroma) | Vector store đối chứng | P1/P2 | Mở rộng | Chờ xác minh |
+| R067 | [tantivy-search/tantivy](https://github.com/tantivy-search/tantivy) | Full-text search | P1/P2 | Mở rộng | Chờ xác minh |
+| R068 | [dorianbrown/rank_bm25](https://github.com/dorianbrown/rank_bm25) | BM25 baseline | P1/P2 | Mở rộng | Chờ xác minh |
+| R069 | [UKPLab/sentence-transformers](https://github.com/UKPLab/sentence-transformers) | Embedding và rerank | P0 | Mở rộng | Chờ xác minh |
+| R070 | [FlagOpen/FlagEmbedding](https://github.com/FlagOpen/FlagEmbedding) | Embedding và reranker | P1/P2 | Mở rộng | Chờ xác minh |
+| R071 | [qdrant/fastembed](https://github.com/qdrant/fastembed) | Embedding local | P1/P2 | Mở rộng | Chờ xác minh |
+| R072 | [microsoft/graphrag](https://github.com/microsoft/graphrag) | Truy xuất đồ thị | P0 | Mở rộng | Đã thấy nguồn web |
+| R073 | [HKUDS/LightRAG](https://github.com/HKUDS/LightRAG) | Graph retrieval nhẹ | P1/P2 | Mở rộng | Chờ xác minh |
+| R074 | [HKUDS/MiniRAG](https://github.com/HKUDS/MiniRAG) | RAG cho model nhỏ | P1/P2 | Mở rộng | Chờ xác minh |
+| R075 | [parthsarthi03/raptor](https://github.com/parthsarthi03/raptor) | Truy xuất phân cấp | P1/P2 | Mở rộng | Chờ xác minh |
+| R076 | [run-llama/llama_index](https://github.com/run-llama/llama_index) | Ingestion và indexing | P1/P2 | Mở rộng | Chờ xác minh |
+| R077 | [deepset-ai/haystack](https://github.com/deepset-ai/haystack) | Pipeline retrieval | P1/P2 | Mở rộng | Chờ xác minh |
+| R078 | [networkx/networkx](https://github.com/networkx/networkx) | Đồ thị in-process | P0 | Mở rộng | Chờ xác minh |
+| R079 | [RDFLib/rdflib](https://github.com/RDFLib/rdflib) | Biểu diễn quan hệ RDF | P1/P2 | Mở rộng | Chờ xác minh |
+| R080 | [oxigraph/oxigraph](https://github.com/oxigraph/oxigraph) | RDF store | P1/P2 | Mở rộng | Chờ xác minh |
+
+## 05 — Memory, archive & ingestion
+
+| ID | Repository | Vai trò cần nghiên cứu | Ưu tiên | Nguồn | Trạng thái |
+|---|---|---|---|---|---|
+| R081 | [garrytan/gbrain](https://github.com/garrytan/gbrain) | Trí nhớ chung theo nguồn | P1/P2 | Ảnh/đối chiếu tên | Chờ xác minh |
+| R082 | [crow-hq/llm-wiki-v2](https://github.com/crow-hq/llm-wiki-v2) | Wiki phân cấp | P1/P2 | Ảnh/đối chiếu tên | Chờ xác minh |
+| R083 | [lum1104/Understand-Anything](https://github.com/lum1104/Understand-Anything) | Bản đồ mã nguồn | P1/P2 | Ảnh/đối chiếu tên | Chờ xác minh |
+| R084 | [mem0ai/mem0](https://github.com/mem0ai/mem0) | Trí nhớ agent | P1/P2 | Mở rộng | Chờ xác minh |
+| R085 | [letta-ai/letta](https://github.com/letta-ai/letta) | Quản lý context và memory | P1/P2 | Mở rộng | Chờ xác minh |
+| R086 | [getzep/graphiti](https://github.com/getzep/graphiti) | Đồ thị tri thức theo thời gian | P1/P2 | Mở rộng | Chờ xác minh |
+| R087 | [modelscope/agentscope](https://github.com/modelscope/agentscope) | Memory và agent runtime | P1/P2 | Mở rộng | Chờ xác minh |
+| R088 | [openzim/libzim](https://github.com/openzim/libzim) | Đọc và ghi ZIM | P0 | Mở rộng | Đã thấy nguồn web |
+| R089 | [openzim/zim-tools](https://github.com/openzim/zim-tools) | Công cụ xử lý ZIM | P1/P2 | Mở rộng | Chờ xác minh |
+| R090 | [kiwix/kiwix-tools](https://github.com/kiwix/kiwix-tools) | Truy cập nội dung offline | P1/P2 | Mở rộng | Chờ xác minh |
+| R091 | [openzim/python-libzim](https://github.com/openzim/python-libzim) | Binding Python | P1/P2 | Mở rộng | Chờ xác minh |
+| R092 | [facebook/zstd](https://github.com/facebook/zstd) | Nén dữ liệu | P0 | Mở rộng | Chờ xác minh |
+| R093 | [sqlite/sqlite](https://github.com/sqlite/sqlite) | Lưu trữ nhúng và FTS | P0 | Mở rộng | Chờ xác minh |
+| R094 | [duckdb/duckdb](https://github.com/duckdb/duckdb) | Phân tích dữ liệu local | P1/P2 | Mở rộng | Chờ xác minh |
+| R095 | [jgm/pandoc](https://github.com/jgm/pandoc) | Chuyển đổi tài liệu | P1/P2 | Mở rộng | Chờ xác minh |
+| R096 | [docling-project/docling](https://github.com/docling-project/docling) | Trích xuất cấu trúc tài liệu | P1/P2 | Mở rộng | Chờ xác minh |
+| R097 | [Unstructured-IO/unstructured](https://github.com/Unstructured-IO/unstructured) | Ingestion tài liệu | P1/P2 | Mở rộng | Chờ xác minh |
+| R098 | [mozilla/readability](https://github.com/mozilla/readability) | Trích văn bản web | P1/P2 | Mở rộng | Chờ xác minh |
+| R099 | [tree-sitter/tree-sitter](https://github.com/tree-sitter/tree-sitter) | AST mã nguồn | P0 | Mở rộng | Chờ xác minh |
+| R100 | [datalab-to/marker](https://github.com/datalab-to/marker) | Chuyển PDF thành dữ liệu có cấu trúc | P1/P2 | Mở rộng | Chờ xác minh |
+
+## 06 — Learning, synthesis & evaluation
+
+| ID | Repository | Vai trò cần nghiên cứu | Ưu tiên | Nguồn | Trạng thái |
+|---|---|---|---|---|---|
+| R101 | [MineDojo/Voyager](https://github.com/MineDojo/Voyager) | Thư viện skill tự sinh | P0 | Mở rộng | Đã thấy nguồn web |
+| R102 | [ellisk42/ec](https://github.com/ellisk42/ec) | DreamCoder; trừu tượng hóa chương trình | P0 | Mở rộng | Đã thấy nguồn web |
+| R103 | [google-deepmind/alphageometry](https://github.com/google-deepmind/alphageometry) | Kết hợp neural và symbolic | P1/P2 | Mở rộng | Chờ xác minh |
+| R104 | [stanfordnlp/dspy](https://github.com/stanfordnlp/dspy) | Tối ưu chương trình LLM | P1/P2 | Mở rộng | Chờ xác minh |
+| R105 | [microsoft/semantic-kernel](https://github.com/microsoft/semantic-kernel) | Tổ hợp chức năng | P1/P2 | Mở rộng | Chờ xác minh |
+| R106 | [openai/evals](https://github.com/openai/evals) | Mẫu đánh giá LLM | P1/P2 | Mở rộng | Chờ xác minh |
+| R107 | [EleutherAI/lm-evaluation-harness](https://github.com/EleutherAI/lm-evaluation-harness) | Benchmark model | P1/P2 | Mở rộng | Chờ xác minh |
+| R108 | [SWE-bench/SWE-bench](https://github.com/SWE-bench/SWE-bench) | Benchmark sửa mã | P1/P2 | Mở rộng | Chờ xác minh |
+| R109 | [harbor-framework/terminal-bench](https://github.com/harbor-framework/terminal-bench) | Benchmark terminal | P1/P2 | Ảnh/đối chiếu tên | Chờ xác minh |
+| R110 | [sierra-research/tau2-bench](https://github.com/sierra-research/tau2-bench) | Benchmark tương tác công cụ | P1/P2 | Ảnh/đối chiếu tên | Chờ xác minh |
+| R111 | [confident-ai/deepeval](https://github.com/confident-ai/deepeval) | Đánh giá agent và LLM | P1/P2 | Mở rộng | Chờ xác minh |
+| R112 | [explodinggradients/ragas](https://github.com/explodinggradients/ragas) | Đánh giá RAG | P1/P2 | Mở rộng | Chờ xác minh |
+| R113 | [promptfoo/promptfoo](https://github.com/promptfoo/promptfoo) | Regression prompt | P1/P2 | Mở rộng | Chờ xác minh |
+| R114 | [microsoft/benchpress](https://github.com/microsoft/benchpress) | Tham khảo benchmark; xác minh tên | P1/P2 | Mở rộng | Chờ xác minh |
+| R115 | [hypothesisWorks/hypothesis](https://github.com/hypothesisWorks/hypothesis) | Property-based testing | P0 | Mở rộng | Chờ xác minh |
+| R116 | [pytest-dev/pytest](https://github.com/pytest-dev/pytest) | Kiểm thử tự động | P0 | Mở rộng | Chờ xác minh |
+| R117 | [google-deepmind/open_spiel](https://github.com/google-deepmind/open_spiel) | Môi trường đánh giá chiến lược | P1/P2 | Mở rộng | Chờ xác minh |
+| R118 | [aima-python/aima-python](https://github.com/aima-python/aima-python) | Thuật toán AI cổ điển | P1/P2 | Mở rộng | Chờ xác minh |
+| R119 | [sympy/sympy](https://github.com/sympy/sympy) | Suy luận toán biểu tượng | P1/P2 | Mở rộng | Chờ xác minh |
+| R120 | [Z3Prover/z3](https://github.com/Z3Prover/z3) | Kiểm tra ràng buộc | P1/P2 | Mở rộng | Chờ xác minh |
+
+## 07 — Computer use, software & observability
+
+| ID | Repository | Vai trò cần nghiên cứu | Ưu tiên | Nguồn | Trạng thái |
+|---|---|---|---|---|---|
+| R121 | [vercel-labs/agent-desktop](https://github.com/vercel-labs/agent-desktop) | Accessibility tree desktop | P0 | Ảnh/đối chiếu tên | Chờ xác minh |
+| R122 | [CursorTouch/Windows-MCP](https://github.com/CursorTouch/Windows-MCP) | Điều khiển Windows | P1/P2 | Ảnh/đối chiếu tên | Chờ xác minh |
+| R123 | [microsoft/playwright-mcp](https://github.com/microsoft/playwright-mcp) | Browser MCP | P1/P2 | Ảnh/đối chiếu tên | Chờ xác minh |
+| R124 | [microsoft/playwright](https://github.com/microsoft/playwright) | Kiểm thử browser | P0 | Mở rộng | Chờ xác minh |
+| R125 | [browser-use/browser-use](https://github.com/browser-use/browser-use) | Agent browser | P1/P2 | Mở rộng | Chờ xác minh |
+| R126 | [pywinauto/pywinauto](https://github.com/pywinauto/pywinauto) | Windows UI Automation | P1/P2 | Mở rộng | Chờ xác minh |
+| R127 | [asweigart/pyautogui](https://github.com/asweigart/pyautogui) | Điều khiển tọa độ dự phòng | P1/P2 | Mở rộng | Chờ xác minh |
+| R128 | [InukaAsith/TwinDesk](https://github.com/InukaAsith/TwinDesk) | Kết nối đa thiết bị | P1/P2 | Ảnh/đối chiếu tên | Chờ xác minh |
+| R129 | [Osmantic/ODS](https://github.com/Osmantic/ODS) | Tham khảo AI server cá nhân | P1/P2 | Ảnh/đối chiếu tên | Chờ xác minh |
+| R130 | [git/git](https://github.com/git/git) | Version control | P1/P2 | Mở rộng | Chờ xác minh |
+| R131 | [GitPython-developers/GitPython](https://github.com/GitPython-developers/GitPython) | Adapter Git | P1/P2 | Mở rộng | Chờ xác minh |
+| R132 | [astral-sh/ruff](https://github.com/astral-sh/ruff) | Lint và format | P1/P2 | Mở rộng | Chờ xác minh |
+| R133 | [python/mypy](https://github.com/python/mypy) | Kiểm tra kiểu | P1/P2 | Mở rộng | Chờ xác minh |
+| R134 | [semgrep/semgrep](https://github.com/semgrep/semgrep) | Phân tích mã tĩnh | P1/P2 | Mở rộng | Chờ xác minh |
+| R135 | [open-telemetry/opentelemetry-python](https://github.com/open-telemetry/opentelemetry-python) | Trace runtime | P1/P2 | Mở rộng | Chờ xác minh |
+| R136 | [prometheus/client_python](https://github.com/prometheus/client_python) | Metrics | P1/P2 | Mở rộng | Chờ xác minh |
+| R137 | [psutil/psutil](https://github.com/psutil/psutil) | Đo tài nguyên | P0 | Mở rộng | Chờ xác minh |
+| R138 | [fastapi/fastapi](https://github.com/fastapi/fastapi) | API local | P1/P2 | Mở rộng | Chờ xác minh |
+| R139 | [encode/httpx](https://github.com/encode/httpx) | HTTP adapter | P1/P2 | Mở rộng | Chờ xác minh |
+| R140 | [tiangolo/typer](https://github.com/tiangolo/typer) | CLI | P1/P2 | Mở rộng | Chờ xác minh |
+
+## 08 — Electronics, robotics & engineering
+
+| ID | Repository | Vai trò cần nghiên cứu | Ưu tiên | Nguồn | Trạng thái |
+|---|---|---|---|---|---|
+| R141 | [google-deepmind/mujoco](https://github.com/google-deepmind/mujoco) | Mô phỏng vật lý | P0 | Ảnh/đối chiếu tên | Đã thấy nguồn web |
+| R142 | [bulletphysics/bullet3](https://github.com/bulletphysics/bullet3) | Mô phỏng robot | P1/P2 | Mở rộng | Chờ xác minh |
+| R143 | [ros2/ros2](https://github.com/ros2/ros2) | Middleware robot | P1/P2 | Mở rộng | Chờ xác minh |
+| R144 | [gazebosim/gz-sim](https://github.com/gazebosim/gz-sim) | Mô phỏng robot | P1/P2 | Mở rộng | Chờ xác minh |
+| R145 | [python-control/python-control](https://github.com/python-control/python-control) | Điều khiển và phản hồi | P1/P2 | Mở rộng | Chờ xác minh |
+| R146 | [scipy/scipy](https://github.com/scipy/scipy) | Tính toán số | P1/P2 | Mở rộng | Chờ xác minh |
+| R147 | [numpy/numpy](https://github.com/numpy/numpy) | Đại số số | P1/P2 | Mở rộng | Chờ xác minh |
+| R148 | [cvxpy/cvxpy](https://github.com/cvxpy/cvxpy) | Tối ưu có ràng buộc | P1/P2 | Mở rộng | Chờ xác minh |
+| R149 | [FreeCAD/FreeCAD](https://github.com/FreeCAD/FreeCAD) | CAD tham số | P1/P2 | Mở rộng | Chờ xác minh |
+| R150 | [CadQuery/cadquery](https://github.com/CadQuery/cadquery) | CAD bằng mã | P1/P2 | Mở rộng | Chờ xác minh |
+| R151 | [openscad/openscad](https://github.com/openscad/openscad) | Hình học tham số | P1/P2 | Mở rộng | Chờ xác minh |
+| R152 | [KiCad/kicad-source-mirror](https://github.com/KiCad/kicad-source-mirror) | EDA và PCB | P1/P2 | Mở rộng | Chờ xác minh |
+| R153 | [ngspice/ngspice](https://github.com/ngspice/ngspice) | Mô phỏng mạch | P1/P2 | Mở rộng | Chờ xác minh |
+| R154 | [wokwi/wokwi-features](https://github.com/wokwi/wokwi-features) | Theo dõi khả năng simulator; không phải engine | P1/P2 | Ảnh/đối chiếu tên | Chờ xác minh |
+| R155 | [espressif/esp-idf](https://github.com/espressif/esp-idf) | Firmware ESP32 | P1/P2 | Mở rộng | Chờ xác minh |
+| R156 | [espressif/arduino-esp32](https://github.com/espressif/arduino-esp32) | Arduino ESP32 | P1/P2 | Mở rộng | Chờ xác minh |
+| R157 | [platformio/platformio-core](https://github.com/platformio/platformio-core) | Build firmware | P1/P2 | Mở rộng | Chờ xác minh |
+| R158 | [zephyrproject-rtos/zephyr](https://github.com/zephyrproject-rtos/zephyr) | RTOS | P1/P2 | Mở rộng | Chờ xác minh |
+| R159 | [mqtt/mqtt.github.io](https://github.com/mqtt/mqtt.github.io) | Tham khảo chuẩn MQTT | P1/P2 | Mở rộng | Chờ xác minh |
+| R160 | [eclipse-mosquitto/mosquitto](https://github.com/eclipse-mosquitto/mosquitto) | Broker MQTT local | P1/P2 | Mở rộng | Chờ xác minh |
+
+## 09 — Game, graphics & vision
+
+| ID | Repository | Vai trò cần nghiên cứu | Ưu tiên | Nguồn | Trạng thái |
+|---|---|---|---|---|---|
+| R161 | [godotengine/godot](https://github.com/godotengine/godot) | Game engine | P1/P2 | Mở rộng | Chờ xác minh |
+| R162 | [Unity-Technologies/ml-agents](https://github.com/Unity-Technologies/ml-agents) | Môi trường học trong Unity | P1/P2 | Mở rộng | Chờ xác minh |
+| R163 | [CoplayDev/unity-mcp](https://github.com/CoplayDev/unity-mcp) | Điều khiển Unity | P1/P2 | Ảnh/đối chiếu tên | Chờ xác minh |
+| R164 | [Sunghwan0112/spritecast](https://github.com/Sunghwan0112/spritecast) | Tạo sprite và props | P1/P2 | Ảnh/đối chiếu tên | Chờ xác minh |
+| R165 | [blender/blender](https://github.com/blender/blender) | 3D và animation | P1/P2 | Mở rộng | Chờ xác minh |
+| R166 | [mrdoob/three.js](https://github.com/mrdoob/three.js) | 3D web | P1/P2 | Mở rộng | Chờ xác minh |
+| R167 | [KhronosGroup/glTF](https://github.com/KhronosGroup/glTF) | Chuẩn tài sản 3D | P1/P2 | Mở rộng | Chờ xác minh |
+| R168 | [vrm-c/vrm-specification](https://github.com/vrm-c/vrm-specification) | Chuẩn avatar | P1/P2 | Mở rộng | Chờ xác minh |
+| R169 | [opencv/opencv](https://github.com/opencv/opencv) | Thị giác máy | P1/P2 | Mở rộng | Chờ xác minh |
+| R170 | [scikit-image/scikit-image](https://github.com/scikit-image/scikit-image) | Xử lý ảnh | P1/P2 | Mở rộng | Chờ xác minh |
+| R171 | [facebookresearch/sam2](https://github.com/facebookresearch/sam2) | Phân vùng ảnh/video | P1/P2 | Ảnh/đối chiếu tên | Chờ xác minh |
+| R172 | [PeterL1n/RobustVideoMatting](https://github.com/PeterL1n/RobustVideoMatting) | Tách nền video | P1/P2 | Ảnh/đối chiếu tên | Chờ xác minh |
+| R173 | [sczhou/ProPainter](https://github.com/sczhou/ProPainter) | Phục hồi video | P1/P2 | Ảnh/đối chiếu tên | Chờ xác minh |
+| R174 | [facebookresearch/co-tracker](https://github.com/facebookresearch/co-tracker) | Tracking | P1/P2 | Ảnh/đối chiếu tên | Chờ xác minh |
+| R175 | [DepthAnything/Video-Depth-Anything](https://github.com/DepthAnything/Video-Depth-Anything) | Chiều sâu video | P1/P2 | Ảnh/đối chiếu tên | Chờ xác minh |
+| R176 | [google-ai-edge/mediapipe](https://github.com/google-ai-edge/mediapipe) | Landmark và pose | P1/P2 | Mở rộng | Chờ xác minh |
+| R177 | [colour-science/colour](https://github.com/colour-science/colour) | Khoa học màu | P0 | Mở rộng | Chờ xác minh |
+| R178 | [AcademySoftwareFoundation/OpenColorIO](https://github.com/AcademySoftwareFoundation/OpenColorIO) | Quản lý màu | P1/P2 | Mở rộng | Chờ xác minh |
+| R179 | [FFmpeg/FFmpeg](https://github.com/FFmpeg/FFmpeg) | Xử lý media | P1/P2 | Mở rộng | Chờ xác minh |
+| R180 | [comfyanonymous/ComfyUI](https://github.com/comfyanonymous/ComfyUI) | Workflow tạo ảnh | P1/P2 | Mở rộng | Chờ xác minh |
+
+## 10 — Voice, security, knowledge & personal systems
+
+| ID | Repository | Vai trò cần nghiên cứu | Ưu tiên | Nguồn | Trạng thái |
+|---|---|---|---|---|---|
+| R181 | [SYSTRAN/faster-whisper](https://github.com/SYSTRAN/faster-whisper) | STT | P1/P2 | Mở rộng | Chờ xác minh |
+| R182 | [OHF-Voice/piper1-gpl](https://github.com/OHF-Voice/piper1-gpl) | TTS local; kiểm tra GPL | P1/P2 | Mở rộng | Chờ xác minh |
+| R183 | [coqui-ai/TTS](https://github.com/coqui-ai/TTS) | TTS và nghiên cứu voice | P1/P2 | Mở rộng | Chờ xác minh |
+| R184 | [myshell-ai/OpenVoice](https://github.com/myshell-ai/OpenVoice) | Voice conversion có đồng ý | P1/P2 | Mở rộng | Chờ xác minh |
+| R185 | [RVC-Project/Retrieval-based-Voice-Conversion-WebUI](https://github.com/RVC-Project/Retrieval-based-Voice-Conversion-WebUI) | Voice conversion có đồng ý | P1/P2 | Mở rộng | Chờ xác minh |
+| R186 | [snakers4/silero-vad](https://github.com/snakers4/silero-vad) | Phát hiện giọng | P1/P2 | Mở rộng | Chờ xác minh |
+| R187 | [rhasspy/wyoming](https://github.com/rhasspy/wyoming) | Giao thức voice | P1/P2 | Mở rộng | Chờ xác minh |
+| R188 | [blacklanternsecurity/bbot](https://github.com/blacklanternsecurity/bbot) | Kiểm kê tài sản mạng được phép | P1/P2 | Ảnh/đối chiếu tên | Chờ xác minh |
+| R189 | [wireshark/wireshark](https://github.com/wireshark/wireshark) | Phân tích gói tin | P1/P2 | Mở rộng | Chờ xác minh |
+| R190 | [nmap/nmap](https://github.com/nmap/nmap) | Kiểm kê mạng được phép | P1/P2 | Mở rộng | Chờ xác minh |
+| R191 | [wazuh/wazuh](https://github.com/wazuh/wazuh) | Giám sát phòng thủ | P1/P2 | Mở rộng | Chờ xác minh |
+| R192 | [zeek/zeek](https://github.com/zeek/zeek) | Network telemetry | P1/P2 | Mở rộng | Chờ xác minh |
+| R193 | [aquasecurity/trivy](https://github.com/aquasecurity/trivy) | Quét dependency và image | P1/P2 | Mở rộng | Chờ xác minh |
+| R194 | [gitleaks/gitleaks](https://github.com/gitleaks/gitleaks) | Phát hiện secret | P1/P2 | Mở rộng | Chờ xác minh |
+| R195 | [open-policy-agent/opa](https://github.com/open-policy-agent/opa) | Policy engine | P0 | Mở rộng | Chờ xác minh |
+| R196 | [donneMartin/system-design-primer](https://github.com/donneMartin/system-design-primer) | Kiến thức thiết kế hệ thống | P1/P2 | Ảnh/đối chiếu tên | Chờ xác minh |
+| R197 | [patchy631/ai-engineering-hub](https://github.com/patchy631/ai-engineering-hub) | Tài liệu kỹ thuật AI | P1/P2 | Ảnh/đối chiếu tên | Chờ xác minh |
+| R198 | [vinta/awesome-python](https://github.com/vinta/awesome-python) | Danh mục thư viện | P1/P2 | Ảnh/đối chiếu tên | Chờ xác minh |
+| R199 | [awesome-selfhosted/awesome-selfhosted](https://github.com/awesome-selfhosted/awesome-selfhosted) | Danh mục self-hosting | P1/P2 | Ảnh/đối chiếu tên | Chờ xác minh |
+| R200 | [cporter202/API-mega-list](https://github.com/cporter202/API-mega-list) | Danh mục API; kiểm tra điều khoản | P1/P2 | Ảnh/đối chiếu tên | Chờ xác minh |
+
+## Ứng viên từ ảnh chưa xác định chắc chắn hoặc không phải GitHub repo
+Pillowfort, Cirkit Designer, GENEX/pixelfx, OhMyGame, CUA Driver, OpenGCUA, Harness2, Claude-BugHunter, Memanto, ai memory, COG second brain, agent second brain, tiny-voca, gpu-unlock, LocalCode, Astryx, F1, Command Code, Agnes AI, CrommaCode, kimi-k3-in-c, Free Claude Code, VoiceStudio, Motion2MixamoRig, SoulFlame VRM Exporter, ArtCraft, morluto/rea, Citadel, Houdini MCP, Cinema 4D MCP, mixamo-llm-mocap, Algo Lab, Paperclip, Qwen3.8 27B, DeepSeek/Qwen Heretic, các mẫu dashboard và đồ thị. Đưa vào hàng chờ định danh, không tính vào 200 nếu chưa có định danh repo riêng. LLM Wiki của Karpathy là gist, không tính vào 200. Các ảnh trùng chủ đề không tạo thêm repo. GPU/driver patch, tuyên bố miễn phí vĩnh viễn, trading và benchmark quảng cáo không được coi là bằng chứng. Không ưu tiên sửa kernel/driver, công cụ tài chính hay quét hệ thống ngoài phạm vi được phép.
