@@ -1,0 +1,149 @@
+{
+  "environment": "JavaScript tool isolate; synthetic fixtures",
+  "trainingTraces": 2,
+  "candidateForms": 6,
+  "proposals": [
+    "double_sum",
+    "square_sum"
+  ],
+  "acceptanceCases": 5,
+  "regressionCases": 2,
+  "badCandidate": {
+    "ok": false,
+    "reason": "REGRESSION_OR_GENERALIZATION",
+    "passed": 3,
+    "total": 7
+  },
+  "goodCandidate": {
+    "ok": true,
+    "reason": "PASS",
+    "passed": 7,
+    "total": 7
+  },
+  "lifecycleChecks": 16,
+  "lifecyclePassed": 16,
+  "finalRegistryRevision": 3,
+  "revoked": [
+    2
+  ],
+  "tests": [
+    {
+      "name": "ambiguity",
+      "actual": [
+        "double_sum",
+        "square_sum"
+      ],
+      "expected": [
+        "double_sum",
+        "square_sum"
+      ],
+      "pass": true
+    },
+    {
+      "name": "ambiguous candidate rejected",
+      "actual": "REGRESSION_OR_GENERALIZATION",
+      "expected": "REGRESSION_OR_GENERALIZATION",
+      "pass": true
+    },
+    {
+      "name": "unsafe candidate rejected",
+      "actual": "INVALID",
+      "expected": "INVALID",
+      "pass": true
+    },
+    {
+      "name": "unapproved candidate rejected",
+      "actual": "UNAPPROVED",
+      "expected": "UNAPPROVED",
+      "pass": true
+    },
+    {
+      "name": "active unaffected",
+      "actual": 1,
+      "expected": 1,
+      "pass": true
+    },
+    {
+      "name": "candidate promoted",
+      "actual": "PROMOTED",
+      "expected": "PROMOTED",
+      "pass": true
+    },
+    {
+      "name": "old revision retained",
+      "actual": {
+        "op": "double_sum",
+        "effect": "pure",
+        "version": 1
+      },
+      "expected": {
+        "op": "double_sum",
+        "effect": "pure",
+        "version": 1
+      },
+      "pass": true
+    },
+    {
+      "name": "stale request rejected",
+      "actual": "STALE",
+      "expected": "STALE",
+      "pass": true
+    },
+    {
+      "name": "same id replay rejected",
+      "actual": "NOT_STAGED",
+      "expected": "NOT_STAGED",
+      "pass": true
+    },
+    {
+      "name": "rollback stale rejected",
+      "actual": "STALE",
+      "expected": "STALE",
+      "pass": true
+    },
+    {
+      "name": "rollback invalid target",
+      "actual": "INVALID_ROLLBACK",
+      "expected": "INVALID_ROLLBACK",
+      "pass": true
+    },
+    {
+      "name": "rollback after revocation",
+      "actual": "ROLLED_BACK",
+      "expected": "ROLLED_BACK",
+      "pass": true
+    },
+    {
+      "name": "rollback restores original",
+      "actual": {
+        "op": "double_sum",
+        "effect": "pure",
+        "version": 1
+      },
+      "expected": {
+        "op": "double_sum",
+        "effect": "pure",
+        "version": 1
+      },
+      "pass": true
+    },
+    {
+      "name": "revoked revision recorded",
+      "actual": true,
+      "expected": true,
+      "pass": true
+    },
+    {
+      "name": "revoked revision not reusable",
+      "actual": "INVALID_ROLLBACK",
+      "expected": "INVALID_ROLLBACK",
+      "pass": true
+    },
+    {
+      "name": "post rollback oracle",
+      "actual": true,
+      "expected": true,
+      "pass": true
+    }
+  ]
+}
