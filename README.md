@@ -14,6 +14,8 @@ Ruiki is a research project for a personal, multidisciplinary, local-first AI as
 - [Research autonomy design](docs/research/research-autonomy-v1.md)
 - [Pinned source review 02](docs/research/pinned-source-review-02.md)
 
+- [X1b/X2 experimental report: typed tree abstraction and guarded lexical retrieval](docs/research/x1b-x2-report.md)
+
 Research candidates are not dependencies. Do not install or execute external repositories without reviewing provenance, license, security, runtime and cost. Preserve human authority, reproducibility and rollback.
 
 Project remains private. No license for Ruiki itself is chosen yet.
