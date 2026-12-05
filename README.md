@@ -4,7 +4,7 @@
 
 Ruiki is a research project for a personal, multidisciplinary, local-first AI assistant. Its objective is to distill reusable principles and skills, retrieve and compose them under resource constraints, and retain new skills only after verification.
 
-**Status:** Phase 0 — Research reset (problem-first). No application code, framework selection, or empirical performance claim yet.
+**Status:** Phase 0 — Research reset (problem-first). Synthetic research experiments available. No production application, accepted framework selection, or target-hardware performance claim yet.
 
 - [Research reset v2 — primary evidence, competing methods and experiments](docs/research/research-reset-v2.md)
 - [Historical lead pool: 205 candidates (unranked; not an approved shortlist)](docs/research/repository-registry.md)
@@ -15,6 +15,8 @@ Ruiki is a research project for a personal, multidisciplinary, local-first AI as
 - [Pinned source review 02](docs/research/pinned-source-review-02.md)
 
 - [X1b/X2 experimental report: typed tree abstraction and guarded lexical retrieval](docs/research/x1b-x2-report.md)
+
+- [X3/R0: typed composition and evidence ledger pilots](docs/research/x3-r0-report.md)
 
 Research candidates are not dependencies. Do not install or execute external repositories without reviewing provenance, license, security, runtime and cost. Preserve human authority, reproducibility and rollback.
 
