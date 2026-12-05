@@ -1,0 +1,123 @@
+{
+  "sqlite": "3.46.1",
+  "checks": 11,
+  "passed": 11,
+  "tests": [
+    {
+      "name": "mirror not independent",
+      "actual": [
+        "supported",
+        2,
+        0,
+        0
+      ],
+      "expected": [
+        "supported",
+        2,
+        0,
+        0
+      ],
+      "passed": true
+    },
+    {
+      "name": "duplicate link ignored",
+      "actual": 3,
+      "expected": 3,
+      "passed": true
+    },
+    {
+      "name": "missing span",
+      "actual": "SPAN",
+      "expected": "SPAN",
+      "passed": true
+    },
+    {
+      "name": "stale revision",
+      "actual": "STALE",
+      "expected": "STALE",
+      "passed": true
+    },
+    {
+      "name": "update invalidates old evidence",
+      "actual": [
+        "partial",
+        1,
+        0,
+        1
+      ],
+      "expected": [
+        "partial",
+        1,
+        0,
+        1
+      ],
+      "passed": true
+    },
+    {
+      "name": "new evidence contradicts",
+      "actual": [
+        "contested",
+        1,
+        1,
+        1
+      ],
+      "expected": [
+        "contested",
+        1,
+        1,
+        1
+      ],
+      "passed": true
+    },
+    {
+      "name": "persisted after reopen",
+      "actual": [
+        "contested",
+        1,
+        1,
+        1
+      ],
+      "expected": [
+        "contested",
+        1,
+        1,
+        1
+      ],
+      "passed": true
+    },
+    {
+      "name": "revocation invalidates both revisions",
+      "actual": [
+        "partial",
+        1,
+        0,
+        2
+      ],
+      "expected": [
+        "partial",
+        1,
+        0,
+        2
+      ],
+      "passed": true
+    },
+    {
+      "name": "history retained",
+      "actual": 4,
+      "expected": 4,
+      "passed": true
+    },
+    {
+      "name": "source group reassignment",
+      "actual": "GROUP",
+      "expected": "GROUP",
+      "passed": true
+    },
+    {
+      "name": "integrity mismatch",
+      "actual": "INTEGRITY",
+      "expected": "INTEGRITY",
+      "passed": true
+    }
+  ]
+}
