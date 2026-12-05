@@ -1,0 +1,103 @@
+{
+  "environment": "JavaScript tool isolate",
+  "numerical_cases": 80,
+  "numerical_passed": 80,
+  "negative_cases": 19,
+  "negative_passed": 19,
+  "negative_details": [
+    {
+      "expected": "MISSING",
+      "actual": "MISSING"
+    },
+    {
+      "expected": "TYPE",
+      "actual": "TYPE"
+    },
+    {
+      "expected": "GUARD",
+      "actual": "GUARD"
+    },
+    {
+      "expected": "GUARD",
+      "actual": "GUARD"
+    },
+    {
+      "expected": "BUDGET",
+      "actual": "BUDGET"
+    },
+    {
+      "expected": "BUDGET",
+      "actual": "BUDGET"
+    },
+    {
+      "expected": "DUPLICATE",
+      "actual": "DUPLICATE"
+    },
+    {
+      "expected": "DUPLICATE",
+      "actual": "DUPLICATE"
+    },
+    {
+      "expected": "OP",
+      "actual": "OP"
+    },
+    {
+      "expected": "EFFECT",
+      "actual": "EFFECT"
+    },
+    {
+      "expected": "ARITY",
+      "actual": "ARITY"
+    },
+    {
+      "expected": "CYCLE",
+      "actual": "CYCLE"
+    },
+    {
+      "expected": "RANGE",
+      "actual": "RANGE"
+    },
+    {
+      "expected": "INPUT",
+      "actual": "INPUT"
+    },
+    {
+      "expected": "TYPE",
+      "actual": "TYPE"
+    },
+    {
+      "expected": "GUARD",
+      "actual": "GUARD"
+    },
+    {
+      "expected": "RANGE",
+      "actual": "RANGE"
+    },
+    {
+      "expected": "NONFINITE",
+      "actual": "NONFINITE"
+    },
+    {
+      "expected": "SIZE",
+      "actual": "SIZE"
+    }
+  ],
+  "operators": 4,
+  "example": {
+    "outputs": {
+      "factor": {
+        "kind": "ratio",
+        "value": 2
+      },
+      "result": {
+        "kind": "mm",
+        "value": 24
+      }
+    },
+    "order": [
+      "factor",
+      "result"
+    ],
+    "cost": 2
+  }
+}
