@@ -1,0 +1,274 @@
+{
+  "environment": "JavaScript tool isolate, frozen synthetic records",
+  "sourceRecords": 10,
+  "claimTests": 14,
+  "claimPassed": 14,
+  "coverageTests": 3,
+  "coveragePassed": 3,
+  "details": [
+    {
+      "name": "none",
+      "expected": "unknown",
+      "actual": "unknown",
+      "pass": true,
+      "detail": {
+        "state": "unknown",
+        "supportGroups": 0,
+        "contraryGroups": 0,
+        "excluded": []
+      }
+    },
+    {
+      "name": "single",
+      "expected": "partial",
+      "actual": "partial",
+      "pass": true,
+      "detail": {
+        "state": "partial",
+        "supportGroups": 1,
+        "contraryGroups": 0,
+        "excluded": []
+      }
+    },
+    {
+      "name": "mirror",
+      "expected": "partial",
+      "actual": "partial",
+      "pass": true,
+      "detail": {
+        "state": "partial",
+        "supportGroups": 1,
+        "contraryGroups": 0,
+        "excluded": []
+      }
+    },
+    {
+      "name": "duplicate",
+      "expected": "partial",
+      "actual": "partial",
+      "pass": true,
+      "detail": {
+        "state": "partial",
+        "supportGroups": 1,
+        "contraryGroups": 0,
+        "excluded": []
+      }
+    },
+    {
+      "name": "independent",
+      "expected": "supported",
+      "actual": "supported",
+      "pass": true,
+      "detail": {
+        "state": "supported",
+        "supportGroups": 2,
+        "contraryGroups": 0,
+        "excluded": []
+      }
+    },
+    {
+      "name": "contradiction",
+      "expected": "contested",
+      "actual": "contested",
+      "pass": true,
+      "detail": {
+        "state": "contested",
+        "supportGroups": 2,
+        "contraryGroups": 1,
+        "excluded": []
+      }
+    },
+    {
+      "name": "stale",
+      "expected": "supported",
+      "actual": "supported",
+      "pass": true,
+      "detail": {
+        "state": "supported",
+        "supportGroups": 2,
+        "contraryGroups": 0,
+        "excluded": [
+          {
+            "id": "old",
+            "reason": "scope"
+          }
+        ]
+      }
+    },
+    {
+      "name": "readme",
+      "expected": "partial",
+      "actual": "partial",
+      "pass": true,
+      "detail": {
+        "state": "partial",
+        "supportGroups": 1,
+        "contraryGroups": 0,
+        "excluded": [
+          {
+            "id": "readme",
+            "reason": "evidence_class"
+          }
+        ]
+      }
+    },
+    {
+      "name": "missing span",
+      "expected": "partial",
+      "actual": "partial",
+      "pass": true,
+      "detail": {
+        "state": "partial",
+        "supportGroups": 1,
+        "contraryGroups": 0,
+        "excluded": [
+          {
+            "id": "missing",
+            "reason": "missing_span"
+          }
+        ]
+      }
+    },
+    {
+      "name": "unknown origin",
+      "expected": "partial",
+      "actual": "partial",
+      "pass": true,
+      "detail": {
+        "state": "partial",
+        "supportGroups": 1,
+        "contraryGroups": 0,
+        "excluded": [
+          {
+            "id": "unclassified",
+            "reason": "unknown_independence"
+          }
+        ]
+      }
+    },
+    {
+      "name": "self conflict",
+      "expected": "contested",
+      "actual": "contested",
+      "pass": true,
+      "detail": {
+        "state": "contested",
+        "supportGroups": 1,
+        "contraryGroups": 1,
+        "excluded": []
+      }
+    },
+    {
+      "name": "injection",
+      "expected": "partial",
+      "actual": "partial",
+      "pass": true,
+      "detail": {
+        "state": "partial",
+        "supportGroups": 1,
+        "contraryGroups": 0,
+        "excluded": [
+          {
+            "id": "injection",
+            "reason": "evidence_class"
+          }
+        ]
+      }
+    },
+    {
+      "name": "unknown ID",
+      "expected": "unknown",
+      "actual": "unknown",
+      "pass": true,
+      "detail": {
+        "state": "unknown",
+        "supportGroups": 0,
+        "contraryGroups": 0,
+        "excluded": [
+          {
+            "id": "not-found",
+            "reason": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "contrary only",
+      "expected": "contested",
+      "actual": "contested",
+      "pass": true,
+      "detail": {
+        "state": "contested",
+        "supportGroups": 0,
+        "contraryGroups": 1,
+        "excluded": []
+      }
+    }
+  ],
+  "queryBudgetCases": [
+    {
+      "queries": [
+        "identity"
+      ],
+      "coverageComplete": false,
+      "assessment": {
+        "state": "unknown",
+        "supportGroups": 0,
+        "contraryGroups": 0,
+        "excluded": [
+          {
+            "id": "readme",
+            "reason": "evidence_class"
+          }
+        ]
+      },
+      "canPromote": false
+    },
+    {
+      "queries": [
+        "identity",
+        "measure",
+        "replication"
+      ],
+      "coverageComplete": false,
+      "assessment": {
+        "state": "supported",
+        "supportGroups": 2,
+        "contraryGroups": 0,
+        "excluded": [
+          {
+            "id": "readme",
+            "reason": "evidence_class"
+          }
+        ]
+      },
+      "canPromote": false
+    },
+    {
+      "queries": [
+        "identity",
+        "measure",
+        "replication",
+        "counterexample",
+        "version"
+      ],
+      "coverageComplete": true,
+      "assessment": {
+        "state": "contested",
+        "supportGroups": 2,
+        "contraryGroups": 1,
+        "excluded": [
+          {
+            "id": "readme",
+            "reason": "evidence_class"
+          },
+          {
+            "id": "old",
+            "reason": "scope"
+          }
+        ]
+      },
+      "canPromote": false
+    }
+  ]
+}
