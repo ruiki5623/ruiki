@@ -1,0 +1,95 @@
+{
+  "sqlite": "3.46.1",
+  "documents": 10,
+  "cases": 12,
+  "raw_correct": 5,
+  "guarded_correct": 12,
+  "raw_false_accept": 3,
+  "guarded_false_accept": 0,
+  "outcomes": [
+    {
+      "query": "scale ratio",
+      "domain": "cad",
+      "expected": "scale_cad",
+      "raw": "scale_cad",
+      "guarded": "scale_cad"
+    },
+    {
+      "query": "scale ratio",
+      "domain": "photo",
+      "expected": "scale_photo",
+      "raw": "scale_cad",
+      "guarded": "scale_photo"
+    },
+    {
+      "query": "scale ratio",
+      "domain": "model",
+      "expected": "scale_model",
+      "raw": "scale_cad",
+      "guarded": "scale_model"
+    },
+    {
+      "query": "color contrast",
+      "domain": "ui",
+      "expected": "contrast_ui",
+      "raw": "contrast_photo",
+      "guarded": "contrast_ui"
+    },
+    {
+      "query": "color contrast",
+      "domain": "photo",
+      "expected": "contrast_photo",
+      "raw": "contrast_photo",
+      "guarded": "contrast_photo"
+    },
+    {
+      "query": "feedback control",
+      "domain": "fan",
+      "expected": "feedback_fan",
+      "raw": "feedback_fan",
+      "guarded": "feedback_fan"
+    },
+    {
+      "query": "feedback control",
+      "domain": "software",
+      "expected": "feedback_software",
+      "raw": "feedback_fan",
+      "guarded": "feedback_software"
+    },
+    {
+      "query": "ti le",
+      "domain": "cad",
+      "expected": "scale_vi",
+      "raw": "scale_vi",
+      "guarded": "scale_vi"
+    },
+    {
+      "query": "scale ratio",
+      "domain": "photo",
+      "expected": null,
+      "raw": "scale_cad",
+      "guarded": null
+    },
+    {
+      "query": "feedback control",
+      "domain": "fan",
+      "expected": null,
+      "raw": "feedback_fan",
+      "guarded": null
+    },
+    {
+      "query": "color contrast",
+      "domain": "cad",
+      "expected": null,
+      "raw": "contrast_photo",
+      "guarded": null
+    },
+    {
+      "query": "unknown term",
+      "domain": "cad",
+      "expected": null,
+      "raw": null,
+      "guarded": null
+    }
+  ]
+}
