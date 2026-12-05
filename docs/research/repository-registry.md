@@ -21,7 +21,7 @@
 | R013 | [Orchestra-Research/AI-Research-SKILLs](https://github.com/Orchestra-Research/AI-Research-SKILLs) | Quy trình nghiên cứu | P1/P2 | Mở rộng | Đã thấy nguồn web |
 | R014 | [wshobson/agents](https://github.com/wshobson/agents) | Tổ chức skill và agent | P1/P2 | Mở rộng | Chờ xác minh |
 | R015 | [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills) | Workflow kỹ thuật | P1/P2 | Mở rộng | Chờ xác minh |
-| R016 | [modelcontextprotocol/specification](https://github.com/modelcontextprotocol/specification) | Chuẩn giao tiếp công cụ | P0 | Mở rộng | Chờ xác minh |
+| R016 | [modelcontextprotocol/modelcontextprotocol](https://github.com/modelcontextprotocol/modelcontextprotocol) | Chuẩn giao tiếp công cụ | P0 | Mở rộng | Đã thấy nguồn web |
 | R017 | [modelcontextprotocol/python-sdk](https://github.com/modelcontextprotocol/python-sdk) | Adapter MCP | P1/P2 | Mở rộng | Chờ xác minh |
 | R018 | [modelcontextprotocol/typescript-sdk](https://github.com/modelcontextprotocol/typescript-sdk) | Adapter MCP JS | P1/P2 | Mở rộng | Chờ xác minh |
 | R019 | [modelcontextprotocol/servers](https://github.com/modelcontextprotocol/servers) | Mẫu server công cụ | P1/P2 | Mở rộng | Chờ xác minh |
@@ -45,7 +45,7 @@
 | R032 | [microsoft/autogen](https://github.com/microsoft/autogen) | Giao tiếp đa agent | P1/P2 | Mở rộng | Chờ xác minh |
 | R033 | [pydantic/pydantic-ai](https://github.com/pydantic/pydantic-ai) | Agent có hợp đồng kiểu | P1/P2 | Mở rộng | Chờ xác minh |
 | R034 | [huggingface/smolagents](https://github.com/huggingface/smolagents) | Agent nhẹ | P1/P2 | Mở rộng | Chờ xác minh |
-| R035 | [HKUDS/nanobot](https://github.com/HKUDS/nanobot) | Kiến trúc trợ lý gọn | P0 | Mở rộng | Chờ xác minh |
+| R035 | [HKUDS/nanobot](https://github.com/HKUDS/nanobot) | Kiến trúc trợ lý gọn | P0 | Mở rộng | Đã thấy nguồn web |
 | R036 | [openclaw/openclaw](https://github.com/openclaw/openclaw) | Trợ lý và kênh giao tiếp | P1/P2 | Ảnh/đối chiếu tên | Chờ xác minh |
 | R037 | [agno-agi/agno](https://github.com/agno-agi/agno) | Agent và memory | P1/P2 | Mở rộng | Chờ xác minh |
 | R038 | [BerriAI/litellm](https://github.com/BerriAI/litellm) | Gateway nhiều model | P1/P2 | Mở rộng | Chờ xác minh |
@@ -69,7 +69,7 @@
 | R051 | [AutoGPTQ/AutoGPTQ](https://github.com/AutoGPTQ/AutoGPTQ) | Tham khảo lượng tử hóa | P1/P2 | Mở rộng | Chờ xác minh |
 | R052 | [mlc-ai/mlc-llm](https://github.com/mlc-ai/mlc-llm) | Inference đa nền tảng | P1/P2 | Mở rộng | Chờ xác minh |
 | R053 | [microsoft/onnxruntime](https://github.com/microsoft/onnxruntime) | Inference tối ưu | P1/P2 | Mở rộng | Chờ xác minh |
-| R054 | [ggerganov/whisper.cpp](https://github.com/ggerganov/whisper.cpp) | STT local | P1/P2 | Mở rộng | Chờ xác minh |
+| R054 | [ggml-org/whisper.cpp](https://github.com/ggml-org/whisper.cpp) | STT local | P1/P2 | Mở rộng | Đã thấy nguồn web |
 | R055 | [AlexsJones/llmfit](https://github.com/AlexsJones/llmfit) | Ước tính model phù hợp | P1/P2 | Ảnh/đối chiếu tên | Chờ xác minh |
 | R056 | [QwenLM/Qwen3](https://github.com/QwenLM/Qwen3) | Tham khảo model Qwen | P1/P2 | Mở rộng | Chờ xác minh |
 | R057 | [deepseek-ai/DeepSeek-R1](https://github.com/deepseek-ai/DeepSeek-R1) | Suy luận và distillation | P1/P2 | Mở rộng | Chờ xác minh |
@@ -106,7 +106,7 @@
 
 | ID | Repository | Vai trò cần nghiên cứu | Ưu tiên | Nguồn | Trạng thái |
 |---|---|---|---|---|---|
-| R081 | [garrytan/gbrain](https://github.com/garrytan/gbrain) | Trí nhớ chung theo nguồn | P1/P2 | Ảnh/đối chiếu tên | Chờ xác minh |
+| R081 | [garrytan/gbrain](https://github.com/garrytan/gbrain) | Trí nhớ chung theo nguồn | P1/P2 | Ảnh/đối chiếu tên | Đã thấy nguồn web |
 | R082 | [crow-hq/llm-wiki-v2](https://github.com/crow-hq/llm-wiki-v2) | Wiki phân cấp | P1/P2 | Ảnh/đối chiếu tên | Chờ xác minh |
 | R083 | [lum1104/Understand-Anything](https://github.com/lum1104/Understand-Anything) | Bản đồ mã nguồn | P1/P2 | Ảnh/đối chiếu tên | Chờ xác minh |
 | R084 | [mem0ai/mem0](https://github.com/mem0ai/mem0) | Trí nhớ agent | P1/P2 | Mở rộng | Chờ xác minh |
@@ -116,7 +116,7 @@
 | R088 | [openzim/libzim](https://github.com/openzim/libzim) | Đọc và ghi ZIM | P0 | Mở rộng | Đã thấy nguồn web |
 | R089 | [openzim/zim-tools](https://github.com/openzim/zim-tools) | Công cụ xử lý ZIM | P1/P2 | Mở rộng | Chờ xác minh |
 | R090 | [kiwix/kiwix-tools](https://github.com/kiwix/kiwix-tools) | Truy cập nội dung offline | P1/P2 | Mở rộng | Chờ xác minh |
-| R091 | [openzim/python-libzim](https://github.com/openzim/python-libzim) | Binding Python | P1/P2 | Mở rộng | Chờ xác minh |
+| R091 | [openzim/python-libzim](https://github.com/openzim/python-libzim) | Binding Python | P1/P2 | Mở rộng | Đã thấy nguồn web |
 | R092 | [facebook/zstd](https://github.com/facebook/zstd) | Nén dữ liệu | P0 | Mở rộng | Chờ xác minh |
 | R093 | [sqlite/sqlite](https://github.com/sqlite/sqlite) | Lưu trữ nhúng và FTS | P0 | Mở rộng | Chờ xác minh |
 | R094 | [duckdb/duckdb](https://github.com/duckdb/duckdb) | Phân tích dữ liệu local | P1/P2 | Mở rộng | Chờ xác minh |
@@ -139,16 +139,16 @@
 | R106 | [openai/evals](https://github.com/openai/evals) | Mẫu đánh giá LLM | P1/P2 | Mở rộng | Chờ xác minh |
 | R107 | [EleutherAI/lm-evaluation-harness](https://github.com/EleutherAI/lm-evaluation-harness) | Benchmark model | P1/P2 | Mở rộng | Chờ xác minh |
 | R108 | [SWE-bench/SWE-bench](https://github.com/SWE-bench/SWE-bench) | Benchmark sửa mã | P1/P2 | Mở rộng | Chờ xác minh |
-| R109 | [harbor-framework/terminal-bench](https://github.com/harbor-framework/terminal-bench) | Benchmark terminal | P1/P2 | Ảnh/đối chiếu tên | Chờ xác minh |
-| R110 | [sierra-research/tau2-bench](https://github.com/sierra-research/tau2-bench) | Benchmark tương tác công cụ | P1/P2 | Ảnh/đối chiếu tên | Chờ xác minh |
+| R109 | [harbor-framework/terminal-bench](https://github.com/harbor-framework/terminal-bench) | Benchmark terminal | P1/P2 | Ảnh/đối chiếu tên | Đã thấy nguồn web |
+| R110 | [sierra-research/tau2-bench](https://github.com/sierra-research/tau2-bench) | Benchmark tương tác công cụ | P1/P2 | Ảnh/đối chiếu tên | Đã thấy nguồn web |
 | R111 | [confident-ai/deepeval](https://github.com/confident-ai/deepeval) | Đánh giá agent và LLM | P1/P2 | Mở rộng | Chờ xác minh |
 | R112 | [explodinggradients/ragas](https://github.com/explodinggradients/ragas) | Đánh giá RAG | P1/P2 | Mở rộng | Chờ xác minh |
 | R113 | [promptfoo/promptfoo](https://github.com/promptfoo/promptfoo) | Regression prompt | P1/P2 | Mở rộng | Chờ xác minh |
-| R114 | [microsoft/benchpress](https://github.com/microsoft/benchpress) | Tham khảo benchmark; xác minh tên | P1/P2 | Mở rộng | Chờ xác minh |
+| R114 | [THUDM/AgentBench](https://github.com/THUDM/AgentBench) | Benchmark năng lực agent | P1/P2 | Mở rộng | Đã thấy nguồn web |
 | R115 | [hypothesisWorks/hypothesis](https://github.com/hypothesisWorks/hypothesis) | Property-based testing | P0 | Mở rộng | Chờ xác minh |
 | R116 | [pytest-dev/pytest](https://github.com/pytest-dev/pytest) | Kiểm thử tự động | P0 | Mở rộng | Chờ xác minh |
 | R117 | [google-deepmind/open_spiel](https://github.com/google-deepmind/open_spiel) | Môi trường đánh giá chiến lược | P1/P2 | Mở rộng | Chờ xác minh |
-| R118 | [aima-python/aima-python](https://github.com/aima-python/aima-python) | Thuật toán AI cổ điển | P1/P2 | Mở rộng | Chờ xác minh |
+| R118 | [aimacode/aima-python](https://github.com/aimacode/aima-python) | Thuật toán AI cổ điển | P1/P2 | Mở rộng | Đã thấy nguồn web |
 | R119 | [sympy/sympy](https://github.com/sympy/sympy) | Suy luận toán biểu tượng | P1/P2 | Mở rộng | Chờ xác minh |
 | R120 | [Z3Prover/z3](https://github.com/Z3Prover/z3) | Kiểm tra ràng buộc | P1/P2 | Mở rộng | Chờ xác minh |
 
@@ -156,7 +156,7 @@
 
 | ID | Repository | Vai trò cần nghiên cứu | Ưu tiên | Nguồn | Trạng thái |
 |---|---|---|---|---|---|
-| R121 | [vercel-labs/agent-desktop](https://github.com/vercel-labs/agent-desktop) | Accessibility tree desktop | P0 | Ảnh/đối chiếu tên | Chờ xác minh |
+| R121 | [vercel-labs/agent-desktop](https://github.com/vercel-labs/agent-desktop) | Accessibility tree desktop | P0 | Ảnh/đối chiếu tên | Đã thấy nguồn web |
 | R122 | [CursorTouch/Windows-MCP](https://github.com/CursorTouch/Windows-MCP) | Điều khiển Windows | P1/P2 | Ảnh/đối chiếu tên | Chờ xác minh |
 | R123 | [microsoft/playwright-mcp](https://github.com/microsoft/playwright-mcp) | Browser MCP | P1/P2 | Ảnh/đối chiếu tên | Chờ xác minh |
 | R124 | [microsoft/playwright](https://github.com/microsoft/playwright) | Kiểm thử browser | P0 | Mở rộng | Chờ xác minh |
