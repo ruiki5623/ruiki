@@ -1,0 +1,54 @@
+{
+  "environment": "JavaScript tool isolate, synthetic inputs",
+  "pattern": [
+    "mul",
+    [
+      "hole",
+      "mm",
+      0
+    ],
+    [
+      "hole",
+      "1",
+      1
+    ]
+  ],
+  "reconstructed": 2,
+  "sharedVariableChecks": 1,
+  "numericalTests": 60,
+  "numericalPassed": 60,
+  "negativeTests": 14,
+  "negativeRejected": 14,
+  "byteCosts": [
+    {
+      "count": 1,
+      "flatBytes": 39,
+      "factoredBytes": 95,
+      "reductionPercent": -143.59
+    },
+    {
+      "count": 2,
+      "flatBytes": 99,
+      "factoredBytes": 149,
+      "reductionPercent": -50.51
+    },
+    {
+      "count": 10,
+      "flatBytes": 493,
+      "factoredBytes": 495,
+      "reductionPercent": -0.41
+    },
+    {
+      "count": 100,
+      "flatBytes": 5016,
+      "factoredBytes": 4478,
+      "reductionPercent": 10.73
+    },
+    {
+      "count": 1000,
+      "flatBytes": 51839,
+      "factoredBytes": 45901,
+      "reductionPercent": 11.45
+    }
+  ]
+}
