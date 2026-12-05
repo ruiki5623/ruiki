@@ -10,6 +10,10 @@ Ruiki is a research project for a personal, multidisciplinary, local-first AI as
 - [Historical lead pool: 205 candidates (unranked; not an approved shortlist)](docs/research/repository-registry.md)
 - [Original Phase 0 charter (priorities and provisional thresholds superseded)](docs/research/phase-0.md)
 
+- [Rust integration decision draft and X1 benchmark](docs/research/rust-integration-adr-draft.md)
+- [Research autonomy design](docs/research/research-autonomy-v1.md)
+- [Pinned source review 02](docs/research/pinned-source-review-02.md)
+
 Research candidates are not dependencies. Do not install or execute external repositories without reviewing provenance, license, security, runtime and cost. Preserve human authority, reproducibility and rollback.
 
 Project remains private. No license for Ruiki itself is chosen yet.
