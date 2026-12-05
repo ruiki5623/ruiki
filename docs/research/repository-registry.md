@@ -1,4 +1,4 @@
-# Ruiki — Research registry (200 candidates)
+# Ruiki — Research registry (202 candidates)
 
 2026-12-06 · Phase 0 · Không phải dependency manifest. P0 = nghiên cứu trước, P1/P2 = sàng lọc sau. Nguồn ảnh là nhận diện hoặc đối chiếu tên, không bảo đảm chính xác owner. Đã thấy nguồn web = trang repo hoặc kết quả tìm kiếm đã truy xuất; chưa phải audit code, license, pin commit hay benchmark. Những mục còn lại là ứng viên cần xác minh URL, trạng thái bảo trì, license, chi phí và compatibility. Không cài tự động. Thay thế ứng viên sai/không phù hợp sau khi audit; không chạy theo số sao.
 
@@ -253,4 +253,15 @@
 | R200 | [cporter202/API-mega-list](https://github.com/cporter202/API-mega-list) | Danh mục API; kiểm tra điều khoản | P1/P2 | Ảnh/đối chiếu tên | Chờ xác minh |
 
 ## Ứng viên từ ảnh chưa xác định chắc chắn hoặc không phải GitHub repo
-Pillowfort, Cirkit Designer, GENEX/pixelfx, OhMyGame, CUA Driver, OpenGCUA, Harness2, Claude-BugHunter, Memanto, ai memory, COG second brain, agent second brain, tiny-voca, gpu-unlock, LocalCode, Astryx, F1, Command Code, Agnes AI, CrommaCode, kimi-k3-in-c, Free Claude Code, VoiceStudio, Motion2MixamoRig, SoulFlame VRM Exporter, ArtCraft, morluto/rea, Citadel, Houdini MCP, Cinema 4D MCP, mixamo-llm-mocap, Algo Lab, Paperclip, Qwen3.8 27B, DeepSeek/Qwen Heretic, các mẫu dashboard và đồ thị. Đưa vào hàng chờ định danh, không tính vào 200 nếu chưa có định danh repo riêng. LLM Wiki của Karpathy là gist, không tính vào 200. Các ảnh trùng chủ đề không tạo thêm repo. GPU/driver patch, tuyên bố miễn phí vĩnh viễn, trading và benchmark quảng cáo không được coi là bằng chứng. Không ưu tiên sửa kernel/driver, công cụ tài chính hay quét hệ thống ngoài phạm vi được phép.
+Pillowfort, Cirkit Designer, GENEX/pixelfx, OhMyGame, CUA Driver, OpenGCUA, Harness2, Claude-BugHunter, Memanto, ai memory, COG second brain, agent second brain, tiny-voca, gpu-unlock, LocalCode, Astryx, F1, Command Code, Agnes AI, CrommaCode, kimi-k3-in-c, Free Claude Code, VoiceStudio, Motion2MixamoRig, SoulFlame VRM Exporter, ArtCraft, morluto/rea, Citadel, Houdini MCP, Cinema 4D MCP, mixamo-llm-mocap, Algo Lab, Paperclip, Qwen3.8 27B, DeepSeek/Qwen Heretic, các mẫu dashboard và đồ thị. Đưa vào hàng chờ định danh, không tính vào danh mục chính nếu chưa có định danh repo riêng. LLM Wiki của Karpathy là gist, không tính vào danh mục chính. Các ảnh trùng chủ đề không tạo thêm repo. GPU/driver patch, tuyên bố miễn phí vĩnh viễn, trading và benchmark quảng cáo không được coi là bằng chứng. Không ưu tiên sửa kernel/driver, công cụ tài chính hay quét hệ thống ngoài phạm vi được phép.
+
+## 11 — Priority additions (2026-12-06)
+
+Hai ứng viên do chủ dự án bổ sung; giữ nguyên 200 ID ban đầu để không phá liên kết. Nhóm P0 mở rộng từ 30 lên 32. Các chỉ số trong báo cáo P0 trước đó là snapshot của 30 ứng viên ban đầu, không phải số hiện hành. Chỉ xác minh nguồn công khai, chưa kiểm toán mã nguồn hoặc license tại commit cố định.
+
+| ID | Repository | Vai trò cần nghiên cứu | Ưu tiên | Nguồn | Trạng thái |
+|---|---|---|---|---|---|
+| R201 | [NousResearch/hermes-agent](https://github.com/NousResearch/hermes-agent) | Trí nhớ, tự sinh skill, tích lũy kinh nghiệm, skill registry và tool runtime | P0 | Chủ dự án bổ sung | Đã thấy nguồn web |
+| R202 | [DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail) | Tối giản mã, dependency và phạm vi thay đổi; chống overengineering | P0 | Chủ dự án bổ sung | Đã thấy nguồn web |
+
+Hướng khảo sát: Hermes — STUDY, so sánh vòng lặp học skill, provenance, cơ chế cập nhật và bảo mật với Voyager/Nanobot; kiểm tra provider local và quyền hạn. Ponytail — STUDY, trích xuất heuristic tối giản, so sánh với Superpowers/Spec Kit; kiểm chứng task success, regression, số dòng thay đổi, dependency, token và thời gian. Không dùng benchmark quảng cáo upstream làm kết quả Ruiki. Chưa quyết định tích hợp.
