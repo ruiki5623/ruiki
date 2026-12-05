@@ -1,4 +1,6 @@
-# Ruiki — Research registry (205 candidates)
+# Ruiki — Historical lead pool (205 candidates)
+
+> **2026-12-06 research reset:** Priority labels and prior source-verification counts below are historical, not a current selection decision. See [Research reset v2](research-reset-v2.md) for problem-first evidence and experiment ordering. No entries are approved dependencies. Original IDs are preserved for provenance.
 
 2026-12-06 · Phase 0 · Không phải dependency manifest. P0 = nghiên cứu trước, P1/P2 = sàng lọc sau. Nguồn ảnh là nhận diện hoặc đối chiếu tên, không bảo đảm chính xác owner. Đã thấy nguồn web = trang repo hoặc kết quả tìm kiếm đã truy xuất; chưa phải audit code, license, pin commit hay benchmark. Những mục còn lại là ứng viên cần xác minh URL, trạng thái bảo trì, license, chi phí và compatibility. Không cài tự động. Thay thế ứng viên sai/không phù hợp sau khi audit; không chạy theo số sao.
 
