@@ -18,6 +18,9 @@ Ruiki is a research project for a personal, multidisciplinary, local-first AI as
 
 - [X3/R0: typed composition and evidence ledger pilots](docs/research/x3-r0-report.md)
 
+- [X4/R1: bounded skill induction, rollback and persistent evidence](docs/research/x4-r1-report.md)
+- [Competitive evaluation protocol: Ruiki, Hermes Agent and OpenJarvis](docs/research/competitive-evaluation.md)
+
 Research candidates are not dependencies. Do not install or execute external repositories without reviewing provenance, license, security, runtime and cost. Preserve human authority, reproducibility and rollback.
 
 Project remains private. No license for Ruiki itself is chosen yet.
