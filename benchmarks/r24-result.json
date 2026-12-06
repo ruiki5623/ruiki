@@ -1,0 +1,53 @@
+{
+  "version": "0.1.0a1",
+  "python": "3.13.5",
+  "os": "Linux",
+  "machine": "x86_64",
+  "cpu": null,
+  "logical_cpus": 5,
+  "sqlite": "3.46.1",
+  "sqlite_checks": {
+    "fts5": true,
+    "serialize_roundtrip": true
+  },
+  "memory_before": {
+    "source": "psutil",
+    "total_bytes": 6236819456,
+    "available_bytes": 4955398144,
+    "parent_rss_bytes": 101257216
+  },
+  "gpu": {
+    "status": "unavailable"
+  },
+  "model": {
+    "status": "not_requested"
+  },
+  "smoke": {
+    "status": "ok",
+    "setup_ms": 50.99446399981389,
+    "timings": {
+      "scale": {
+        "samples": 20,
+        "median_ms": 0.11396600075386232,
+        "max_ms": 0.22174299920152407
+      },
+      "rpm": {
+        "samples": 20,
+        "median_ms": 0.12796250030078227,
+        "max_ms": 0.964037000812823
+      },
+      "memory": {
+        "samples": 20,
+        "median_ms": 0.053650999689125456,
+        "max_ms": 0.16562899872951675
+      }
+    },
+    "db_bytes": 159744,
+    "parent_memory_after_smoke": {
+      "source": "psutil",
+      "total_bytes": 6236819456,
+      "available_bytes": 4954173440,
+      "parent_rss_bytes": 102113280
+    }
+  }
+}
