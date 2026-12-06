@@ -1,0 +1,22 @@
+test_bad_query (test_retrieval.Tests.test_bad_query) ... ok
+test_contradiction (test_retrieval.Tests.test_contradiction) ... ok
+test_domain (test_retrieval.Tests.test_domain) ... ok
+test_guard (test_retrieval.Tests.test_guard) ... ok
+test_hash (test_retrieval.Tests.test_hash) ... ok
+test_immutable_metadata (test_retrieval.Tests.test_immutable_metadata) ... ok
+test_limit (test_retrieval.Tests.test_limit) ... ok
+test_literal_query (test_retrieval.Tests.test_literal_query) ... ok
+test_multinode (test_retrieval.Tests.test_multinode) ... ok
+test_numeric (test_retrieval.Tests.test_numeric) ... ok
+test_other_claim (test_retrieval.Tests.test_other_claim) ... ok
+test_reopen (test_retrieval.Tests.test_reopen) ... ok
+test_rollback_epoch (test_retrieval.Tests.test_rollback_epoch) ... ok
+test_staged_hidden (test_retrieval.Tests.test_staged_hidden) ... ok
+test_tampered_fallback (test_retrieval.Tests.test_tampered_fallback) ... ok
+test_update (test_retrieval.Tests.test_update) ... ok
+test_vietnamese (test_retrieval.Tests.test_vietnamese) ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 0.692s
+
+OK
