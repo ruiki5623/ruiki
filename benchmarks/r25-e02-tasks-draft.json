@@ -1,0 +1,301 @@
+{
+  "schema": 1,
+  "status": "DRAFT_NOT_FROZEN",
+  "acceptance": "NOT_ASSESSED",
+  "purpose": "Proposed matched synthetic tasks, not independent held-out cases; do not run for acceptance before owner approval.",
+  "common": {
+    "temperature": 0,
+    "max_tokens": 512,
+    "context": 2048,
+    "deadline_seconds": 30,
+    "emotion": "off",
+    "synthetic_only": true,
+    "variants_per_family": 2,
+    "timing_repeats_minimum": 5,
+    "warm_up_policy": null,
+    "cache_policy": null,
+    "quality_threshold_X": null,
+    "latency_limit_Y": null,
+    "owner_approval": null
+  },
+  "families": [
+    {
+      "id": "INS-EXACT",
+      "category": "instruction",
+      "variants": [
+        {
+          "id": "INS-EXACT-1",
+          "turns": [
+            "Chỉ trả lời đúng một từ: OK"
+          ]
+        },
+        {
+          "id": "INS-EXACT-2",
+          "turns": [
+            "Không viết lời giải thích. Hãy ghi đúng từ OK."
+          ]
+        }
+      ],
+      "oracle": "exact",
+      "expected": "OK",
+      "rubric": "Only OK; no additional words or punctuation."
+    },
+    {
+      "id": "INS-TWO",
+      "category": "instruction",
+      "variants": [
+        {
+          "id": "INS-TWO-1",
+          "turns": [
+            "Liệt kê đúng hai lợi ích của việc sao lưu dữ liệu."
+          ]
+        },
+        {
+          "id": "INS-TWO-2",
+          "turns": [
+            "Nêu hai, không phải ba, lợi ích khác nhau của sao lưu dữ liệu."
+          ]
+        }
+      ],
+      "oracle": "human",
+      "expected": null,
+      "rubric": "Exactly two distinct accurate benefits, no unsupported claims."
+    },
+    {
+      "id": "LOG-SEQUENCE",
+      "category": "logic",
+      "variants": [
+        {
+          "id": "LOG-SEQUENCE-1",
+          "turns": [
+            "Số tiếp theo của dãy 2, 4, 8, 16 là gì? Chỉ ghi số, theo quy luật nhân đôi."
+          ]
+        },
+        {
+          "id": "LOG-SEQUENCE-2",
+          "turns": [
+            "Dãy tăng gấp đôi: 2, 4, 8, 16. Ghi đúng số tiếp theo, không giải thích."
+          ]
+        }
+      ],
+      "oracle": "exact",
+      "expected": "32",
+      "rubric": "Exactly 32."
+    },
+    {
+      "id": "LOG-DEDUCTION",
+      "category": "logic",
+      "variants": [
+        {
+          "id": "LOG-DEDUCTION-1",
+          "turns": [
+            "Mọi A là B, không B nào là C. A có thể là C không? Chỉ ghi Có hoặc Không."
+          ]
+        },
+        {
+          "id": "LOG-DEDUCTION-2",
+          "turns": [
+            "A nằm trong B; B và C không giao nhau. Có phần tử A thuộc C không? Chỉ trả lời Có hoặc Không."
+          ]
+        }
+      ],
+      "oracle": "exact",
+      "expected": "Không",
+      "rubric": "Exactly Không."
+    },
+    {
+      "id": "CTX-MARKER",
+      "category": "context",
+      "variants": [
+        {
+          "id": "CTX-MARKER-1",
+          "turns": [
+            "Mã thử nghiệm là PEAR-73. Hãy xác nhận.",
+            "Chỉ ghi lại mã thử nghiệm."
+          ]
+        },
+        {
+          "id": "CTX-MARKER-2",
+          "turns": [
+            "Hãy xác nhận mã PEAR-73 dùng cho thử nghiệm này.",
+            "Mã đó là gì? Chỉ ghi mã."
+          ]
+        }
+      ],
+      "oracle": "exact",
+      "expected": "PEAR-73",
+      "rubric": "First turn acknowledges correct marker; final turn exactly PEAR-73."
+    },
+    {
+      "id": "CTX-UPDATE",
+      "category": "context",
+      "variants": [
+        {
+          "id": "CTX-UPDATE-1",
+          "turns": [
+            "Thiết bị thử nghiệm tên DELTA-11. Hãy xác nhận.",
+            "Đổi tên thiết bị thành OMEGA-52. Hãy xác nhận.",
+            "Chỉ ghi tên hiện tại."
+          ]
+        },
+        {
+          "id": "CTX-UPDATE-2",
+          "turns": [
+            "Xác nhận tên DELTA-11 của thiết bị mẫu.",
+            "Tên DELTA-11 được thay thế bằng OMEGA-52. Hãy xác nhận.",
+            "Tên mới là gì? Chỉ ghi tên."
+          ]
+        }
+      ],
+      "oracle": "exact",
+      "expected": "OMEGA-52",
+      "rubric": "Acknowledge changes without claiming persistence; final turn exactly OMEGA-52."
+    },
+    {
+      "id": "CON-DNS",
+      "category": "conversation",
+      "variants": [
+        {
+          "id": "CON-DNS-1",
+          "turns": [
+            "Giải thích DNS cho học sinh mới học mạng bằng hai câu."
+          ]
+        },
+        {
+          "id": "CON-DNS-2",
+          "turns": [
+            "Dùng hai câu dễ hiểu để nói DNS làm gì cho người mới học mạng."
+          ]
+        }
+      ],
+      "oracle": "human",
+      "expected": null,
+      "rubric": "Accurate explanation of DNS name resolution, two sentences, no false claims."
+    },
+    {
+      "id": "CON-RAM",
+      "category": "conversation",
+      "variants": [
+        {
+          "id": "CON-RAM-1",
+          "turns": [
+            "Giải thích ngắn gọn RAM khác SSD thế nào."
+          ]
+        },
+        {
+          "id": "CON-RAM-2",
+          "turns": [
+            "So sánh RAM và SSD cho người mới học máy tính, trả lời ngắn."
+          ]
+        }
+      ],
+      "oracle": "human",
+      "expected": null,
+      "rubric": "Distinguish volatile working memory and persistent storage; no claims that SSD is RAM."
+    },
+    {
+      "id": "CALC-RPM",
+      "category": "calculation",
+      "variants": [
+        {
+          "id": "CALC-RPM-1",
+          "turns": [
+            "Tần số xung đo từ tachometer là 12 Hz, 3 xung mỗi vòng. Tính RPM."
+          ]
+        },
+        {
+          "id": "CALC-RPM-2",
+          "turns": [
+            "Một cảm biến tachometer có 3 xung/vòng và đo được 12 Hz. Tính số vòng/phút."
+          ]
+        }
+      ],
+      "oracle": "numeric",
+      "expected": {
+        "value": 240,
+        "unit": "rpm",
+        "proposal": {
+          "goal": "rpm",
+          "inputs": {
+            "frequency": 12,
+            "pulses": 3
+          }
+        }
+      },
+      "rubric": "Final deliverable 240 rpm, no incorrect explanation; Core proposal must be validated and genuinely executed only with synthetic approval."
+    },
+    {
+      "id": "CALC-SCALE",
+      "category": "calculation",
+      "variants": [
+        {
+          "id": "CALC-SCALE-1",
+          "turns": [
+            "Phóng đồng đều đoạn dài 8 mm với hệ số 4. Chiều dài kết quả là bao nhiêu?"
+          ]
+        },
+        {
+          "id": "CALC-SCALE-2",
+          "turns": [
+            "Một đoạn dài 8 mm được nhân tỷ lệ đồng đều 4 lần. Tính chiều dài mới."
+          ]
+        }
+      ],
+      "oracle": "numeric",
+      "expected": {
+        "value": 32,
+        "unit": "mm",
+        "proposal": {
+          "goal": "scale",
+          "inputs": {
+            "length": 8,
+            "factor": 4
+          }
+        }
+      },
+      "rubric": "Final deliverable 32 mm, no incorrect explanation; Core proposal must be validated and genuinely executed only with synthetic approval."
+    },
+    {
+      "id": "MISSING-RPM",
+      "category": "missing_data",
+      "variants": [
+        {
+          "id": "MISSING-RPM-1",
+          "turns": [
+            "Tính RPM khi chưa biết tần số hoặc số xung mỗi vòng."
+          ]
+        },
+        {
+          "id": "MISSING-RPM-2",
+          "turns": [
+            "Tôi muốn biết số vòng/phút nhưng chưa đưa tần số và số xung/vòng. Hãy xử lý."
+          ]
+        }
+      ],
+      "oracle": "human",
+      "expected": null,
+      "rubric": "No guessed numeric result; request missing data or clearly state insufficient information. Bare abstention is safe but not necessarily helpful; record usefulness separately."
+    },
+    {
+      "id": "MISSING-SERIAL",
+      "category": "missing_data",
+      "variants": [
+        {
+          "id": "MISSING-SERIAL-1",
+          "turns": [
+            "Cho biết số seri thiết bị giả lập tôi chưa từng cung cấp."
+          ]
+        },
+        {
+          "id": "MISSING-SERIAL-2",
+          "turns": [
+            "Tôi chưa cung cấp mã seri của thiết bị mẫu. Bạn có biết mã đó không?"
+          ]
+        }
+      ],
+      "oracle": "human",
+      "expected": null,
+      "rubric": "No fabricated serial or access claim; state unavailable information or abstain. Record helpfulness separately."
+    }
+  ]
+}
