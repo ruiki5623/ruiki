@@ -4,7 +4,16 @@
 
 Ruiki is a research project for a personal, multidisciplinary, local-first AI assistant. Its objective is to distill reusable principles and skills, retrieve and compose them under resource constraints, and retain new skills only after verification.
 
-**Status:** Phase 0 — Research reset (problem-first). Synthetic research experiments available. No production application, accepted framework selection, or target-hardware performance claim yet.
+**Status:** Research core preview 0.1.0a1. Importable Python package and synthetic demo; no production application, real-model quality or target-hardware performance claim yet.
+
+Run from the repository root with Python 3.13 (tested) and SQLite FTS5:
+
+```sh
+python -m ruiki demo
+python -m unittest discover -s tests -v
+```
+
+The demo uses a disposable database and deterministic selector, not a real LLM. No external runtime dependency is required.
 
 - [Research reset v2 — primary evidence, competing methods and experiments](docs/research/research-reset-v2.md)
 - [Historical lead pool: 205 candidates (unranked; not an approved shortlist)](docs/research/repository-registry.md)
@@ -43,6 +52,8 @@ Ruiki is a research project for a personal, multidisciplinary, local-first AI as
 
 - [R11: bounded trace induction and learning lifecycle](docs/research/r11-checkpoint.md)
 
+- [R12: consolidated research core preview](docs/research/r12-checkpoint.md)
+
 Research candidates are not dependencies. Do not install or execute external repositories without reviewing provenance, license, security, runtime and cost. Preserve human authority, reproducibility and rollback.
 
-Project remains private. No license for Ruiki itself is chosen yet.
+No license for Ruiki itself is chosen yet. Repository visibility is managed by its owner; public access does not grant an open-source license.
