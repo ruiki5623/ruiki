@@ -20,6 +20,7 @@ ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
 from scripts.setup_windows import hash_file, port_free, wait_ready, TAG, MODEL_HASH
 from scripts.install import resources
+from scripts.windows_memory import windows_tree_rss
 from scripts.verify import fingerprint, source_identity, publish
 from ruiki.adapter import MAX_RESPONSE, strict_json
 from ruiki.chat import usage
@@ -127,13 +128,14 @@ class Sampler:
         with self.lock:self.active=False
     def sample(self,phase):
         row={'phase':phase,'utc':datetime.now(timezone.utc).isoformat(),'gpu':gpu(),
-             'server_tree_rss_bytes':None,'evaluator_tree_rss_bytes':None,'system_available_ram_bytes':None,'memory_source':None}
+             'server_tree_rss_bytes':None,'evaluator_tree_rss_bytes':None,'system_available_ram_bytes':None,'memory_source':None,'tree_rss_source':None}
         try:
             import psutil
             def tree(pid):
                 p=psutil.Process(pid);return sum(x.memory_info().rss for x in [p,*p.children(recursive=True)])
             row['system_available_ram_bytes']=psutil.virtual_memory().available
             row['memory_source']='psutil'
+            row['tree_rss_source']='psutil sampled tree working set'
             for k,pid in [('server_tree_rss_bytes',self.pid),('evaluator_tree_rss_bytes',os.getpid())]:
                 try:row[k]=tree(pid)
                 except psutil.Error:pass
@@ -149,6 +151,11 @@ class Sampler:
                     row['system_available_ram_bytes']=status.available
                     row['memory_source']='GlobalMemoryStatusEx; process tree RSS unavailable'
             except (AttributeError,OSError):pass
+        if sys.platform=='win32' and (row['server_tree_rss_bytes'] is None or row['evaluator_tree_rss_bytes'] is None):
+            native=windows_tree_rss([self.pid,os.getpid()])
+            row['server_tree_rss_bytes']=native[self.pid]
+            row['evaluator_tree_rss_bytes']=native[os.getpid()]
+            row['tree_rss_source']='Windows Toolhelp snapshot + GetProcessMemoryInfo; summed working sets, not unique RAM'
         return row
     def loop(self):
         while not self.stop.is_set():
