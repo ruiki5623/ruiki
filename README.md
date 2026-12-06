@@ -71,6 +71,8 @@ The demo and default shell use disposable databases and deterministic selection,
 
 - [R19: persistent workspace and explicit user memory](docs/research/r19-checkpoint.md)
 
+- [R20: scoped memory retrieval and context budgeting](docs/research/r20-checkpoint.md)
+
 Optional persistent workspace: `python -m ruiki.workspace init PATH` (use a private data directory outside the repository). See R19 for notes, status and backup commands. Notes and backups are plaintext; do not publish them.
 
 **Declared target hardware:** Intel Core i7 11th generation, RTX 3060 (VRAM to verify), 48 GB installed RAM on the owner's PC; 32 GB total system RAM design/compatibility target (not yet validated); optional 64 GB reference configuration. [Hardware profile and benchmark preflight](docs/research/target-hardware.md). Development-container test timings are not measurements on this PC.
