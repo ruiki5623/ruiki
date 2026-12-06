@@ -49,3 +49,16 @@ class Tests(unittest.TestCase):
     def test_snapshot_independent(self):
         p=self.create(); self.w.put('second','new data',0)
         self.assertEqual(inspect_snapshot(p,self.key)['notes'],1)
+    def test_wal_snapshot(self):
+        from ruiki.encrypted_backup import recovered_snapshot
+        db = self.w.core.db
+        self.assertEqual(db.execute('PRAGMA journal_mode=WAL').fetchone()[0], 'wal')
+        db.execute('PRAGMA wal_autocheckpoint=0')
+        self.w.put('walnote','committed after WAL mode',0)
+        p = self.create()
+        self.assertEqual(db.execute('PRAGMA journal_mode').fetchone()[0], 'wal')
+        with recovered_snapshot(p,self.key) as (copy,_):
+            self.assertEqual(copy.execute("SELECT body FROM user_note WHERE key='walnote'").fetchone()[0], 'committed after WAL mode')
+        self.w.put('walnote','later update',1)
+        with recovered_snapshot(p,self.key) as (copy,_):
+            self.assertEqual(copy.execute("SELECT body FROM user_note WHERE key='walnote'").fetchone()[0], 'committed after WAL mode')
