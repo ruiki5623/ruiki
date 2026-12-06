@@ -89,6 +89,10 @@ The demo and default shell use disposable databases and deterministic selection,
 
 Run `python scripts/verify.py --gpu` to regenerate `reports/latest.json` (one local report, no cumulative history). PASS_MOCK_ONLY does not certify model quality or the owner machine. Explicit recall is opt-in with `--memory-workspace PATH --allow-note KEY`, then `/recall QUERY` and confirmation. Non-sensitive fixtures only.
 
+- [R25c: selectable installation root, model recommendations and cleanup](docs/research/r25c-installer.md)
+
+Fresh offline setup: `python scripts/install.py --root F:/Ruiki --profile auto` previews the plan; `--apply` copies the application into a new root, creates a venv and runs smoke checks. Optional verified local GGUF import uses `--model-file PATH --sha256 DIGEST`. Installer-owned scratch is cleaned; shared programs and existing files are preserved. No automatic model or server download.
+
 R25 is in progress. Optional session: `python -m ruiki shell --adaptive --session --emotion semi --model-port 8080` with an existing local server. `python scripts/bootstrap.py` plans a fresh environment; `--apply` creates an offline venv and runs smoke checks. It does not install a model or server.
 
 Run the disposable preflight with `python benchmarks/r24.py`; optional GPU/model probe and measurement limitations are documented in R24. Owner-machine experimentation remains deferred to R25.
