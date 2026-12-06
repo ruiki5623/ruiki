@@ -149,20 +149,20 @@ def diagnostic_proxy(upstream,sampler):
                 if len(body)!=n or d['messages'][-1]['content'] not in allowed or d.get('model')!='local' or d.get('stream') is not False or d.get('temperature')!=0 or d.get('max_tokens')!=512:raise ValueError
             except (ValueError,TypeError,KeyError,IndexError,AttributeError):
                 self.send_error(400);return
-            start=time.perf_counter();sampler.begin()
+            start=time.perf_counter();sampler.begin();recorded=False
             conn=http.client.HTTPConnection('127.0.0.1',upstream,timeout=30)
             try:
                 conn.request('POST',self.path,body,{'Content-Type':'application/json','Accept-Encoding':'identity'})
                 r=conn.getresponse();encoding=r.getheader('Content-Encoding','identity').lower()
                 response=r.read(MAX_RESPONSE+1)
-                events.append(inspect_response(r.status,encoding,response,n,(time.perf_counter()-start)*1000))
+                events.append(inspect_response(r.status,encoding,response,n,(time.perf_counter()-start)*1000));recorded=True
                 self.send_response(r.status)
                 self.send_header('Content-Encoding',encoding)
                 self.send_header('Content-Type','application/json')
                 self.send_header('Content-Length',str(len(response)));self.end_headers()
                 self.wfile.write(response)
             except (OSError,http.client.HTTPException) as exc:
-                if len(events)<MAX_EVENTS:events.append({'response_schema':'UPSTREAM_TRANSPORT','error_type':type(exc).__name__})
+                if not recorded and len(events)<MAX_EVENTS:events.append({'response_schema':'UPSTREAM_TRANSPORT','error_type':type(exc).__name__})
                 try:self.send_error(502)
                 except OSError:pass
             finally:sampler.end();conn.close()
@@ -202,9 +202,12 @@ def run(root,out,port):
     out=out.resolve()
     if out.is_relative_to(root) or out.is_relative_to(ROOT):raise ValueError('OUTPUT_INSIDE_SOURCE_OR_BASELINE')
     out.mkdir(parents=False,exist_ok=False)
+    os.chdir(ROOT)  # Router workers resolve the extracted source, not the old installation.
     before=fingerprint()
     report={'schema':1,'status':'RUNNING','experiment':'R25d-diagnostic-not-E02','source_sha256':before,
             'source_identity':source_identity(),'baseline_report_source_sha256':receipt.get('source_sha256'),
+            'fixture_revision':'r25-starter-v2',
+            'fixture_sha256':sha256(json.dumps(evaluator.CASES,ensure_ascii=False,sort_keys=True).encode()).hexdigest(),
             'baseline_core_sha256':baseline_core,'baseline_core_match':True,
             'model_sha256':MODEL_HASH,'server_sha256':receipt['server_sha256'],'gpu_layers_requested':layers,
             'gpu_layers_actual':None,'context':2048,'temperature':0,'max_tokens':512,
