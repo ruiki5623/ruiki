@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from ruiki.chat import Router, Session, usage
 from ruiki.adapter import MAX_RESPONSE, strict_json
-from verify import fingerprint, publish
+from verify import fingerprint, publish, source_identity
 
 # Each row: ID, category, emotion, turns. Turn = (prompt, expected kind,
 # literal proxy or None, human rubric or None). No real user data.
@@ -191,7 +191,7 @@ def run(a):
         'profile':a.profile,'repeats':repeats,'deadline_seconds':a.deadline,'port':a.port,
         'temperature':0,'max_tokens':512,'stress_scope':'isolated_repetitions_only',
         'model_alias':a.model,'python':platform.python_version(),'os':platform.system(),
-        'targets':{},'source_sha256':before,'real_model_attestation':'NOT_VERIFIED',
+        'targets':{},'source_sha256':before,'source_identity':source_identity(),'os_version':platform.version(),'real_model_attestation':'NOT_VERIFIED',
         'full_system_soak':'NOT_RUN','resource_peaks':'NOT_RUN','acceptance':'NOT_ASSESSED'}
     for target in targets:
         rows=[]
