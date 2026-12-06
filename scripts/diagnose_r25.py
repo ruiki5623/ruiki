@@ -1,6 +1,6 @@
 """R25d synthetic diagnostics; observe existing Raw/Core requests without changing scoring."""
 import argparse
-from collections import deque
+from collections import Counter, deque
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from hashlib import sha256
@@ -66,6 +66,21 @@ def inspect_response(status,encoding,body,request_bytes,elapsed_ms):
         result['response_schema']='INVALID_RESPONSE_SCHEMA'
     return result
 
+def account_responses(events):
+    """Report server-observed usage independently of evaluator acceptance."""
+    totals=Counter()
+    known=0
+    for event in events:
+        u=event.get('usage')
+        if not isinstance(u,dict):continue
+        if not all(type(u.get(k)) is int and u[k]>=0 for k in ('prompt_tokens','completion_tokens','total_tokens')):continue
+        totals.update({k:u[k] for k in ('prompt_tokens','completion_tokens','total_tokens')})
+        known+=1
+    return {'observed_events':len(events),'complete_usage_samples':known,
+            'missing_usage_samples':len(events)-known,'server_reported_totals':dict(totals),
+            'coverage':'OBSERVED_ONLY' if known==len(events) else 'PARTIAL'}
+
+
 def offload_count(line):
     m=re.search(r'\boffloaded\s+(\d+)\s*/\s*(\d+)\s+layers\s+to GPU\b',line,re.I)
     if not m:return None
@@ -75,6 +90,7 @@ def offload_count(line):
 class StartupLog:
     def __init__(self,stream):
         self.result=None
+        self.evidence=deque(maxlen=12)
         self.thread=threading.Thread(target=self.read,args=(stream,),daemon=True)
         self.thread.start()
     def read(self,stream):
@@ -82,10 +98,15 @@ class StartupLog:
         while chunk:=stream.read(4096):
             lines=(pending+chunk).split(b'\n');pending=lines.pop()[-4096:]
             for line in lines:
-                match=offload_count(line[-4096:].decode('utf-8','replace'))
-                if match:self.result=match
-        match=offload_count(pending.decode('utf-8','replace'))
+                self.inspect(line[-4096:].decode('utf-8','replace'))
+        self.inspect(pending.decode('utf-8','replace'))
+    def inspect(self,line):
+        match=offload_count(line)
         if match:self.result=match
+        # Only retain bounded numeric layer/GPU-related metadata; never paths or full logs.
+        if re.search(r'\boffload(?:ed|ing)?\b',line,re.I):
+            numbers=re.findall(r'\b\d{1,5}\b',line)[:8]
+            self.evidence.append({'offload_log_seen':True,'numeric_fields':numbers,'parsed_count':match})
 
 class Sampler:
     def __init__(self,pid):
@@ -99,16 +120,28 @@ class Sampler:
         with self.lock:self.active=False
     def sample(self,phase):
         row={'phase':phase,'utc':datetime.now(timezone.utc).isoformat(),'gpu':gpu(),
-             'server_tree_rss_bytes':None,'evaluator_tree_rss_bytes':None,'system_available_ram_bytes':None}
+             'server_tree_rss_bytes':None,'evaluator_tree_rss_bytes':None,'system_available_ram_bytes':None,'memory_source':None}
         try:
             import psutil
             def tree(pid):
                 p=psutil.Process(pid);return sum(x.memory_info().rss for x in [p,*p.children(recursive=True)])
             row['system_available_ram_bytes']=psutil.virtual_memory().available
+            row['memory_source']='psutil'
             for k,pid in [('server_tree_rss_bytes',self.pid),('evaluator_tree_rss_bytes',os.getpid())]:
                 try:row[k]=tree(pid)
                 except psutil.Error:pass
         except (ImportError,OSError,RuntimeError):pass
+        if row['system_available_ram_bytes'] is None and sys.platform=='win32':
+            # Use the same native system-memory fallback as installer preflight.
+            try:
+                import ctypes
+                class MemoryStatus(ctypes.Structure):
+                    _fields_=[('length',ctypes.c_uint32),('load',ctypes.c_uint32)]+[(n,ctypes.c_uint64) for n in ('total','available','page_total','page_available','virtual_total','virtual_available','extended')]
+                status=MemoryStatus();status.length=ctypes.sizeof(status)
+                if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status)):
+                    row['system_available_ram_bytes']=status.available
+                    row['memory_source']='GlobalMemoryStatusEx; process tree RSS unavailable'
+            except (AttributeError,OSError):pass
         return row
     def loop(self):
         while not self.stop.is_set():
@@ -229,7 +262,10 @@ def run(root,out,port):
                     start=len(events)
                     print('Diagnose',cid,target,flush=True)
                     row=evaluator.run_case(a,target,case)
-                    report['cases'].append({'target':target,'result':row,'http_events':events[start:]})
+                    observed=events[start:]
+                    report['cases'].append({'target':target,'result':row,'http_events':observed,
+                                            'all_response_accounting':account_responses(observed)})
+        report['all_response_accounting']={target:account_responses([event for row in report['cases'] if row['target']==target for event in row['http_events']]) for target in ('raw','core')}
         report['status']='DIAGNOSTICS_COLLECTED'
     except BaseException as exc:
         report['status']='ERROR';report['error_type']=type(exc).__name__
@@ -244,7 +280,9 @@ def run(root,out,port):
                 p.terminate()
                 try:p.wait(timeout=10)
                 except subprocess.TimeoutExpired:p.kill();p.wait(timeout=10)
-            if log:log.thread.join(timeout=2);report['gpu_layers_actual']=log.result
+            if log:
+                log.thread.join(timeout=2);report['gpu_layers_actual']=log.result
+                report['offload_log_evidence']=list(log.evidence)
             if p.stdout:p.stdout.close()
         report['source_stable']=before==fingerprint()
         if not report['source_stable']:report['status']='SOURCE_CHANGED'
