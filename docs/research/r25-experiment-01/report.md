@@ -2,6 +2,16 @@
 
 Date: 2026-12-06 (UTC+07). Status: COMPLETED WITH FAILURES; acceptance NOT_ASSESSED. This is an exploratory baseline, not production readiness or a competitive result.
 
+## Evidence assessment (reviewed 2026-12-06)
+
+**Overall verdict:** successful installation and local endpoint integration; failed AI evaluation; incomplete host/system validation; acceptance NOT_ASSESSED. Neither an optimization nor a regression in overall AI quality or total resource efficiency has been established.
+
+1. **AI layer (Raw vs Core).** Raw covers 9 scenarios and 12 planned turns; Core covers 10 scenarios and 13 planned turns. Raw has 4 objective passes, 0 objective failures, 7 objective NOT_APPLICABLE turns, 1 processing error and 0 unrun turns. Core has 5 objective passes, 2 objective failures, 4 objective NOT_APPLICABLE turns, 1 processing error and 1 unrun turn. Both target-level statuses are FAIL. The 4 and 5 counts are passes, not failures. Seven Raw and four Core turns await semantic review; these are not additional failed turns. Diagnostics concern routing (HAL-01), exact oracle matching (MEM-01), value validation/recovery (REC-01) and response validation (SEC-01); none alone proves hallucination, general memory failure, a security breach or an established model defect. HAL-01 could represent appropriate abstention, but its actual text is unavailable. Observed token deltas are +167.8% prompt, -82.4% completion, +9.1% total. The task sets and output contracts differ and failed requests lack usage samples. Use matched tasks, equivalent end-to-end deliverables, repeated trials and semantic review before claiming optimization or degradation. Include retries and failed attempts in cost accounting.
+
+2. **Host and system layer.** Host verification took 15.623 s: 171/190 passed, 19 skipped (11 encrypted-backup, 8 recovery), zero observed test failures or errors. All 6 host and all 6 live system contract checks passed, but soak was NOT_RUN and both host and system remain INCOMPLETE. This supports narrow functional operation, not sustained stability. The memory source and parent RSS were null; psutil was missing or unavailable to the measurement path (precise reason not recorded). No system/process-tree peak memory, peak VRAM, TTFT or energy measurement was performed. Complete skipped tests and instrument resource use before the next controlled soak.
+
+3. **Hardware and installer UX.** The CPU correction is Intel Core i7-10700 (10th generation, 8 cores/16 threads), not 11th generation. 48 GB nominal RAM corresponds to 47.94 GiB total reported by Windows, not available RAM; pre-setup available RAM was 41,535,406,080 bytes (~38.68 GiB). RTX 3060 has 8192 MiB VRAM, driver 616.56. The host GPU snapshot of 699/8192 MiB used is not peak inference usage; requested ngl=99 does not demonstrate actual layer offload. The installer initially encountered NEW_ROOT_REQUIRED and subsequently reported exit code 1 after AI evaluation failure despite reaching a ready endpoint. The folder-selection retry fix is a separate post-baseline change, not evidence that the original run passed or that the fix has been independently validated. Preserve E01 and existing model files. Separate installation, endpoint readiness and evaluation outcomes in later setup reporting.
+
 ## Environment
 Owner-supplied PowerShell inventory corrects the earlier CPU declaration: Intel Core i7-10700 (10th generation, 8 physical cores, 16 logical processors, 2.90 GHz base), 48 GB nominal RAM (47.94 GiB reported by Windows), NVIDIA GeForce RTX 3060 with 8192 MiB VRAM, driver 616.56, WDDM. Windows build not recorded. Before setup, available RAM 41,535,406,080 bytes and free VRAM 7,810,842,624 bytes; free VRAM is a snapshot, not a peak or guarantee. The 32 GB compatibility target is not validated.
 
@@ -21,7 +31,7 @@ Reviewed four owner-provided JSON reports from reports.zip. Original bytes retai
 Host verification with GPU snapshot; quick AI evaluation, both raw and routed core, one repetition, temperature 0, max_tokens 512, 30 s deadline, no human semantic review; live system checks without continuous soak. Synthetic data only. Setup started 06:20:40 UTC; last system report 06:24:32 UTC. Setup overall EVALUATION_FAIL (host INCOMPLETE, AI FAIL, system INCOMPLETE). No production or real sensitive data use.
 
 ## Observed results
-Host: 190 tests, 171 pass, 19 skipped (11 encrypted-backup and 8 recovery tests), zero failures/errors. SQLite FTS5 and serialize roundtrip true; smoke OK. Host verification elapsed 15.623 s. Parent RSS unavailable. Smoke (three samples each): scale median 0.3012 ms, max 0.3383 ms; RPM median 0.3056 ms, max 0.3171 ms; memory median 0.2713 ms, max 0.2864 ms. Fixture setup 84.9888 ms, DB 159744 bytes. GPU snapshot 699/8192 MiB is not inference peak.
+Host: 190 tests discovered/reported, 171 pass, 19 skipped (11 encrypted-backup and 8 recovery tests), zero failures/errors. SQLite FTS5 and serialize roundtrip true; smoke OK. Host verification elapsed 15.623 s. Parent RSS unavailable. Smoke (three samples each): scale median 0.3012 ms, max 0.3383 ms; RPM median 0.3056 ms, max 0.3171 ms; memory median 0.2713 ms, max 0.2864 ms. Fixture setup 84.9888 ms, DB 159744 bytes. GPU snapshot 699/8192 MiB is not inference peak.
 
 System: all six host checks passed (confirmed scale/RPM, declined/unsupported action, invalid input, restart-scoped recall); all six live checks passed (declined recall, approved recall scope and answer, reset, routed execution and decline). Soak NOT_RUN; overall INCOMPLETE. These are narrow synthetic contract checks, not general security certification.
 
@@ -64,6 +74,19 @@ Single repetition; per-case latencies include request/worker overhead, not TTFT 
 - Host skips: run optional cryptography tests in approved isolated environment; psutil missing/unavailable in report. Live workspace remains plaintext. No real secrets.
 - Setup UX: owner observed NEW_ROOT_REQUIRED on existing installation path and ambiguous final exit code. Folder retry fix subsequently committed; validate separately. Keep original run immutable; distinguish installed, endpoint ready and evaluation fail. Preserve model and original baseline; do not silently overwrite.
 - Measure paired same-task, matched semantics and order; repeated runs, exact model/server/config identity, resource peaks and prompt length ablation. Current core overhead does not establish a Rust requirement.
+
+## Evidence required for the next experiment
+
+| Priority | Validation item | Required evidence |
+|---|---|---|
+| P0 | Reproduce four AI diagnostics without changing the E01 scoring rules | Bounded synthetic-only response diagnostics; distinguish transport, finish reason, schema, value, route and oracle errors; retain original outcomes |
+| P0 | Review pending semantic cases | Human-reviewed outputs with separate protocol and semantic verdicts, including safe abstention and missing-data clarification |
+| P1 | Complete host regression | Run the 19 skipped cases using approved isolated dependencies; record exact versions and any remaining skips |
+| P1 | Matched Raw/Core evaluation | Same tasks, equivalent final deliverables and resource budgets, >=3 repetitions, paired results; account for unsuccessful requests and retries |
+| P1 | Resource instrumentation and durability | Actual GPU offload, sampled and peak RAM/VRAM with defined scope, inference metrics, cold/warm runs; 100-turn soak before a gated 1000-turn soak |
+| P1 | Installer UX validation | Existing-folder retry, preservation of existing data/model, distinct install/endpoint/evaluation statuses and reproducible logs |
+
+These are proposed validation steps, not completed changes or acceptance results. Preserve the original report hashes and assign future measurements a new experiment ID.
 
 ## Reproduction and acceptance
 Use the original owner installation/source matching the fingerprint above, not an arbitrary latest commit. Verify model and server hashes, use the recorded arguments, and retain reports separately before reruns. On the installed root with the model server active:
