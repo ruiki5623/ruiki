@@ -4,7 +4,7 @@ from contextlib import closing
 import sqlite3
 from .learning import LearningRuntime, induce, dispatch_goal, GUARD
 from .oracle import canonical, hash_text, CONTRACTS
-from .kernel import Value, validate_value
+from .kernel import Value, validate_value, run as execute
 
 APP_ID = 0x5255494B
 SCHEMA_VERSION = 1
@@ -90,11 +90,21 @@ class Core(LearningRuntime):
         if len(rows)!=1 or hash_text(rows[0][0])!=rows[0][1] or rows[0][1]!=rows[0][2]: raise ValueError('TRACE_INTEGRITY')
         return base
 
-    def task(self,goal,task,inputs,guards,selector):
+    def task(self,goal,task,inputs,guards,selector=None):
         if type(goal) is not str or goal not in CONTRACTS: return None
         if type(task) is not str or not 1<=len(task)<=2048: raise ValueError('TASK')
         if type(inputs) is not dict or set(inputs)!=set(FIELDS[goal]): raise ValueError('TASK_INPUTS')
         for key,kind in FIELDS[goal].items():
             if validate_value(inputs[key]).kind!=kind: raise ValueError('TYPE')
         if type(guards) is not dict or any(k not in set(GUARD.values()) or type(v) is not bool for k,v in guards.items()): raise ValueError('HOST_GUARDS')
-        return dispatch_goal(self,selector,goal,task,dict(inputs),dict(guards))
+        inputs, guards = dict(inputs), dict(guards)
+        if selector is not None:
+            return dispatch_goal(self,selector,goal,task,inputs,guards)
+        # A confirmed, exact contract needs neither lexical ranking nor a selector.
+        # Resolve and execute the current approved head within one transaction.
+        if guards.get(GUARD[goal]) is not True: raise ValueError('GUARD')
+        with self.tx():
+            row=self.db.execute("""SELECT h.rev FROM skill_head h JOIN catalog c
+                ON h.id=c.id AND h.rev=c.rev WHERE h.id=? AND c.domain='engineering'""",(goal,)).fetchone()
+            if row is None or not self._eligible(goal,row[0]): return None
+            return execute(self._plan(goal,row[0]),inputs,guards)
