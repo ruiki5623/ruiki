@@ -1,0 +1,19 @@
+test_conditions (test_abstraction.Tests.test_conditions) ... ok
+test_duplicate (test_abstraction.Tests.test_duplicate) ... ok
+test_invalid_slot (test_abstraction.Tests.test_invalid_slot) ... ok
+test_literal (test_abstraction.Tests.test_literal) ... ok
+test_missing_guards (test_abstraction.Tests.test_missing_guards) ... ok
+test_mixed (test_abstraction.Tests.test_mixed) ... ok
+test_no_mutation (test_abstraction.Tests.test_no_mutation) ... ok
+test_repeated (test_abstraction.Tests.test_repeated) ... ok
+test_roundtrip (test_abstraction.Tests.test_roundtrip) ... ok
+test_savings (test_abstraction.Tests.test_savings) ... ok
+test_single (test_abstraction.Tests.test_single) ... ok
+test_unused_binding (test_abstraction.Tests.test_unused_binding) ... ok
+test_wrong_type (test_abstraction.Tests.test_wrong_type) ... ok
+test_zlib_roundtrip (test_abstraction.Tests.test_zlib_roundtrip) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 0.151s
+
+OK
