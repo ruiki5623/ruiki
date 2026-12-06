@@ -6,6 +6,9 @@ Ruiki is a research project for a personal, multidisciplinary, local-first AI as
 
 **Status:** Research core preview 0.1.0a1. Importable Python package and synthetic demo; no production application, real-model quality or target-hardware performance claim yet.
 
+**R25 feature freeze:** [start here: experimental acceptance and R26 remediation](docs/research/r25-feature-freeze.md) · [evaluation protocol and commands](docs/research/r25-evaluation-plan.md) · [competitive comparison protocol](docs/research/competitive-evaluation.md). New features frozen; only measurement and blocking correctness/safety fixes. No real-model or target-PC acceptance yet.
+
+
 Run from the repository root with Python 3.13 (tested) and SQLite FTS5:
 
 ```sh
