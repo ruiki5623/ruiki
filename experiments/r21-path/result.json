@@ -1,0 +1,37 @@
+{
+  "python": "3.13.5 (main, Jul 15 2026, 20:25:40) [GCC 14.2.0]",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "sqlite": "3.46.1",
+  "rounds": 7,
+  "tasks_per_round": 200,
+  "rows": {
+    "lexical": {
+      "median_ms_per_task": 0.400718995,
+      "batch_mean_samples_ms": [
+        0.40842281,
+        0.413145855,
+        0.38626364500000004,
+        0.37932558,
+        0.400718995,
+        0.38604319,
+        0.40088895
+      ],
+      "trace_statements": 52,
+      "transactions": 2
+    },
+    "exact": {
+      "median_ms_per_task": 0.118780525,
+      "batch_mean_samples_ms": [
+        0.12183531,
+        0.120520485,
+        0.35704547999999997,
+        0.11599805,
+        0.118780525,
+        0.117907715,
+        0.116729345
+      ],
+      "trace_statements": 14,
+      "transactions": 1
+    }
+  }
+}
