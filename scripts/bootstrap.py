@@ -35,5 +35,4 @@ def main():
     try: print(json.dumps(provision(a.destination,a.apply),ensure_ascii=True,indent=2))
     except (ValueError,OSError,subprocess.SubprocessError) as exc: p.exit(1,'Rejected: '+str(exc)+'\n')
 
-
 if __name__=='__main__': main()
