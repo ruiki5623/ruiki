@@ -6,11 +6,12 @@ Owner update: 2026-12-06. Declared primary experimental machine, not independent
 | CPU | Intel Core i7, 11th generation | Owner confirmed; exact SKU unknown |
 | GPU | NVIDIA GeForce RTX 3060 | Owner confirmed |
 | GPU VRAM | 8 GB | Previously recorded profile; verify before testing |
-| System RAM | 64 GB | Owner confirmed; supersedes 48 GB |
+| Installed system RAM | 64 GB | Owner confirmed; supersedes 48 GB |
+| Target RAM configuration | 32 GB | Owner-specified design and compatibility target; not yet demonstrated |
 | OS | Windows | Previously recorded; verify version/build |
 | Storage and driver | Not verified for this benchmark | Capture before execution |
 
-Design direction: local-first, no mandatory paid API. Begin with a small quantized GGUF model compatible with the verified VRAM budget; compare larger models or CPU/GPU offload only after measuring quality, peak memory, and latency. Do not treat 64 GB system RAM as 64 GB VRAM. Reserve host OS headroom; measure actual context/KV cache overhead and concurrent workloads rather than assume maximum model fit. Optional providers (REA, coding, research) remain lazy-loaded. Rust is adopted for measured hotspots, not presumed acceleration.
+Design direction: local-first, no mandatory paid API. The experimental desktop has 64 GB installed, but Ruiki should be designed and validated for a 32 GB total-system-RAM configuration (including OS and inference runtime). Report both the native 64 GB run and the constrained 32 GB configuration, documenting how the limit is enforced; a process-only memory cap does not establish 32 GB system compatibility. No measured minimum RAM claim yet. Begin with a small quantized GGUF model compatible with the verified VRAM budget; compare larger models or CPU/GPU offload only after measuring quality, peak memory, and latency. Do not treat 64 GB system RAM as 64 GB VRAM. Reserve host OS headroom; measure actual context/KV cache overhead and concurrent workloads rather than assume maximum model fit. Optional providers (REA, coding, research) remain lazy-loaded. Rust is adopted for measured hotspots, not presumed acceleration.
 
 Before a real run, record exact CPU model, logical/physical core count, total and available RAM, GPU model and VRAM, driver version, OS build, Python/SQLite/FTS5, model and inference binary digests, context size, quantization, offload settings, and power configuration. Example read-only Windows PowerShell inventory:
 
