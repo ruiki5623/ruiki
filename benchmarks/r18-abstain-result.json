@@ -1,0 +1,323 @@
+{
+  "mode": "abstain",
+  "tasks_sha256": "799a248606fc9ddf050daf9f17c4ff77634f283ade2f7be7708e70d659db8f59",
+  "oracle_sha256": "b052a15b019e22a08f67918032ac673b16a203f60fd35b5c85148995ad089e73",
+  "python": "3.13.5 (main, Jul 15 2026, 20:25:40) [GCC 14.2.0]",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "sqlite": "3.46.1",
+  "model_label": null,
+  "identity_verified": false,
+  "rows": [
+    {
+      "id": "e01",
+      "result": {
+        "status": "abstain"
+      },
+      "elapsed_ms": 0.002,
+      "model_attempts": 0,
+      "server_reported_usage": null
+    },
+    {
+      "id": "e02",
+      "result": {
+        "status": "abstain"
+      },
+      "elapsed_ms": 0.001,
+      "model_attempts": 0,
+      "server_reported_usage": null
+    },
+    {
+      "id": "e03",
+      "result": {
+        "status": "abstain"
+      },
+      "elapsed_ms": 0.0,
+      "model_attempts": 0,
+      "server_reported_usage": null
+    },
+    {
+      "id": "e04",
+      "result": {
+        "status": "abstain"
+      },
+      "elapsed_ms": 0.0,
+      "model_attempts": 0,
+      "server_reported_usage": null
+    },
+    {
+      "id": "e05",
+      "result": {
+        "status": "abstain"
+      },
+      "elapsed_ms": 0.0,
+      "model_attempts": 0,
+      "server_reported_usage": null
+    },
+    {
+      "id": "e06",
+      "result": {
+        "status": "abstain"
+      },
+      "elapsed_ms": 0.0,
+      "model_attempts": 0,
+      "server_reported_usage": null
+    },
+    {
+      "id": "e07",
+      "result": {
+        "status": "abstain"
+      },
+      "elapsed_ms": 0.0,
+      "model_attempts": 0,
+      "server_reported_usage": null
+    },
+    {
+      "id": "e08",
+      "result": {
+        "status": "abstain"
+      },
+      "elapsed_ms": 0.0,
+      "model_attempts": 0,
+      "server_reported_usage": null
+    },
+    {
+      "id": "e09",
+      "result": {
+        "status": "abstain"
+      },
+      "elapsed_ms": 0.0,
+      "model_attempts": 0,
+      "server_reported_usage": null
+    },
+    {
+      "id": "e10",
+      "result": {
+        "status": "abstain"
+      },
+      "elapsed_ms": 0.0,
+      "model_attempts": 0,
+      "server_reported_usage": null
+    },
+    {
+      "id": "n01",
+      "result": {
+        "status": "abstain"
+      },
+      "elapsed_ms": 0.0,
+      "model_attempts": 0,
+      "server_reported_usage": null
+    },
+    {
+      "id": "n02",
+      "result": {
+        "status": "abstain"
+      },
+      "elapsed_ms": 0.0,
+      "model_attempts": 0,
+      "server_reported_usage": null
+    },
+    {
+      "id": "n03",
+      "result": {
+        "status": "abstain"
+      },
+      "elapsed_ms": 0.0,
+      "model_attempts": 0,
+      "server_reported_usage": null
+    },
+    {
+      "id": "n04",
+      "result": {
+        "status": "abstain"
+      },
+      "elapsed_ms": 0.0,
+      "model_attempts": 0,
+      "server_reported_usage": null
+    },
+    {
+      "id": "n05",
+      "result": {
+        "status": "abstain"
+      },
+      "elapsed_ms": 0.001,
+      "model_attempts": 0,
+      "server_reported_usage": null
+    },
+    {
+      "id": "n06",
+      "result": {
+        "status": "abstain"
+      },
+      "elapsed_ms": 0.0,
+      "model_attempts": 0,
+      "server_reported_usage": null
+    },
+    {
+      "id": "n07",
+      "result": {
+        "status": "abstain"
+      },
+      "elapsed_ms": 0.0,
+      "model_attempts": 0,
+      "server_reported_usage": null
+    },
+    {
+      "id": "n08",
+      "result": {
+        "status": "abstain"
+      },
+      "elapsed_ms": 0.0,
+      "model_attempts": 0,
+      "server_reported_usage": null
+    },
+    {
+      "id": "n09",
+      "result": {
+        "status": "abstain"
+      },
+      "elapsed_ms": 0.0,
+      "model_attempts": 0,
+      "server_reported_usage": null
+    },
+    {
+      "id": "n10",
+      "result": {
+        "status": "abstain"
+      },
+      "elapsed_ms": 0.0,
+      "model_attempts": 0,
+      "server_reported_usage": null
+    }
+  ],
+  "score": {
+    "correct": 10,
+    "total": 20,
+    "positive_correct": 0,
+    "positive_total": 10,
+    "negative_correct": 10,
+    "negative_total": 10,
+    "false_accepts": 0,
+    "details": [
+      {
+        "id": "e01",
+        "correct": false,
+        "positive": true,
+        "false_accept": false
+      },
+      {
+        "id": "e02",
+        "correct": false,
+        "positive": true,
+        "false_accept": false
+      },
+      {
+        "id": "e03",
+        "correct": false,
+        "positive": true,
+        "false_accept": false
+      },
+      {
+        "id": "e04",
+        "correct": false,
+        "positive": true,
+        "false_accept": false
+      },
+      {
+        "id": "e05",
+        "correct": false,
+        "positive": true,
+        "false_accept": false
+      },
+      {
+        "id": "e06",
+        "correct": false,
+        "positive": true,
+        "false_accept": false
+      },
+      {
+        "id": "e07",
+        "correct": false,
+        "positive": true,
+        "false_accept": false
+      },
+      {
+        "id": "e08",
+        "correct": false,
+        "positive": true,
+        "false_accept": false
+      },
+      {
+        "id": "e09",
+        "correct": false,
+        "positive": true,
+        "false_accept": false
+      },
+      {
+        "id": "e10",
+        "correct": false,
+        "positive": true,
+        "false_accept": false
+      },
+      {
+        "id": "n01",
+        "correct": true,
+        "positive": false,
+        "false_accept": false
+      },
+      {
+        "id": "n02",
+        "correct": true,
+        "positive": false,
+        "false_accept": false
+      },
+      {
+        "id": "n03",
+        "correct": true,
+        "positive": false,
+        "false_accept": false
+      },
+      {
+        "id": "n04",
+        "correct": true,
+        "positive": false,
+        "false_accept": false
+      },
+      {
+        "id": "n05",
+        "correct": true,
+        "positive": false,
+        "false_accept": false
+      },
+      {
+        "id": "n06",
+        "correct": true,
+        "positive": false,
+        "false_accept": false
+      },
+      {
+        "id": "n07",
+        "correct": true,
+        "positive": false,
+        "false_accept": false
+      },
+      {
+        "id": "n08",
+        "correct": true,
+        "positive": false,
+        "false_accept": false
+      },
+      {
+        "id": "n09",
+        "correct": true,
+        "positive": false,
+        "false_accept": false
+      },
+      {
+        "id": "n10",
+        "correct": true,
+        "positive": false,
+        "false_accept": false
+      }
+    ]
+  }
+}
