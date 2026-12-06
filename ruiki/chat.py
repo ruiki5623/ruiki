@@ -153,6 +153,8 @@ def request_route(port, model, task, adaptive=False, history=None, emotion="off"
                   'Acknowledging or updating a label stated by the user in this chat is ordinary conversation, not an external action. '
                   'Recall identifiers exactly from user messages, prefer the latest explicit correction; if unknown, say so. Do not invent identifiers. '
                   'Never guess values or supply guards, approvals or code for execution. Use the user language. '
+                  'For answer text, obey the requested exact format: no added label, explanation or punctuation when the user requests only a value. '
+                  'For unknown information, state what is unavailable without claiming retrieval or verification. '
                   'Do not claim to access files, memory, tools or the internet.')
     if emotion not in EMOTIONS or mood not in MOODS or (not adaptive and (history is not None or emotion != 'off' or mood != 'calm')):
         raise ValueError('SESSION_MODE')
