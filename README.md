@@ -35,6 +35,8 @@ Ruiki is a research project for a personal, multidisciplinary, local-first AI as
 
 - [R7: bounded loopback local model selection adapter](docs/research/r7-checkpoint.md)
 
+- [R8: end-to-end host and local model runtime integration](docs/research/r8-checkpoint.md)
+
 Research candidates are not dependencies. Do not install or execute external repositories without reviewing provenance, license, security, runtime and cost. Preserve human authority, reproducibility and rollback.
 
 Project remains private. No license for Ruiki itself is chosen yet.
