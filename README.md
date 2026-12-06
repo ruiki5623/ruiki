@@ -63,6 +63,8 @@ The demo and default shell use disposable databases and deterministic selection,
 
 - [R16: restricted optional MCP stdio provider pilot](docs/research/r16-checkpoint.md)
 
+- [R17: profiling-led optimization and Rust decision](docs/research/r17-checkpoint.md)
+
 **Declared target hardware:** Intel Core i7 11th generation, RTX 3060 (VRAM to verify), 48 GB installed RAM on the owner's PC; 32 GB total system RAM design/compatibility target (not yet validated); optional 64 GB reference configuration. [Hardware profile and benchmark preflight](docs/research/target-hardware.md). Development-container test timings are not measurements on this PC.
 
 Research candidates are not dependencies. Do not install or execute external repositories without reviewing provenance, license, security, runtime and cost. Preserve human authority, reproducibility and rollback.
