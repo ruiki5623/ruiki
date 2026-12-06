@@ -11,6 +11,29 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from scripts import setup_windows as s
 
 class SetupTests(unittest.TestCase):
+    def test_root_validation_and_suggestion(self):
+        with tempfile.TemporaryDirectory() as d:
+            parent=Path(d);base=parent/'Ruiki';base.mkdir()
+            (base/'keep.txt').write_text('fixture')
+            with patch.object(s,'ROOT',parent/'source'):
+                self.assertEqual(s.suggest_root(base),parent/'Ruiki-R25')
+                (parent/'Ruiki-R25').mkdir()
+                self.assertEqual(s.suggest_root(base),parent/'Ruiki-R25-2')
+                with self.assertRaisesRegex(ValueError,'already exists'):s.validate_root(base)
+                with self.assertRaisesRegex(ValueError,'Parent folder'):s.validate_root(parent/'missing'/'Ruiki')
+                with self.assertRaisesRegex(ValueError,'outside'):s.validate_root(parent/'source'/'Ruiki')
+                self.assertEqual(s.validate_root(parent/'fresh'),parent/'fresh')
+            self.assertEqual((base/'keep.txt').read_text(),'fixture')
+
+    def test_root_retry_and_cancel(self):
+        with tempfile.TemporaryDirectory() as d:
+            parent=Path(d);base=parent/'Ruiki';base.mkdir()
+            with patch.object(s,'ROOT',parent/'source'),patch.object(s,'suggest_root',return_value=parent/'fresh'):
+                with patch('builtins.input',side_effect=[str(base),'']):
+                    self.assertEqual(s.choose_root(),parent/'fresh')
+                with patch('builtins.input',return_value='q'):
+                    with self.assertRaises(KeyboardInterrupt):s.choose_root()
+
     def test_hash_download(self):
         class Response(io.BytesIO):
             def geturl(self): return 'https://example.invalid/file'
