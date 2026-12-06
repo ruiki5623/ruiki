@@ -35,3 +35,17 @@ Freeze R25 evidence: commit, model hash, config, fixture revision, report and ma
 - [ ] 100/1000-turn soak, resource counters, report retention, cold/warm and offline (no internet); include abort reasons.
 - [ ] Research held-out pilot and ablations, or explicit NOT_RUN/BLOCKED.
 - [ ] Review all pending qualitative cases and sign off residual blockers; hand evidence to R26.
+
+## R25 evaluation commands (feature freeze)
+See [feature freeze and R26 backlog](r25-feature-freeze.md). From the checkout/installed root, using Python 3.13:
+```powershell
+python scripts/verify.py --gpu
+python scripts/evaluate_system.py
+python scripts/evaluate_ai.py --target both --profile full --port 8080 --model local --review
+python scripts/evaluate_system.py --live --port 8080 --model local --gpu --turns 100
+# Only after checking resource headroom and the 100-turn run:
+python scripts/evaluate_system.py --live --port 8080 --model local --gpu --turns 1000
+```
+The first system run is host-only and deliberately returns exit 2 (INCOMPLETE) if checks pass. Use non-sensitive fixture data and a trusted preconfigured model/server; review server logs/retention separately. The live shell test checks actual scale/RPM results, exact routed proposal and decline, allowed recall scope, reply content and reset; it does not grant arbitrary tool access. Recall answer checks a literal marker, not semantic correctness. Soak is one continuous Router/Session, fixed short prompts, not diverse workload or full desktop/system load. Stops on exception, not automatic thermal/OOM monitoring; owner supervises. Resource snapshots are parent RSS (optional psutil), available system RAM and whole-device nvidia-smi GPU use, NOT process-tree or instantaneous peak. TTFT, process-tree peaks, actual GPU attribution, independent holdouts and competitive/learning ablations remain NOT_RUN until separately measured.
+AI report schema 2 includes exact fixture digest, endpoint alias/settings, per-turn diagnostic code counts, server-reported token counts and latency per case. Strict route conformance is separate from semantic utility: a helpful clarification may violate the current abstain-only contract. No raw responses, exact per-repeat transcript or model identity attestation. For R26 preserve reviewed aggregate and independently capture sanitized synthetic reproducer if needed. Server token counts are unverified; no tokens/sec or TTFT claim. Reports are one latest.json per directory (model and system separate), bounded at 64 KiB; reject oversized report rather than silently discard evidence.
+A Windows/Linux GitHub Actions synthetic regression workflow is proposed; optional dependency skips do not imply acceptance; no real local model or owner GPU on hosted runners. No automatic downloads by Ruiki. A green CI does not substitute for owner-machine results.
