@@ -32,6 +32,10 @@ def export(workspace, destination, key):
             # Serialize the consistent source inside its existing transaction.
             raw = workspace.core.db.serialize()
         if len(raw) > MAX_BYTES: raise ValueError('SNAPSHOT_SIZE')
+        # SQLite deserialize cannot open WAL-format images. Normalize only
+        # the private serialized copy, per sqlite.org/c3ref/deserialize.html.
+        if raw.startswith(b'SQLite format 3\x00') and raw[18:20] == b'\x02\x02':
+            raw = raw[:18] + b'\x01\x01' + raw[20:]
         snapshot.deserialize(raw)
         check(snapshot)
     nonce = secrets.token_bytes(12)
