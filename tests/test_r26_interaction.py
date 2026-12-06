@@ -1,9 +1,13 @@
 """R26 development regressions, derived from observed failure classes, not holdout."""
 import io
+import json
+import threading
+from http.server import HTTPServer
 import unittest
 from unittest.mock import patch
 
 from ruiki.chat import Router, Session, adaptive_reply, proposal, shell
+from test_chat import Handler
 
 class R26InteractionTests(unittest.TestCase):
     def test_abstention_does_not_drop_user_context(self):
@@ -35,6 +39,25 @@ class R26InteractionTests(unittest.TestCase):
             {'kind':'calculation','proposal':{'goal':'rpm','inputs':{'frequency':12,'pulses':None},'approved':True}},
         ):
             with self.subTest(bad=bad),self.assertRaises(ValueError):adaptive_reply(bad)
+
+    def test_worker_preserves_clarification_without_execution(self):
+        server=HTTPServer(('127.0.0.1',0),Handler);server.slow=False
+        payload={'kind':'calculation','proposal':{'goal':'scale','inputs':{'length':None,'factor':2}}}
+        server.body=json.dumps({'choices':[{'finish_reason':'stop','message':{'content':json.dumps(payload)}}]}).encode()
+        thread=threading.Thread(target=server.serve_forever,kwargs={'poll_interval':.01},daemon=True)
+        thread.start()
+        try:
+            r=Router(server.server_port,deadline=8,adaptive=True)
+            reply=r.route('Scale by 2 without known length')['reply']
+            self.assertEqual(reply,{'kind':'clarify','goal':'scale','missing':['length']})
+            self.assertEqual(server.received['max_tokens'],512)
+            self.assertNotIn('tools',server.received)
+            out=io.StringIO()
+            with patch('ruiki.chat.execute_confirmed',side_effect=AssertionError('execution invoked')):
+                shell(r,io.StringIO('Scale by 2 without known length\nquit\n'),out,session=Session())
+            self.assertIn('length',out.getvalue())
+            self.assertNotIn('Type yes to confirm',out.getvalue())
+        finally:server.shutdown();thread.join();server.server_close()
 
     def test_missing_data_then_corrected_input_requires_confirmation(self):
         s=Session()
