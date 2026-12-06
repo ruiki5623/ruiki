@@ -1,0 +1,13 @@
+test_abstain (test_bench.Tests.test_abstain) ... ok
+test_first (test_bench.Tests.test_first) ... ok
+test_guard (test_bench.Tests.test_guard) ... ok
+test_http_worker (test_bench.Tests.test_http_worker) ... ok
+test_no_fake_telemetry (test_bench.Tests.test_no_fake_telemetry) ... ok
+test_no_hit (test_bench.Tests.test_no_hit) ... ok
+test_reference (test_bench.Tests.test_reference) ... ok
+test_slow_drip_deadline (test_bench.Tests.test_slow_drip_deadline) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 1.521s
+
+OK
