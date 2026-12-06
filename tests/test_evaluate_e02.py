@@ -71,6 +71,17 @@ class E02Tests(unittest.TestCase):
         self.assertEqual(result['processing_failure'],'RESPONSE')
         self.assertEqual(result['unrun_turns'],2)
 
+    def test_paired_timing_excludes_failed_delivery_but_counts_attempts(self):
+        rows=[{'track':'timing','variant':'V1','repeat':0,'arm':'raw','elapsed_ms':100,'pre_review_status':'PENDING_REVIEW'},
+              {'track':'timing','variant':'V1','repeat':0,'arm':'core','elapsed_ms':125,'pre_review_status':'PENDING_REVIEW'},
+              {'track':'timing','variant':'V2','repeat':0,'arm':'raw','elapsed_ms':100,'pre_review_status':'PENDING_REVIEW'},
+              {'track':'timing','variant':'V2','repeat':0,'arm':'core','elapsed_ms':1,'pre_review_status':'FAIL'}]
+        actual=e.timing_summary(rows)
+        self.assertEqual(actual['core']['samples'],2)
+        self.assertEqual(actual['paired']['observed_pairs'],2)
+        self.assertEqual(actual['paired']['jointly_delivered_pairs'],1)
+        self.assertEqual(actual['paired']['median_change_percent'],25)
+
     def test_review_has_no_arm_metadata(self):
         doc,_=e.load_manifest()
         f=next(f for f in doc['families'] if f['id']=='CALC-SCALE')
