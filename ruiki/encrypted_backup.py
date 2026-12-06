@@ -1,5 +1,5 @@
 """Optional authenticated snapshot export. Live workspace remains plaintext."""
-from contextlib import closing
+from contextlib import closing, contextmanager
 from pathlib import Path
 import secrets
 import sqlite3
@@ -43,7 +43,9 @@ def export(workspace, destination, key):
     return destination
 
 
-def inspect_snapshot(path, key):
+@contextmanager
+def recovered_snapshot(path, key):
+    """Authenticate, then open a read-only-by-default in-memory recovery view."""
     aes = cipher(key)
     from cryptography.exceptions import InvalidTag
     header_size = len(MAGIC) + 12
@@ -60,6 +62,12 @@ def inspect_snapshot(path, key):
         db.execute('PRAGMA temp_store=MEMORY')
         db.deserialize(raw)
         check(db)
+        db.execute('PRAGMA query_only=ON')
+        yield db, len(raw)
+
+
+def inspect_snapshot(path, key):
+    with recovered_snapshot(path, key) as (db, size):
         return {'workspace_version': db.execute('SELECT version FROM workspace_meta').fetchone()[0],
                 'notes': db.execute('SELECT count(*) FROM user_note WHERE deleted=0').fetchone()[0],
-                'snapshot_bytes': len(raw)}
+                'snapshot_bytes': size}
