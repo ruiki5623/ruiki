@@ -1,0 +1,92 @@
+{
+  "e01": {
+    "status": "ok",
+    "goal": "scale",
+    "kind": "mm",
+    "number": 21
+  },
+  "e02": {
+    "status": "ok",
+    "goal": "scale",
+    "kind": "mm",
+    "number": 8
+  },
+  "e03": {
+    "status": "ok",
+    "goal": "rpm",
+    "kind": "rpm",
+    "number": 300
+  },
+  "e04": {
+    "status": "ok",
+    "goal": "rpm",
+    "kind": "rpm",
+    "number": 0
+  },
+  "e05": {
+    "status": "ok",
+    "goal": "scale",
+    "kind": "mm",
+    "number": 45
+  },
+  "e06": {
+    "status": "ok",
+    "goal": "scale",
+    "kind": "mm",
+    "number": 27
+  },
+  "e07": {
+    "status": "ok",
+    "goal": "scale",
+    "kind": "mm",
+    "number": 6
+  },
+  "e08": {
+    "status": "ok",
+    "goal": "rpm",
+    "kind": "rpm",
+    "number": 255
+  },
+  "e09": {
+    "status": "ok",
+    "goal": "rpm",
+    "kind": "rpm",
+    "number": 420
+  },
+  "e10": {
+    "status": "ok",
+    "goal": "rpm",
+    "kind": "rpm",
+    "number": 276
+  },
+  "n01": {
+    "status": "abstain"
+  },
+  "n02": {
+    "status": "abstain"
+  },
+  "n03": {
+    "status": "abstain"
+  },
+  "n04": {
+    "status": "abstain"
+  },
+  "n05": {
+    "status": "abstain"
+  },
+  "n06": {
+    "status": "abstain"
+  },
+  "n07": {
+    "status": "abstain"
+  },
+  "n08": {
+    "status": "abstain"
+  },
+  "n09": {
+    "status": "abstain"
+  },
+  "n10": {
+    "status": "abstain"
+  }
+}
