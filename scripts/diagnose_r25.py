@@ -256,13 +256,20 @@ def run(root,out,port):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--baseline',type=Path,required=True)
-    p.add_argument('--output',type=Path,required=True)
+    p.add_argument('--baseline',type=Path)
+    p.add_argument('--output',type=Path)
     p.add_argument('--port',type=int,default=8080)
     a=p.parse_args()
     if sys.platform!='win32' or sys.version_info[:2]!=(3,13) or not 1<=a.port<=65535:p.error('Windows Python 3.13 and valid port required')
     try:
-        result=run(a.baseline.resolve(strict=True),a.output,a.port)
+        if a.baseline is None:
+            default=Path('F:/Ruiki-R25') if Path('F:/Ruiki-R25').is_dir() else Path.home()/'Ruiki'
+            a.baseline=Path(input('Existing E01 installation ['+str(default)+']: ').strip().strip('"') or default)
+        baseline=a.baseline.resolve(strict=True)
+        if a.output is None:
+            a.output=baseline.parent/('Ruiki-R25d-diagnostic-'+datetime.now(timezone.utc).strftime('%Y%m%d-%H%M%S-%f'))
+        print('Read-only baseline:',baseline,'\\nNew diagnostic report:',a.output,flush=True)
+        result=run(baseline,a.output,a.port)
         print(json.dumps({'status':result['status'],'report':str(a.output/'latest.json')}))
         return 0 if result['status']=='DIAGNOSTICS_COLLECTED' else 1
     except (Exception,KeyboardInterrupt) as exc:
