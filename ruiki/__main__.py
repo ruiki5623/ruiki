@@ -1,0 +1,31 @@
+"""Run a disposable synthetic demonstration; never touches an existing user database."""
+import argparse
+import json
+from dataclasses import asdict
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from . import Core, Value, __version__
+
+
+class DemoSelector:
+    def select(self, task, descriptions): return 0 if len(descriptions)==1 else None
+
+
+def demo():
+    with TemporaryDirectory() as d:
+        r=Core(Path(d)/'demo.db')
+        try:
+            for s in ('fixture_a','fixture_b'):
+                r.publish(s,s,1,'synthetic support'); r.link('c',s,1,'support','synthetic support')
+            trace=[({'length':['mm',12],'factor':['ratio',2]}, {'uniform':True}, {'out':['mm',24]})]
+            revisions=r.propose('scale','c',trace,'engineering scale')
+            states=[r.inspect('scale',rev) for rev in revisions]
+            r.promote('scale',revisions[states.index('verified')],0,True)
+            out=r.task('scale','scale 7 mm by 3',{'length':Value('mm',7),'factor':Value('ratio',3)},{'uniform':True},DemoSelector())
+            return {'mode':'synthetic_demo','version':__version__,'states':states,'result':{k:asdict(v) for k,v in out.items()}}
+        finally: r.close()
+
+
+if __name__=='__main__':
+    p=argparse.ArgumentParser(description=__doc__); p.add_argument('command',choices=['demo']); p.parse_args()
+    print(json.dumps(demo(),ensure_ascii=False,indent=2))
