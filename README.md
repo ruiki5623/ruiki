@@ -93,6 +93,10 @@ Run `python scripts/verify.py --gpu` to regenerate `reports/latest.json` (one lo
 
 Fresh offline setup: `python scripts/install.py --root F:/Ruiki --profile auto` previews the plan; `--apply` copies the application into a new root, creates a venv and runs smoke checks. Optional verified local GGUF import uses `--model-file PATH --sha256 DIGEST`. Installer-owned scratch is cleaned; shared programs and existing files are preserved. No automatic model or server download.
 
+- [R25 evaluation and R26 remediation protocol](docs/research/r25-evaluation-r26-remediation.md)
+
+RES screening (draft, no real-model results): `python scripts/evaluate.py --list`, then `python scripts/evaluate.py --profile quick --target both --port 8080 --model local` with an already-running audited local endpoint. Use `--profile full` for all 161 synthetic cases; raw excludes host-only and non-neutral modes. `--show-review` prints synthetic open-ended responses for independent human scoring. One bounded `reports/res-latest.json` is replaced per completed run; it does not overwrite host verification `reports/latest.json`. Keep an explicit baseline copy locally before R26. No official benchmark score, real-hardware validation or automatic acceptance claim. R26 is root-cause analysis and technical remediation after the owner R25 experiment.
+
 R25 is in progress. Optional session: `python -m ruiki shell --adaptive --session --emotion semi --model-port 8080` with an existing local server. `python scripts/bootstrap.py` plans a fresh environment; `--apply` creates an offline venv and runs smoke checks. It does not install a model or server.
 
 Run the disposable preflight with `python benchmarks/r24.py`; optional GPU/model probe and measurement limitations are documented in R24. Owner-machine experimentation remains deferred to R25.
