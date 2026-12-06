@@ -30,12 +30,14 @@ if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('command',choices=['demo','shell'])
     p.add_argument('--model-port',type=int)
+    p.add_argument('--adaptive',action='store_true',help='enable general local chat and calculation routing')
     p.add_argument('--model',default='local')
     p.add_argument('--deadline',type=float,default=20)
     args=p.parse_args()
+    if args.adaptive and (args.command!='shell' or args.model_port is None): p.error('--adaptive requires shell and --model-port')
     if args.command=='demo':
         if args.model_port is not None: p.error('--model-port requires shell')
         print(json.dumps(demo(),ensure_ascii=False,indent=2))
     else:
         from .chat import Router, shell
-        shell(None if args.model_port is None else Router(args.model_port,args.model,args.deadline))
+        shell(None if args.model_port is None else Router(args.model_port,args.model,args.deadline,adaptive=args.adaptive))
