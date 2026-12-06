@@ -174,7 +174,7 @@ def combine(rows):
         ms.extend(row['latency_ms']); errors+=row['errors']; unrun+=row['unrun_turns']
         diagnostics.update(row['diagnostics']); tokens.update(row['server_usage']); usage_samples+=row['usage_samples']
     return {'objective':dict(objective),'qualitative':dict(qualitative),'errors':errors,
-            'unrun_turns':unrun,'latency_ms':{'p50':percentile(ms,.5),'p95':percentile(ms,.95),'samples':len(ms)},
+            'unrun_turns':unrun,'latency_ms':{'p50':percentile(ms,.5),'p95':percentile(ms,.95),'min':min(ms) if ms else None,'max':max(ms) if ms else None,'samples':len(ms)},
             'diagnostics':dict(diagnostics),'server_usage':dict(tokens),'usage_samples':usage_samples}
 
 def run(a):
@@ -209,6 +209,9 @@ def run(a):
             bucket['errors']+=row['errors']; bucket['unrun_turns']+=row['unrun_turns']
         errors=sum(r['errors'] for r in rows); unrun=sum(r['unrun_turns'] for r in rows)
         report['targets'][target]={'cases':rows,'categories':categories,
+            'scenario_count':len(rows),'planned_turns':sum(obj.values())+errors+unrun,
+            'scored_turns':sum(obj.values()),'attempted_turns':sum(obj.values())+errors,
+            'status_counts_scope':'objective and processing counts are turns; semantic review is a separate axis',
             'objective':dict(obj),'qualitative':dict(qual),'errors':errors,'unrun_turns':unrun,
             'status':'FAIL' if errors or obj['FAIL'] or qual['FAIL'] else 'INCOMPLETE' if unrun or qual['PENDING'] else 'CASES_PASS'}
     report['source_stable']=before==fingerprint()
