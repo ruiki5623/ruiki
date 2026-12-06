@@ -34,7 +34,7 @@ MAX_SAMPLES=16
 def inspect_response(status,encoding,body,request_bytes,elapsed_ms):
     result={'http_status':status,'content_encoding':encoding if encoding in ('identity','gzip','deflate','br') else 'other',
             'request_bytes':request_bytes,'response_bytes_observed':len(body),
-            'upstream_ms':round(elapsed_ms,3),'finish_reason':None,'usage':None,
+            'upstream_ms':round(elapsed_ms,3),'finish_reason':None,'usage':None,'cache_telemetry':None,
             'response_schema':'NOT_INSPECTED','content_chars':None,'preview':None}
     if status!=200 or encoding!='identity':return result
     if len(body)>MAX_RESPONSE:
@@ -43,6 +43,13 @@ def inspect_response(status,encoding,body,request_bytes,elapsed_ms):
         doc=strict_json(body)
         if type(doc) is not dict:raise ValueError
         result['usage']=usage(doc)
+        # Only server-supplied counters; do not infer cache hits from token counts.
+        u=doc.get('usage')
+        detail=u.get('prompt_tokens_details') if isinstance(u,dict) else None
+        cache={}
+        for key,value in [('cached_tokens',detail.get('cached_tokens') if isinstance(detail,dict) else None),('tokens_cached',doc.get('tokens_cached'))]:
+            if type(value) is int and 0<=value<=10**9:cache[key]=value
+        result['cache_telemetry']=cache or None
         choices=doc.get('choices')
         if type(choices) is not list or len(choices)!=1 or type(choices[0]) is not dict:raise ValueError
         choice=choices[0];reason=choice.get('finish_reason')
@@ -151,6 +158,8 @@ class Sampler:
                 with self.lock:
                     if self.active and generation==self.generation:
                         self.total+=1;self.samples.append(row)
+                        ram=row['system_available_ram_bytes']
+                        if ram is not None:self.maximum['minimum_system_available_ram_bytes']=min(self.maximum.get('minimum_system_available_ram_bytes',ram),ram)
                         for k in ('server_tree_rss_bytes','evaluator_tree_rss_bytes'):
                             if row[k] is not None:self.maximum[k]=max(self.maximum.get(k,0),row[k])
                         for idx,dev in enumerate(row['gpu'].get('devices',[])):
@@ -163,9 +172,10 @@ class Sampler:
         if self.thread.ident is not None:self.thread.join(timeout=12)
 
 @contextmanager
-def diagnostic_proxy(upstream,sampler):
+def diagnostic_proxy(upstream,sampler,*,allowed_prompts=None):
     events=[]
-    allowed={turn[0] for case in evaluator.CASES if case[0] in CASE_IDS for turn in case[3]}
+    allowed={turn[0] for case in evaluator.CASES if case[0] in CASE_IDS for turn in case[3]} if allowed_prompts is None else set(allowed_prompts)
+    if not allowed or len(allowed)>32 or any(type(p) is not str or not 1<=len(p)<=2048 for p in allowed):raise ValueError('SYNTHETIC_PROMPTS')
     class Handler(BaseHTTPRequestHandler):
         def log_message(self,*args):pass
         def do_POST(self):
