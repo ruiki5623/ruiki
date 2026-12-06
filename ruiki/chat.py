@@ -120,7 +120,7 @@ def execute_confirmed(runtime,doc,confirmed):
     goal=doc['goal']
     if goal is None or confirmed is not True: return None
     values={k:Value(kind,doc['inputs'][k]) for k,kind in FIELDS[goal].items()}
-    return runtime.task(goal,goal,values,{GUARD[goal]:True},ExactSelector())
+    return runtime.task(goal,goal,values,{GUARD[goal]:True})
 
 
 def shell(router=None, stdin=None, stdout=None):
