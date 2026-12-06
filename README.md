@@ -54,11 +54,17 @@ This experiment evaluates a narrow interaction and routing hypothesis; it does *
 
 The experimental `Diagnose.cmd` launcher reuses the existing E01 model and runtime after checking their recorded hashes and matching Core source digests. Extract a pinned R25d source ZIP into a separate folder; select the E01 installation when prompted. It starts a temporary loopback server, observes the four synthetic failure cases, and writes a bounded report in a new sibling directory. It does not deliberately modify the E01 source, model, data or reports, and does not download a model. Preview text can contain unexpected model output; review locally before sharing. Resource sampling and startup log parsing may be incomplete; no true peak or independent runtime attestation is claimed. The diagnostic proxy changes the measurement path, so its timing is not the E02 performance baseline. Windows/real-model validation is pending.
 
+### Existing E01 installation: replay (not E02)
+
+`Evaluate.cmd` runs host verification, the original quick AI fixture twice using the direct server path, then live system checks without a soak. It requires a new output directory and matching Core, fixture, model and server identity checks. Reports are separate and retain failed evaluation outcomes; a completed replay is not acceptance. The original E01 exact checkout was not recorded, and the replay uses an instrumented source snapshot. No model download. Optional process-tree RSS remains dependent on psutil availability.
+
 ## Research and development
 
 - [R25 feature freeze and corrective-engineering gates](docs/research/r25-feature-freeze.md)
 - [R25 evaluation plan and commands](docs/research/r25-evaluation-plan.md)
 - [R25-E02 paired protocol draft (not frozen)](docs/research/r25-e02-protocol-draft.md)
+- [R25-E02 proposed task families and variants (draft)](benchmarks/r25-e02-tasks-draft.json)
+- [R25d-D01 targeted diagnostic report](docs/research/r25d-diagnostic-01.md)
 - [R25-E01 exploratory baseline](docs/research/r25-experiment-01/report.md)
 - [Target hardware and measurement requirements](docs/research/target-hardware.md)
 - [Historical milestones and research index](CHANGELOG.md)
