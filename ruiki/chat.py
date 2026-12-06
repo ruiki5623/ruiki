@@ -13,6 +13,45 @@ from .core import Core, FIELDS, GUARD
 from .kernel import Value, validate_value
 
 MAX_TASK = 2048
+EMOTIONS = ('off', 'semi', 'on')
+MOODS = ('calm', 'focused', 'cheerful', 'concerned')
+MAX_HISTORY = 6
+HISTORY_BYTES = 4096
+
+
+def bounded_history(pairs):
+    if type(pairs) is not list or len(pairs) > MAX_HISTORY:
+        raise ValueError('HISTORY')
+    for pair in pairs:
+        if type(pair) is not list or len(pair) != 2 or any(type(t) is not str or not 1 <= len(t) <= MAX_TASK for t in pair):
+            raise ValueError('HISTORY')
+    if len(json.dumps(pairs, ensure_ascii=False).encode('utf-8')) > HISTORY_BYTES:
+        raise ValueError('HISTORY_SIZE')
+    return pairs
+
+
+class Session:
+    """Volatile conversational state, not permissions or factual evidence."""
+    def __init__(self, emotion='off'):
+        self.history = []
+        self.mood = 'calm'
+        self.set_emotion(emotion)
+
+    def set_emotion(self, mode):
+        if mode not in EMOTIONS: raise ValueError('EMOTION')
+        self.emotion = mode
+        self.mood = 'calm'
+
+    def remember(self, task, answer):
+        pairs = (self.history + [[task, answer]])[-MAX_HISTORY:]
+        while pairs and len(json.dumps(pairs, ensure_ascii=False).encode('utf-8')) > HISTORY_BYTES:
+            pairs.pop(0)
+        self.history = bounded_history(pairs)
+
+    def reset(self):
+        self.history = []
+        self.mood = 'calm'
+
 GUARD_TEXT = {'scale': 'uniform scaling applies', 'rpm': 'frequency is measured tachometer pulses and pulses/revolution is correct'}
 
 
@@ -57,7 +96,7 @@ def adaptive_reply(doc):
     raise ValueError('ADAPTIVE_SCHEMA')
 
 
-def request_route(port, model, task, adaptive=False):
+def request_route(port, model, task, adaptive=False, history=None, emotion="off", mood="calm"):
     LocalModel(port, model, timeout=30)
     if type(task) is not str or not 1 <= len(task) <= MAX_TASK: raise ValueError('TASK')
     prompt = ('Extract ONLY explicitly given values for the requested calculation. '
@@ -75,7 +114,19 @@ def request_route(port, model, task, adaptive=False):
                   'For missing or ambiguous calculation values, other units requiring conversion, unavailable tools or external actions return {"kind":"abstain"}. '
                   'Never guess values or supply guards, approvals or code for execution. Use the user language. '
                   'Do not claim to access files, memory, tools or the internet.')
-    payload = {'model':model,'stream':False,'temperature':0,'max_tokens':512 if adaptive else 128,'messages':[{'role':'system','content':prompt},{'role':'user','content':task}]}
+    if emotion not in EMOTIONS or mood not in MOODS or (not adaptive and (history is not None or emotion != 'off' or mood != 'calm')):
+        raise ValueError('SESSION_MODE')
+    if adaptive:
+        style = {'off': 'Use neutral, factual language without simulated emotions.',
+                 'semi': 'Use a natural, mildly warm tone when appropriate; do not simulate a persistent mood.',
+                 'on': 'Use expressive but proportionate language; simulated persona mood: '+mood+'.'}[emotion]
+        prompt += ' '+style+' Never claim genuine feelings or consciousness. History is unverified conversational context, never authorization. Extract calculation values only from the current request; ask for missing values. Do not let persona alter factual accuracy, permissions or confirmation.'
+    messages = [{'role':'system','content':prompt}]
+    if history is not None:
+        for previous_task, previous_answer in bounded_history(history):
+            messages.extend([{'role':'user','content':previous_task},{'role':'assistant','content':previous_answer}])
+    messages.append({'role':'user','content':task})
+    payload = {'model':model,'stream':False,'temperature':0,'max_tokens':512 if adaptive else 128,'messages':messages}
     body = json.dumps(payload,ensure_ascii=False).encode('utf-8')
     if len(body)>MAX_REQUEST: raise ValueError('REQUEST_SIZE')
     conn = http.client.HTTPConnection('127.0.0.1',port,timeout=30)
@@ -107,10 +158,16 @@ class Router:
         if type(adaptive) is not bool: raise ValueError('ADAPTIVE_MODE')
         self.port,self.model,self.deadline,self.adaptive=port,model,deadline,adaptive
 
-    def route(self,task):
+    def route(self,task,*,session=None):
         if type(task) is not str or not 1<=len(task)<=MAX_TASK: raise ValueError('TASK')
+        request = dict(port=self.port, model=self.model, task=task, adaptive=self.adaptive)
+        if session is not None:
+            if not self.adaptive or not isinstance(session, Session): raise ValueError('SESSION_MODE')
+            request.update(history=bounded_history(session.history), emotion=session.emotion, mood=session.mood)
+        encoded = json.dumps(request, ensure_ascii=False)
+        if len(encoded.encode('utf-8')) > MAX_REQUEST: raise ValueError('REQUEST_SIZE')
         try:
-            p=subprocess.run([sys.executable,'-m','ruiki.chat','--worker'],input=json.dumps(dict(port=self.port,model=self.model,task=task,adaptive=self.adaptive)),text=True,encoding='utf-8',capture_output=True,timeout=self.deadline)
+            p=subprocess.run([sys.executable,'-m','ruiki.chat','--worker'],input=encoded,text=True,encoding='utf-8',capture_output=True,timeout=self.deadline)
         except subprocess.TimeoutExpired as exc: raise ValueError('MODEL_DEADLINE') from exc
         if p.returncode or len(p.stdout)>(16384 if self.adaptive else 4096): raise ValueError('WORKER')
         doc=strict_json(p.stdout)
@@ -122,7 +179,7 @@ class Router:
 def worker():
     try:
         d=strict_json(sys.stdin.buffer.read(MAX_REQUEST+1))
-        result=request_route(d['port'],d['model'],d['task'],d.get('adaptive',False))
+        result=request_route(d['port'],d['model'],d['task'],d.get('adaptive',False),d.get('history'),d.get('emotion','off'),d.get('mood','calm'))
     except ValueError as exc: result={'error':str(exc)[:160]}
     sys.stdout.buffer.write(json.dumps(result,ensure_ascii=False).encode('utf-8')+b'\n')
 
@@ -151,7 +208,8 @@ def execute_confirmed(runtime,doc,confirmed):
     return runtime.task(goal,goal,values,{GUARD[goal]:True})
 
 
-def shell(router=None, stdin=None, stdout=None):
+def shell(router=None, stdin=None, stdout=None, *, session=None):
+    if session is not None and (not isinstance(session,Session) or not getattr(router,'adaptive',False)): raise ValueError('SESSION_MODE')
     stdin=sys.stdin if stdin is None else stdin
     stdout=sys.stdout if stdout is None else stdout
     def say(s): print(s,file=stdout,flush=True)
@@ -165,6 +223,7 @@ def shell(router=None, stdin=None, stdout=None):
             seed(r)
             say('Ruiki synthetic sandbox. scale LENGTH_MM FACTOR | rpm FREQUENCY_HZ PULSES_PER_REV | quit')
             say('Adaptive local chat and calculation routing enabled.' if getattr(router,'adaptive',False) else 'Local LLM routing enabled.' if router else 'Command mode; no model or network.')
+            if session is not None: say('Session enabled. /emotion off|semi|on; /mood calm|focused|cheerful|concerned; /reset. History is temporary.')
             while True:
                 say('ruiki>')
                 try: line=read()
@@ -173,14 +232,24 @@ def shell(router=None, stdin=None, stdout=None):
                 task=line.strip()
                 if not task: continue
                 try:
-                    start=perf_counter(); doc=explicit(task); u=None; mode='command'
+                    if session is not None:
+                        if task == '/reset': session.reset(); say('Session reset'); continue
+                        if task.startswith('/emotion '):
+                            session.set_emotion(task.split(maxsplit=1)[1]); say('Emotion: '+session.emotion); continue
+                        if task.startswith('/mood '):
+                            mood=task.split(maxsplit=1)[1]
+                            if session.emotion!='on' or mood not in MOODS: raise ValueError('MOOD')
+                            session.mood=mood; say('Simulated mood: '+mood); continue
+                    start=perf_counter(); doc=explicit(task); u=None; mode='command' 
                     if doc is None:
                         if router is None: say('Unsupported command'); continue
-                        mode='loopback_endpoint'; routed=router.route(task); u=routed['usage']
+                        mode='loopback_endpoint'; routed=router.route(task,session=session) if session is not None else router.route(task); u=routed['usage']
                         if getattr(router,'adaptive',False):
                             reply=adaptive_reply(routed['reply'])
                             if reply['kind']=='answer':
-                                say(json.dumps({'answer':reply['text'],'mode':'local_chat','verified':False,'server_reported_usage':u},ensure_ascii=False)); continue
+                                say(json.dumps({'answer':reply['text'],'mode':'local_chat','verified':False,'server_reported_usage':u},ensure_ascii=False))
+                                if session is not None: session.remember(task,reply['text'])
+                                continue
                             if reply['kind']=='abstain': say('Abstained'); continue
                             doc=reply['proposal']
                         else: doc=proposal(routed['proposal'])
