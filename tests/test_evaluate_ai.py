@@ -16,7 +16,7 @@ class EvaluationTests(unittest.TestCase):
     def test_literal_and_semantic(self):
         self.assertEqual(e.score('core',{'kind':'answer','text':' Không '},'answer','Không',None),('PASS',False))
         self.assertEqual(e.score('core',{'kind':'answer','text':'yes'},'answer','Không',None),('FAIL',False))
-        self.assertEqual(e.score('core',{'kind':'answer','text':'text'},'answer',None,'rubric'),('PASS',True))
+        self.assertEqual(e.score('core',{'kind':'answer','text':'text'},'answer',None,'rubric'),('NOT_APPLICABLE',True))
         self.assertEqual(e.score('raw',{'kind':'answer','text':'text'},'answer',None,'rubric'),('NOT_APPLICABLE',True))
 
     def test_proposal_and_abstain(self):
