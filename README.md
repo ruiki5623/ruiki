@@ -75,6 +75,10 @@ The demo and default shell use disposable databases and deterministic selection,
 
 - [R21: architecture audit and exact-contract optimization](docs/research/r21-checkpoint.md)
 
+- [R22: authenticated snapshot export (partial security milestone)](docs/research/r22-checkpoint.md)
+
+Optional AES-GCM encrypted snapshot export is available through the trusted Python API with a vetted cryptography backend and externally managed key. It does not encrypt the live workspace. SQLCipher and key management remain unimplemented.
+
 **Current release blockers:** plaintext workspace and backups (non-sensitive fixtures only), partial architecture integration, and no target-PC/real-model validation. Revised next milestones: R22 encrypted storage; R23 adaptive routing; R24 end-to-end profiling; R25 cognitive context integration. Exact confirmed contracts now bypass FTS and selector while retaining evidence and integrity gates.
 
 Optional persistent workspace: `python -m ruiki.workspace init PATH` (use a private data directory outside the repository). See R19 for notes, status and backup commands. Notes and backups are plaintext; do not publish them.
