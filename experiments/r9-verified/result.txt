@@ -1,0 +1,18 @@
+test_demo (test_verified.Tests.test_demo) ... ok
+test_evidence (test_verified.Tests.test_evidence) ... ok
+test_missing_receipt (test_verified.Tests.test_missing_receipt) ... ok
+test_no_approval (test_verified.Tests.test_no_approval) ... ok
+test_no_caller_cases (test_verified.Tests.test_no_caller_cases) ... ok
+test_receipt (test_verified.Tests.test_receipt) ... ok
+test_reopen (test_verified.Tests.test_reopen) ... ok
+test_rollback (test_verified.Tests.test_rollback) ... ok
+test_rollback_missing_receipt (test_verified.Tests.test_rollback_missing_receipt) ... ok
+test_rpm (test_verified.Tests.test_rpm) ... ok
+test_tamper (test_verified.Tests.test_tamper) ... ok
+test_unknown_contract (test_verified.Tests.test_unknown_contract) ... ok
+test_wrong_candidate (test_verified.Tests.test_wrong_candidate) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 0.452s
+
+OK
