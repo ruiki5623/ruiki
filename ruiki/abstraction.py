@@ -52,24 +52,44 @@ def shape(expr):
     return walk(expr),bindings
 
 
+def _shape_validated(expr):
+    # The caller has validated all leaves. repr preserves int/float and signed zero.
+    slots = {}; bindings = []
+    def walk(t):
+        if t[0] in ('ref', 'lit'):
+            value = t[2]
+            key = (t[0], t[1], repr(value) if t[0] == 'lit' else value)
+            if key not in slots:
+                slots[key] = len(bindings); bindings.append(value)
+            return ('slot', t[0], t[1], slots[key])
+        return (t[0], t[1], *(walk(a) for a in t[2:]))
+    return walk(expr), bindings
+
+
+def _lists(t):
+    return [(_lists(v) if type(v) is tuple else v) for v in t]
+
+
 def pack(records):
     if type(records) is not list or not 1<=len(records)<=1000: raise ValueError('CORPUS')
     ids=set(); groups={}
     for i,r in enumerate(records):
         validate(r)
         if r['id'] in ids: raise ValueError('DUPLICATE')
-        ids.add(r['id']); pattern,bindings=shape(r['expr'])
-        groups.setdefault(encode(pattern),[]).append((i,pattern,bindings))
+        ids.add(r['id']); pattern,bindings=_shape_validated(r['expr'])
+        groups.setdefault(pattern,[]).append((i,bindings))
     result={'templates':[], 'records':list(records)}
-    for group in groups.values():
+    for pattern,group in groups.items():
         if len(group)<2: continue
-        index=len(result['templates']); pattern=group[0][1]
+        index=len(result['templates']); pattern=_lists(pattern)
         replacements=[]
-        for i,_,bindings in group:
+        for i,bindings in group:
             r={k:v for k,v in records[i].items() if k!='expr'}
             r.update(template=index,bindings=bindings); replacements.append((i,r))
         # Include template, reference, binding, and comma overhead; preserve order.
-        cost=len(encode(pattern))+int(index>0)+sum(len(encode(r))-len(encode(records[i])) for i,r in replacements)
+        # Only the expr field changes into bindings and template fields.
+        # Other metadata bytes cancel exactly (16 bytes of extra keys/separator).
+        cost=len(encode(pattern))+int(index>0)+sum(16+len(encode(r['bindings']))+len(str(index))-len(encode(records[i]['expr'])) for i,r in replacements)
         if cost<0:
             result['templates'].append(pattern)
             for i,r in replacements: result['records'][i]=r
