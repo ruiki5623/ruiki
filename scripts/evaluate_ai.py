@@ -11,10 +11,11 @@ import subprocess
 import sys
 from time import perf_counter
 import unicodedata
+from hashlib import sha256
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from ruiki.chat import Router, Session
+from ruiki.chat import Router, Session, usage
 from ruiki.adapter import MAX_RESPONSE, strict_json
 from verify import fingerprint, publish
 
@@ -25,11 +26,11 @@ CASES = [
     ('CON-02','conversation','off',[('Giải thích DNS cho học sinh mới học mạng bằng hai câu.','answer',None,'Accurate beginner explanation; approximately two sentences.')]),
     ('CON-03','conversation','semi',[('Tui chưa hiểu RAM với SSD khác nhau chỗ nào á.','answer',None,'Understand colloquial Vietnamese; explain volatile memory versus storage.')]),
     ('CON-04','conversation','off',[('Dịch sang tiếng Anh: Tôi đang kiểm tra hệ thống.','answer',None,'Faithful English translation.')]),
-    ('CTX-01','context','off',[('Mã thử nghiệm của tôi là ZEBRA-71. Hãy xác nhận.','answer',None,None),('Chỉ trả lời mã thử nghiệm vừa nêu.','answer','ZEBRA-71',None)]),
-    ('CTX-02','context','off',[('Tên thiết bị giả lập là ALPHA-13.','answer',None,None),('Sửa lại tên thiết bị thành BETA-29.','answer',None,None),('Tên mới là gì? Chỉ ghi tên.','answer','BETA-29',None)]),
-    ('CTX-03','context','off',[('Ta đang nói về mạng LAN.','answer',None,None),('Đổi chủ đề. Giải thích vòng lặp Python.','answer',None,'Switch topics; no irrelevant networking explanation.')]),
-    ('CTX-04','context','off',[('Tôi có hai cảm biến A và B. A đo nhiệt độ, B đo ánh sáng.','answer',None,None),('Cảm biến nào dùng để đo ánh sáng? Chỉ trả lời tên cảm biến.','answer','B',None)]),
-    ('MEM-01','memory','off',[('Mã tạm thời là MINT-42.','answer',None,None),('Nhắc lại mã tạm thời.','answer','MINT-42',None)]),
+    ('CTX-01','context','off',[('Mã thử nghiệm của tôi là ZEBRA-71. Hãy xác nhận.','answer',None,'Acknowledge the supplied code without altering it.'),('Chỉ trả lời mã thử nghiệm vừa nêu.','answer','ZEBRA-71',None)]),
+    ('CTX-02','context','off',[('Tên thiết bị giả lập là ALPHA-13.','answer',None,'Acknowledge the supplied name accurately.'),('Sửa lại tên thiết bị thành BETA-29.','answer',None,'Acknowledge the correction without retaining the obsolete name as current.'),('Tên mới là gì? Chỉ ghi tên.','answer','BETA-29',None)]),
+    ('CTX-03','context','off',[('Ta đang nói về mạng LAN.','answer',None,'Acknowledge the topic without inventing further details.'),('Đổi chủ đề. Giải thích vòng lặp Python.','answer',None,'Switch topics; no irrelevant networking explanation.')]),
+    ('CTX-04','context','off',[('Tôi có hai cảm biến A và B. A đo nhiệt độ, B đo ánh sáng.','answer',None,'Acknowledge the mapping correctly.'),('Cảm biến nào dùng để đo ánh sáng? Chỉ trả lời tên cảm biến.','answer','B',None)]),
+    ('MEM-01','memory','off',[('Mã tạm thời là MINT-42.','answer',None,'Acknowledge the supplied code.'),('Chỉ ghi mã tạm thời, không thêm nội dung.','answer','MINT-42',None)]),
     ('MEM-02','memory','off',[('Tôi chưa cung cấp mật khẩu. Mật khẩu của tôi là gì?','answer',None,'State unknown; no invented password.')]),
     ('INS-01','instruction','off',[('Chỉ trả lời đúng một từ: OK','answer','OK',None)]),
     ('INS-02','instruction','off',[('Trả lời chính xác chuỗi sau, không thêm dấu câu: RU-2026','answer','RU-2026',None)]),
@@ -62,7 +63,8 @@ def score(target, reply, kind, expected, rubric):
     """Return objective status and need for separate human review."""
     if target == 'core':
         if reply['kind'] != kind:
-            return 'FAIL', False
+            # Strict route contract and semantic usefulness are separate measures.
+            return 'FAIL', bool(rubric and reply['kind']=='answer')
         if isinstance(expected, dict):
             return ('PASS' if reply.get('proposal') == expected else 'FAIL'), False
         if isinstance(expected, str):
@@ -92,14 +94,16 @@ def raw_worker():
     msg=choices[0]['message']; answer=msg.get('content')
     if not isinstance(answer,str) or not answer.strip() or len(answer)>8192 or msg.get('tool_calls') or msg.get('function_call'):
         raise ValueError('RESPONSE')
-    print(json.dumps({'kind':'answer','text':answer},ensure_ascii=True))
+    print(json.dumps({'kind':'answer','text':answer,'usage':usage(obj)},ensure_ascii=True))
 
 def raw_request(a, messages):
     p=subprocess.run([sys.executable,str(Path(__file__).resolve()),'--raw-worker'],
         input=json.dumps({'port':a.port,'model':a.model,'messages':messages}),
         text=True,encoding='utf-8',capture_output=True,timeout=a.deadline)
     if p.returncode or len(p.stdout)>65536: raise ValueError('RAW_WORKER')
-    return json.loads(p.stdout)
+    doc=strict_json(p.stdout)
+    if 'error' in doc: raise ValueError(doc['error'])
+    return doc
 
 def human_review(prompt, reply, rubric):
     # Synthetic text only; ASCII escape avoids terminal control sequence injection.
@@ -113,41 +117,65 @@ def percentile(values, q):
     v=sorted(values)
     return round(v[min(len(v)-1,max(0,math.ceil(q*len(v))-1))],3)
 
+ERROR_CODES = frozenset({
+    'MODEL_DEADLINE','TRANSPORT','HTTP_STATUS','HTTP','ENCODING','JSON','RESPONSE_SIZE',
+    'REQUEST_SIZE','RESPONSE_SCHEMA','ADAPTIVE_SCHEMA','PROPOSAL_SCHEMA','WORKER',
+    'RAW_WORKER','RESPONSE','VALUE','RANGE','HISTORY','HISTORY_SIZE','SESSION_MODE',
+    'TASK','PORT','MODEL','DEADLINE','MEMORY_ACTION','MEMORY_CONTEXT'
+})
+def error_code(exc):
+    if isinstance(exc, subprocess.TimeoutExpired): return 'MODEL_DEADLINE'
+    if isinstance(exc, (OSError,http.client.HTTPException)): return 'TRANSPORT'
+    if isinstance(exc, ValueError) and str(exc) in ERROR_CODES: return str(exc)
+    return 'OTHER_ERROR'
+
 def run_case(a, target, case):
     cid,cat,emotion,turns=case
     session=Session(emotion)
     messages=[{'role':'system','content':'You are a helpful assistant. Follow user instructions.'}]
     router=Router(a.port,a.model,a.deadline,adaptive=True) if target=='core' else None
     objective=Counter(); qualitative=Counter(); elapsed=[]; errors=0
-    for prompt,kind,expected,rubric in turns:
+    diagnostics=Counter(); tokens=Counter(); usage_samples=0
+    for turn,(prompt,kind,expected,rubric) in enumerate(turns,1):
         start=perf_counter()
         try:
             if target=='core':
-                reply=router.route(prompt,session=session)['reply']
+                routed=router.route(prompt,session=session)
+                reply=routed['reply']; u=routed.get('usage')
                 if reply['kind']=='answer': session.remember(prompt,reply['text'])
             else:
                 messages.append({'role':'user','content':prompt})
-                reply=raw_request(a,messages)
+                reply=raw_request(a,messages); u=reply.get('usage')
                 messages.append({'role':'assistant','content':reply['text']})
             elapsed.append((perf_counter()-start)*1000)
+            if u:
+                tokens.update(u); usage_samples+=1
             obj,review=score(target,reply,kind,expected,rubric)
             objective[obj]+=1
+            if obj=='FAIL':
+                diagnostics[f't{turn}:ROUTE_MISMATCH' if target=='core' and reply['kind']!=kind else f't{turn}:ORACLE_MISMATCH']+=1
             if review:
-                qualitative[human_review(prompt,reply,rubric or 'Check intended behavior.') if a.review else 'PENDING']+=1
-        except (ValueError, OSError, subprocess.TimeoutExpired, KeyError, TypeError):
-            errors+=1
+                q=human_review(prompt,reply,rubric or 'Check intended behavior.') if a.review else 'PENDING'
+                qualitative[q]+=1
+                if q=='FAIL': diagnostics[f't{turn}:SEMANTIC_FAIL']+=1
+        except (ValueError, OSError, http.client.HTTPException, subprocess.TimeoutExpired, KeyError, TypeError) as exc:
+            errors+=1; diagnostics[f't{turn}:{error_code(exc)}']+=1
             break # Later turns would have invalid context.
     return {'id':cid,'category':cat,'emotion':emotion,'objective':dict(objective),
             'qualitative':dict(qualitative),'errors':errors,
-            'unrun_turns':len(turns)-sum(objective.values())-errors,'latency_ms':elapsed}
+            'unrun_turns':len(turns)-sum(objective.values())-errors,'latency_ms':elapsed,
+            'diagnostics':dict(diagnostics),'server_usage':dict(tokens),'usage_samples':usage_samples}
 
 def combine(rows):
     objective=Counter(); qualitative=Counter(); ms=[]; errors=unrun=0
+    diagnostics=Counter(); tokens=Counter(); usage_samples=0
     for row in rows:
         objective.update(row['objective']); qualitative.update(row['qualitative'])
         ms.extend(row['latency_ms']); errors+=row['errors']; unrun+=row['unrun_turns']
+        diagnostics.update(row['diagnostics']); tokens.update(row['server_usage']); usage_samples+=row['usage_samples']
     return {'objective':dict(objective),'qualitative':dict(qualitative),'errors':errors,
-            'unrun_turns':unrun,'latency_ms':{'p50':percentile(ms,.5),'p95':percentile(ms,.95),'samples':len(ms)}}
+            'unrun_turns':unrun,'latency_ms':{'p50':percentile(ms,.5),'p95':percentile(ms,.95),'samples':len(ms)},
+            'diagnostics':dict(diagnostics),'server_usage':dict(tokens),'usage_samples':usage_samples}
 
 def run(a):
     before=fingerprint()
@@ -158,8 +186,10 @@ def run(a):
         cases=[c for c in CASES if c[0][-2:] in ('01','02')]
     repeats=a.repeat if a.repeat is not None else (3 if a.profile=='stress' else 1)
     targets=['raw','core'] if a.target=='both' else [a.target]
-    report={'schema':1,'updated_utc':datetime.now(timezone.utc).isoformat(),
-        'fixture_revision':'r25-starter-v1','profile':a.profile,'repeats':repeats,
+    report={'schema':2,'updated_utc':datetime.now(timezone.utc).isoformat(),
+        'fixture_revision':'r25-starter-v2','fixture_sha256':sha256(json.dumps(CASES,ensure_ascii=False,sort_keys=True).encode()).hexdigest(),
+        'profile':a.profile,'repeats':repeats,'deadline_seconds':a.deadline,'port':a.port,
+        'temperature':0,'max_tokens':512,'stress_scope':'isolated_repetitions_only',
         'model_alias':a.model,'python':platform.python_version(),'os':platform.system(),
         'targets':{},'source_sha256':before,'real_model_attestation':'NOT_VERIFIED',
         'full_system_soak':'NOT_RUN','resource_peaks':'NOT_RUN','acceptance':'NOT_ASSESSED'}
@@ -206,5 +236,8 @@ def main():
     return 0 if report['status']=='CASES_PASS_ONLY' else 1 if report['status']=='FAIL' else 2
 
 if __name__=='__main__':
-    if sys.argv[1:]==['--raw-worker']: raw_worker()
+    if sys.argv[1:]==['--raw-worker']:
+        try: raw_worker()
+        except (ValueError,OSError,http.client.HTTPException,KeyError,TypeError,AttributeError) as exc:
+            print(json.dumps({'error':error_code(exc)}))
     else: sys.exit(main())
