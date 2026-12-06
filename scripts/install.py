@@ -59,7 +59,7 @@ def recommend(res):
 def source_files():
     paths = [p for folder in ('ruiki','tests','benchmarks','scripts')
              for p in (ROOT/folder).rglob('*.py')]
-    paths += [ROOT/'benchmarks'/n for n in ('r18-tasks.json','r18-oracle.json')]
+    paths += [ROOT/'benchmarks'/n for n in ('r18-tasks.json','r18-oracle.json','r25-e02-tasks-draft.json')]
     paths += [ROOT/'experiments/r17-profile/reference.py']
     paths += [ROOT/n for n in ('README.md','LICENSE','LICENSE.md') if (ROOT/n).is_file()]
     if any(not p.is_file() or p.is_symlink() or not p.resolve().is_relative_to(ROOT) for p in paths):

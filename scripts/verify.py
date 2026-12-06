@@ -6,6 +6,8 @@ import json
 import os
 from pathlib import Path
 import platform
+import re
+import subprocess
 import sys
 import tempfile
 from time import perf_counter
@@ -29,6 +31,34 @@ def fingerprint():
         digest.update(p.relative_to(ROOT).as_posix().encode() + b'\0')
         digest.update(sha256(p.read_bytes()).digest())
     return digest.hexdigest()
+
+def source_identity():
+    """A checkout identity is not inferred from an archive directory name."""
+    result = {'git_commit': None, 'git_tracked_dirty': None,
+              'git_status': 'UNVERIFIED', 'core_sha256': None,
+              'core_scope': 'ruiki/**/*.py; relative names and content hashes'}
+    digest = sha256()
+    for p in sorted((ROOT/'ruiki').rglob('*.py')):
+        digest.update(p.relative_to(ROOT).as_posix().encode() + b'\0')
+        digest.update(sha256(p.read_bytes()).digest())
+    result['core_sha256'] = digest.hexdigest()
+    if not (ROOT/'.git').exists():
+        result['git_status'] = 'NO_CHECKOUT_METADATA'
+        return result
+    def git(*args):
+        return subprocess.run(['git','-C',str(ROOT),*args],capture_output=True,
+                              text=True,encoding='utf-8',errors='replace',
+                              timeout=5,check=True).stdout
+    try:
+        if Path(git('rev-parse','--show-toplevel').strip()).resolve() != ROOT.resolve():
+            return result
+        commit = git('rev-parse','HEAD').strip()
+        if not re.fullmatch(r'[0-9a-f]{40}|[0-9a-f]{64}',commit): return result
+        dirty = bool(git('status','--porcelain','--untracked-files=no').strip())
+        result.update(git_commit=commit,git_tracked_dirty=dirty,git_status='CHECKOUT_REPORTED')
+    except (OSError,subprocess.SubprocessError,ValueError):
+        pass
+    return result
 
 
 class Summary(unittest.TestResult):
@@ -80,7 +110,7 @@ def publish(directory, report):
     return path
 
 
-def run(directory, *, gpu_requested=False):
+def run(directory, *, gpu_requested=False, gpu_phase='unknown'):
     start = perf_counter()
     before = fingerprint()
     os.chdir(ROOT)
@@ -97,8 +127,11 @@ def run(directory, *, gpu_requested=False):
     report = {'schema': 1, 'updated_utc': datetime.now(timezone.utc).isoformat(),
               'source_sha256': after, 'source_stable': before == after,
               'python': platform.python_version(), 'os': platform.system(),
+              'os_version': platform.version(), 'source_identity': source_identity(),
               'tests': tests, 'sqlite': checks, 'smoke': measured,
               'gpu': gpu() if gpu_requested else {'status': 'not_requested'},
+              'vram_snapshot_phase': gpu_phase if gpu_requested else 'not_requested',
+              'vram_snapshot_scope': 'whole device; snapshot, not inference peak',
               'real_model_quality': 'NOT_RUN', 'owner_machine_validation': 'NOT_RUN',
               'elapsed_seconds': round(perf_counter()-start, 3)}
     report['status'] = ('FAIL' if tests['status']=='FAIL' or measured['status']!='ok' or before!=after else
@@ -111,9 +144,11 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--report-dir', type=Path, default=ROOT/'reports')
     p.add_argument('--gpu', action='store_true')
+    p.add_argument('--gpu-phase', choices=['unknown','pre_server_start'], default='unknown',
+                   help='caller-supplied phase; pre_server_start only for setup before its own server starts')
     a = p.parse_args()
     try:
-        report = run(a.report_dir.resolve(), gpu_requested=a.gpu)
+        report = run(a.report_dir.resolve(), gpu_requested=a.gpu, gpu_phase=a.gpu_phase)
         print(json.dumps(report, indent=2, ensure_ascii=True))
         return int(report['status'] != 'PASS_MOCK_ONLY')
     except (ValueError, OSError) as exc:

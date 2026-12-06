@@ -2,109 +2,104 @@
 
 *Infinite Potential. Finite Resources.*
 
-Ruiki is a research project for a personal, multidisciplinary, local-first AI assistant. Its objective is to distill reusable principles and skills, retrieve and compose them under resource constraints, and retain new skills only after verification.
+Ruiki is an experimental, local-first AI assistant architecture. It investigates how reusable principles and skills can be distilled, retrieved, combined and retained after verification under finite resources. The long-term research objective is not yet demonstrated.
 
-**Status:** Research core preview 0.1.0a1. Importable Python package and synthetic demo; no production application, real-model quality or target-hardware performance claim yet.
+## Current status
 
-Run from the repository root with Python 3.13 (tested) and SQLite FTS5:
+Research core preview 0.1.0a1. [R25-E01](docs/research/r25-experiment-01/report.md) documents a first owner-machine run: model endpoint ready, 171 of 190 host tests passed (19 skipped), 12 narrow system checks passed, AI evaluation failed, and endurance testing was not run. No production-readiness, general AI-quality or efficiency claim.
+
+**Synthetic, non-sensitive data only.** The live workspace and ordinary backups are plaintext. Optional encrypted snapshot export and portable recovery exist; live encryption and OS-protected key management do not. No open-source license has been selected; public visibility does not grant an open-source license.
+
+## Quickstart
+
+### Windows: experimental installation
+
+1. Install [uv](https://docs.astral.sh/uv/getting-started/installation/) if it is not already available.
+2. Download and extract the [R25 experimental branch ZIP](https://github.com/ruiki5623/ruiki/archive/refs/heads/r25/evaluation-suite.zip).
+3. Double-click `setup.cmd`, select a new installation directory and a model option, then confirm.
+
+Setup provisions Python 3.13 if needed, offers a verified GGUF or host-only mode, downloads pinned llama.cpp and the selected default model when requested, and runs synthetic checks. No administrator privileges, Git, Python Launcher or full CUDA Toolkit required. Existing installations are not overwritten. The default model is approximately 3.03 GB and CUDA runtime archives approximately 767 MB. GPU selection is a planning estimate, not a compatibility guarantee. The server is loopback-only and stopped after setup. A ready endpoint does not imply successful AI evaluation. Later installer changes remain subject to validation.
+
+### Python: offline demo and tests
+
+From the repository root using Python 3.13 with SQLite FTS5:
 
 ```sh
 python -m ruiki demo
 python -m ruiki shell
 python -m unittest discover -s tests -v
+python scripts/verify.py --gpu
 ```
 
-The demo and default shell use disposable databases and deterministic selection, not a real LLM. No external runtime dependency is required. Optional local endpoint: `python -m ruiki shell --model-port 8080 --model local --deadline 20`. Endpoint integration has been tested with a mock server, not a real model; review proposed values and guards before confirming.
+The demo and default shell use disposable databases and deterministic selection, not a real LLM. `PASS_MOCK_ONLY` is not real-model acceptance. Verification replaces the local report rather than accumulating a run history.
 
-- [Research reset v2 — primary evidence, competing methods and experiments](docs/research/research-reset-v2.md)
-- [Historical lead pool: 205 candidates (unranked; not an approved shortlist)](docs/research/repository-registry.md)
-- [Original Phase 0 charter (priorities and provisional thresholds superseded)](docs/research/phase-0.md)
+### Local model and adaptive session
 
-- [Rust integration decision draft and X1 benchmark](docs/research/rust-integration-adr-draft.md)
-- [Research autonomy design](docs/research/research-autonomy-v1.md)
-- [Pinned source review 02](docs/research/pinned-source-review-02.md)
+With an existing compatible loopback server:
 
-- [X1b/X2 experimental report: typed tree abstraction and guarded lexical retrieval](docs/research/x1b-x2-report.md)
+```sh
+python -m ruiki shell --model-port 8080 --model local --deadline 20
+python -m ruiki shell --adaptive --session --emotion semi --model-port 8080 --model local
+```
 
-- [X3/R0: typed composition and evidence ledger pilots](docs/research/x3-r0-report.md)
+Review proposed values and guards before confirmation. Explicit recall is opt-in with `--memory-workspace PATH --allow-note KEY`, followed by `/recall QUERY` and confirmation. Use synthetic notes only; do not publish workspace contents.
 
-- [X4/R1: bounded skill induction, rollback and persistent evidence](docs/research/x4-r1-report.md)
-- [Competitive evaluation protocol: Ruiki, Hermes Agent and OpenJarvis](docs/research/competitive-evaluation.md)
+## Current research question
 
-- [R2 integration checkpoint: evidence-dependent skill invalidation](docs/research/r2-checkpoint.md)
+R25d is limited to experimental instrumentation, source provenance, diagnostic evidence and reproducibility. R25-E02 completed its owner-approved collection on matched tasks. Acceptance was not met: per-family timing coverage failed, and semantic/safety review remains provisional. Preserve adverse results; do not rerun selectively. R26 corrective preparation requires an owner-sealed independent holdout before Core edits.
 
-- [R3: versioned evidence and skill store integration](docs/research/r3-checkpoint.md)
+This experiment evaluates a narrow interaction and routing hypothesis; it does **not** establish long-term knowledge accumulation, skill composition, transfer, or the overall advantage of the Ruiki architecture. Those require separate controlled experiments. External competitor comparisons are deferred until a clean internal baseline exists. Do not expand architecture or features during R25d/E02.
 
-- [R4: bounded Python typed DAG kernel](docs/research/r4-checkpoint.md)
+### Existing E01 installation: targeted diagnostics (R25d)
 
-- [R5: integrated evidence-gated typed execution runtime](docs/research/r5-checkpoint.md)
+The experimental `Diagnose.cmd` launcher reuses the existing E01 model and runtime after checking their recorded hashes and matching Core source digests. Extract a pinned R25d source ZIP into a separate folder; select the E01 installation when prompted. It starts a temporary loopback server, observes the four synthetic failure cases, and writes a bounded report in a new sibling directory. It does not deliberately modify the E01 source, model, data or reports, and does not download a model. Preview text can contain unexpected model output; review locally before sharing. Resource sampling and startup log parsing may be incomplete; no true peak or independent runtime attestation is claimed. The diagnostic proxy changes the measurement path, so its timing is not the E02 performance baseline. Targeted owner-machine observations are documented in the D01 report; some telemetry remains unavailable.
 
-- [REA: pinned reverse engineering provider review](docs/research/rea-pinned-review.md)
+### Existing E01 installation: replay (not E02)
 
-- [R6: evidence-gated retrieval and revision-pinned invocation](docs/research/r6-checkpoint.md)
+`Evaluate.cmd` runs host verification, the original quick AI fixture twice using the direct server path, then live system checks without a soak. It requires a new output directory and matching Core, fixture, model and server identity checks. Reports are separate and retain failed evaluation outcomes; a completed replay is not acceptance. The original E01 exact checkout was not recorded, and the replay uses an instrumented source snapshot. No model download. The E01 replay was collected on owner hardware; see the replay report. E02 adds a native Windows working-set fallback.
 
-- [R7: bounded loopback local model selection adapter](docs/research/r7-checkpoint.md)
+## Research and development
 
-- [R8: end-to-end host and local model runtime integration](docs/research/r8-checkpoint.md)
+- [R25 feature freeze and corrective-engineering gates](docs/research/r25-feature-freeze.md)
+- [R25 evaluation plan and commands](docs/research/r25-evaluation-plan.md)
+- [R25-E02 paired protocol draft (not frozen)](docs/research/r25-e02-protocol-draft.md)
+- [R25-E02 proposed task families and variants (draft)](benchmarks/r25-e02-tasks-draft.json)
+- [R25d-D01 targeted diagnostic report](docs/research/r25d-diagnostic-01.md)
+- [R25d E01 replay](docs/research/r25d-e01-replay.md)
+- [R25-E02 collection results — acceptance not met](docs/research/r25-e02-report.md)
+- [R26 corrective preparation and holdout gate](docs/research/r26-corrective-entry-gate.md)
+- [R25-E01 exploratory baseline](docs/research/r25-experiment-01/report.md)
+- [Target hardware and measurement requirements](docs/research/target-hardware.md)
+- [Historical milestones and research index](CHANGELOG.md)
+- [External comparison protocol (deferred)](docs/research/competitive-evaluation.md)
 
-- [R9: host-owned oracle receipts and CLI smoke test](docs/research/r9-checkpoint.md)
+The owner-machine inventory reports i7-10700 (10th generation, 8C/16T), RTX 3060 (8192 MiB VRAM) and 48 GB installed RAM. The 32 GB total-system compatibility target is unvalidated; a real constrained configuration and documented limit enforcement are required. Development-container timing is not owner-machine performance.
 
-- [R10: synthetic skill-selection benchmark and deadline worker](docs/research/r10-checkpoint.md)
+## Installation and data details
 
-- [R11: bounded trace induction and learning lifecycle](docs/research/r11-checkpoint.md)
+The existing offline installer can preview a fresh install:
 
-- [R12: consolidated research core preview](docs/research/r12-checkpoint.md)
+```sh
+python scripts/install.py --root F:/Ruiki --profile auto
+```
 
-- [R13: interactive shell and local intent routing](docs/research/r13-checkpoint.md)
+Use `--apply` to create a new root and venv. To import a local verified GGUF use `--model-file PATH --sha256 DIGEST`. The offline installer does not download a server or model. Installer-owned scratch is cleaned, existing files and shared programs preserved. See [R25c installer](docs/research/r25c-installer.md).
 
-- [R14: typed knowledge abstraction and lossless factoring](docs/research/r14-checkpoint.md)
+```sh
+python scripts/bootstrap.py
+python benchmarks/r24.py
+```
 
-- [R15: explicit cross-domain typed composition pilot](docs/research/r15-checkpoint.md)
+Bootstrap is an offline plan unless `--apply` is provided. See [R24 preflight](docs/research/r24-checkpoint.md) for measurement limitations.
 
-- [R16: restricted optional MCP stdio provider pilot](docs/research/r16-checkpoint.md)
+Reports: `reports/latest.json`, `reports/evaluation/latest.json`, `reports/evaluation/system/latest.json`, `reports/setup/latest.json`. Keep experimental baselines separately before reruns. Human semantic review, full evaluation, endurance testing and resource instrumentation are separate from setup.
 
-- [R17: profiling-led optimization and Rust decision](docs/research/r17-checkpoint.md)
+Optional persistent workspace initialization:
 
-- [R18: public engineering evaluation pilot](docs/research/r18-checkpoint.md)
+```sh
+python -m ruiki.workspace init PATH
+```
 
-- [R18a: public engineering evaluation pilot](docs/research/r18a-checkpoint.md)
+Use a private directory outside the repository and synthetic data. See [R19 workspace](docs/research/r19-checkpoint.md) and [R22a snapshot recovery](docs/research/r22a-checkpoint.md). Research candidates are not dependencies; external code requires provenance, license, security and cost review.
 
-- [R19: persistent workspace and explicit user memory](docs/research/r19-checkpoint.md)
-
-- [R20: scoped memory retrieval and context budgeting](docs/research/r20-checkpoint.md)
-
-- [R21: architecture audit and exact-contract optimization](docs/research/r21-checkpoint.md)
-
-- [R22: authenticated snapshot export (partial security milestone)](docs/research/r22-checkpoint.md)
-
-- [R22a: portable key recovery and in-memory snapshot inspection](docs/research/r22a-checkpoint.md)
-
-- [R23: adaptive local interaction and R25 experiment milestone](docs/research/r23-checkpoint.md)
-
-- [R24: operational readiness and preflight](docs/research/r24-checkpoint.md)
-
-- [R25a: conversation, affect settings and offline bootstrap](docs/research/r25a-checkpoint.md)
-
-- [R25b: verification matrix, scoped recall and bounded reports](docs/research/r25b-verification.md)
-
-Run `python scripts/verify.py --gpu` to regenerate `reports/latest.json` (one local report, no cumulative history). PASS_MOCK_ONLY does not certify model quality or the owner machine. Explicit recall is opt-in with `--memory-workspace PATH --allow-note KEY`, then `/recall QUERY` and confirmation. Non-sensitive fixtures only.
-
-- [R25c: selectable installation root, model recommendations and cleanup](docs/research/r25c-installer.md)
-
-Fresh offline setup: `python scripts/install.py --root F:/Ruiki --profile auto` previews the plan; `--apply` copies the application into a new root, creates a venv and runs smoke checks. Optional verified local GGUF import uses `--model-file PATH --sha256 DIGEST`. Installer-owned scratch is cleaned; shared programs and existing files are preserved. No automatic model or server download.
-
-R25 is in progress. Optional session: `python -m ruiki shell --adaptive --session --emotion semi --model-port 8080` with an existing local server. `python scripts/bootstrap.py` plans a fresh environment; `--apply` creates an offline venv and runs smoke checks. It does not install a model or server.
-
-Run the disposable preflight with `python benchmarks/r24.py`; optional GPU/model probe and measurement limitations are documented in R24. Owner-machine experimentation remains deferred to R25.
-
-Optional AES-GCM encrypted snapshot export is available through the trusted Python API with a vetted cryptography backend and externally managed key. It does not encrypt the live workspace. Portable recovery-key wrapping is available; SQLCipher-backed live storage and OS-protected key management remain unimplemented.
-
-**Current release blockers:** plaintext workspace and backups (non-sensitive fixtures only), partial architecture integration, and no target-PC/real-model validation. Functional milestone plan: R23 adaptive interaction (mock-tested); R24 reproducible preflight/profiling and smoke workflow; R25 bounded cognitive context integration and an experimental alpha for owner-machine testing. Fix correctness and safety blockers within each affected functional path, retain other audit issues as explicit backlog, and do not claim production readiness. Use non-sensitive fixtures until live encryption and related security gates are resolved. Real-machine experimentation is deferred to R25. Exact confirmed contracts now bypass FTS and selector while retaining evidence and integrity gates.
-
-Optional persistent workspace: `python -m ruiki.workspace init PATH` (use a private data directory outside the repository). See R19 for notes, status and backup commands. Notes and backups are plaintext; do not publish them.
-
-**Declared target hardware:** Intel Core i7 11th generation, RTX 3060 (VRAM to verify), 48 GB installed RAM on the owner's PC; 32 GB total system RAM design/compatibility target (not yet validated); optional 64 GB reference configuration. [Hardware profile and benchmark preflight](docs/research/target-hardware.md). Development-container test timings are not measurements on this PC.
-
-Research candidates are not dependencies. Do not install or execute external repositories without reviewing provenance, license, security, runtime and cost. Preserve human authority, reproducibility and rollback.
-
-No license for Ruiki itself is chosen yet. Repository visibility is managed by its owner; public access does not grant an open-source license.
+Pinned Windows runtime sources: [llama.cpp b13023](https://github.com/ggml-org/llama.cpp/releases/tag/b13023), [Qwen3.5-4B GGUF](https://huggingface.co/ggml-org/Qwen3.5-4B-GGUF/blob/8d43d97/Qwen3.5-4B-Q4_K_M.gguf).
