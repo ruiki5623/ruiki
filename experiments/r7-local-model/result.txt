@@ -1,0 +1,21 @@
+test_abstain (test_adapter.Tests.test_abstain) ... ok
+test_bad_envelope (test_adapter.Tests.test_bad_envelope) ... ok
+test_dispatch (test_adapter.Tests.test_dispatch) ... ok
+test_duplicate (test_adapter.Tests.test_duplicate) ... ok
+test_extra_fields (test_adapter.Tests.test_extra_fields) ... ok
+test_host_unchanged (test_adapter.Tests.test_host_unchanged) ... ok
+test_invalid_index (test_adapter.Tests.test_invalid_index) ... ok
+test_markdown (test_adapter.Tests.test_markdown) ... ok
+test_no_hit (test_adapter.Tests.test_no_hit) ... ok
+test_nonfinite (test_adapter.Tests.test_nonfinite) ... ok
+test_redirect (test_adapter.Tests.test_redirect) ... ok
+test_response_size (test_adapter.Tests.test_response_size) ... ok
+test_stale (test_adapter.Tests.test_stale) ... ok
+test_success (test_adapter.Tests.test_success) ... ok
+test_tools (test_adapter.Tests.test_tools) ... ok
+test_truncated (test_adapter.Tests.test_truncated) ... ok
+
+----------------------------------------------------------------------
+Ran 16 tests in 0.108s
+
+OK
