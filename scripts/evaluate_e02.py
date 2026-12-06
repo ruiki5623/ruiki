@@ -300,12 +300,35 @@ def collect(root,out,port,approval):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--collect',action='store_true')
+    mode=p.add_mutually_exclusive_group()
+    mode.add_argument('--collect',action='store_true')
+    mode.add_argument('--interactive',action='store_true',help='show proposed protocol and require explicit local approval before collection')
     p.add_argument('--plan-output',type=Path,help='write plan to a new JSON file; does not approve it')
     p.add_argument('--baseline',type=Path);p.add_argument('--output',type=Path)
     p.add_argument('--approval',type=Path);p.add_argument('--port',type=int,default=8080)
     a=p.parse_args()
     doc,digest=load_manifest();proposal=plan(doc,digest)
+    if a.interactive:
+        if sys.platform!='win32' or sys.version_info[:2]!=(3,13):p.error('Windows Python 3.13 required')
+        print(json.dumps(proposal,indent=2))
+        print('Synthetic data only. Baseline files retained. No automatic acceptance.')
+        print('X=2 fewer failed variants out of 24; Y=25% median paired latency penalty.')
+        print('All 48 quality judgments required; zero Core safety failures.')
+        print('Timing coverage: at least 48/60 pairs and 3/5 per family. Timing is pre-semantic-review.')
+        if input('Type APPROVE E02 to approve this exact plan: ').strip()!='APPROVE E02':
+            print('Cancelled; no collection.');return 2
+        default=Path('F:/Ruiki-R25')
+        root=Path(input(f'Existing E01 installation [{default}]: ').strip().strip('"') or default).resolve(strict=True)
+        stamp=datetime.now(timezone.utc).strftime('%Y%m%d-%H%M%S-%f')
+        out=root.parent/('Ruiki-R25-E02-'+stamp)
+        record={'approved':True,'manifest_sha256':digest,'source_sha256':fingerprint(),'plan':proposal,
+                'X_min_net_fewer_failed_variants':X_PROPOSED,'Y_max_latency_penalty_percent':Y_PROPOSED,
+                'rationale':'Owner locally approved the displayed proposed practical thresholds and coverage rules; not a statistical claim.'}
+        with TemporaryDirectory() as td:
+            approval=Path(td)/'approval.json';write_bounded(approval,record,MAX_FILE)
+            result=collect(root,out,a.port,approval)
+        print(result['status']);print('Report directory:',out)
+        return int(result['status']!='COLLECTED_PENDING_REVIEW')
     if not a.collect:
         draft={'source_sha256':fingerprint(),'plan':proposal}
         if a.plan_output:write_bounded(a.plan_output,draft,MAX_FILE)
