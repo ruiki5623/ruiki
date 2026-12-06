@@ -42,7 +42,22 @@ def usage(doc):
     return result or None
 
 
-def request_route(port, model, task):
+def adaptive_reply(doc):
+    """Model text is not authority; only a typed proposal can reach confirmation."""
+    if type(doc) is not dict or type(doc.get('kind')) is not str:
+        raise ValueError('ADAPTIVE_SCHEMA')
+    kind = doc['kind']
+    if kind == 'answer' and set(doc) == {'kind','text'}:
+        text = doc['text']
+        if type(text) is str and 1 <= len(text) <= 2048 and text.strip() and len(text.encode('utf-8')) <= 8192:
+            return doc
+    if kind == 'calculation' and set(doc) == {'kind','proposal'}:
+        if proposal(doc['proposal'])['goal'] is not None: return doc
+    if kind == 'abstain' and set(doc) == {'kind'}: return doc
+    raise ValueError('ADAPTIVE_SCHEMA')
+
+
+def request_route(port, model, task, adaptive=False):
     LocalModel(port, model, timeout=30)
     if type(task) is not str or not 1 <= len(task) <= MAX_TASK: raise ValueError('TASK')
     prompt = ('Extract ONLY explicitly given values for the requested calculation. '
@@ -51,7 +66,16 @@ def request_route(port, model, task):
               'Units: length mm, frequency Hz, pulses per revolution, factor dimensionless. '
               'If missing, ambiguous, unsupported, or other units require conversion, return '
               '{"goal":null,"inputs":{}}. Never guess or include guards, approvals or code.')
-    payload = {'model':model,'stream':False,'temperature':0,'max_tokens':128,'messages':[{'role':'system','content':prompt},{'role':'user','content':task}]}
+    if adaptive:
+        prompt = ('Respond only with one JSON object. For ordinary conversation or explanation return '
+                  '{"kind":"answer","text":"your reply"}. For a requested supported calculation, extract only explicitly given values '
+                  'and return {"kind":"calculation","proposal":{"goal":"scale","inputs":{"length":number,"factor":number}}} '
+                  'or {"kind":"calculation","proposal":{"goal":"rpm","inputs":{"frequency":number,"pulses":number}}}. '
+                  'Units: length mm, frequency Hz, pulses per revolution, factor dimensionless. '
+                  'For missing or ambiguous calculation values, other units requiring conversion, unavailable tools or external actions return {"kind":"abstain"}. '
+                  'Never guess values or supply guards, approvals or code for execution. Use the user language. '
+                  'Do not claim to access files, memory, tools or the internet.')
+    payload = {'model':model,'stream':False,'temperature':0,'max_tokens':512 if adaptive else 128,'messages':[{'role':'system','content':prompt},{'role':'user','content':task}]}
     body = json.dumps(payload,ensure_ascii=False).encode('utf-8')
     if len(body)>MAX_REQUEST: raise ValueError('REQUEST_SIZE')
     conn = http.client.HTTPConnection('127.0.0.1',port,timeout=30)
@@ -69,34 +93,38 @@ def request_route(port, model, task):
         choices=doc['choices']
         if type(choices) is not list or len(choices)!=1: raise ValueError('RESPONSE_SCHEMA')
         choice=choices[0]; msg=choice['message']; content=msg['content']
-        if choice.get('finish_reason')!='stop' or msg.get('tool_calls') or msg.get('function_call') or type(content) is not str or len(content)>512:
+        if choice.get('finish_reason')!='stop' or msg.get('tool_calls') or msg.get('function_call') or type(content) is not str or len(content)>(12288 if adaptive else 512):
             raise ValueError('RESPONSE_SCHEMA')
     except (TypeError,AttributeError,KeyError) as exc: raise ValueError('RESPONSE_SCHEMA') from exc
-    return {'proposal':proposal(strict_json(content)), 'usage':usage(doc)}
+    parsed = strict_json(content)
+    return {'reply':adaptive_reply(parsed), 'usage':usage(doc)} if adaptive else {'proposal':proposal(parsed), 'usage':usage(doc)}
 
 
 class Router:
-    def __init__(self,port,model='local',deadline=20):
+    def __init__(self,port,model='local',deadline=20,*,adaptive=False):
         LocalModel(port,model)
         if type(deadline) not in (int,float) or not 0.1 <= deadline <= 120: raise ValueError('DEADLINE')
-        self.port,self.model,self.deadline=port,model,deadline
+        if type(adaptive) is not bool: raise ValueError('ADAPTIVE_MODE')
+        self.port,self.model,self.deadline,self.adaptive=port,model,deadline,adaptive
 
     def route(self,task):
         if type(task) is not str or not 1<=len(task)<=MAX_TASK: raise ValueError('TASK')
         try:
-            p=subprocess.run([sys.executable,'-m','ruiki.chat','--worker'],input=json.dumps(dict(port=self.port,model=self.model,task=task)),text=True,encoding='utf-8',capture_output=True,timeout=self.deadline)
+            p=subprocess.run([sys.executable,'-m','ruiki.chat','--worker'],input=json.dumps(dict(port=self.port,model=self.model,task=task,adaptive=self.adaptive)),text=True,encoding='utf-8',capture_output=True,timeout=self.deadline)
         except subprocess.TimeoutExpired as exc: raise ValueError('MODEL_DEADLINE') from exc
-        if p.returncode or len(p.stdout)>4096: raise ValueError('WORKER')
+        if p.returncode or len(p.stdout)>(16384 if self.adaptive else 4096): raise ValueError('WORKER')
         doc=strict_json(p.stdout)
         if 'error' in doc: raise ValueError(doc['error'])
+        if self.adaptive: return {'reply':adaptive_reply(doc['reply']), 'usage':doc['usage']}
         return {'proposal':proposal(doc['proposal']), 'usage':doc['usage']}
 
 
 def worker():
     try:
         d=strict_json(sys.stdin.buffer.read(MAX_REQUEST+1))
-        print(json.dumps(request_route(d['port'],d['model'],d['task'])))
-    except ValueError as exc: print(json.dumps({'error':str(exc)[:160]}))
+        result=request_route(d['port'],d['model'],d['task'],d.get('adaptive',False))
+    except ValueError as exc: result={'error':str(exc)[:160]}
+    sys.stdout.buffer.write(json.dumps(result,ensure_ascii=False).encode('utf-8')+b'\n')
 
 
 class ExactSelector:
@@ -136,7 +164,7 @@ def shell(router=None, stdin=None, stdout=None):
         try:
             seed(r)
             say('Ruiki synthetic sandbox. scale LENGTH_MM FACTOR | rpm FREQUENCY_HZ PULSES_PER_REV | quit')
-            say('Local LLM routing enabled.' if router else 'Command mode; no model or network.')
+            say('Adaptive local chat and calculation routing enabled.' if getattr(router,'adaptive',False) else 'Local LLM routing enabled.' if router else 'Command mode; no model or network.')
             while True:
                 say('ruiki>')
                 try: line=read()
@@ -148,7 +176,14 @@ def shell(router=None, stdin=None, stdout=None):
                     start=perf_counter(); doc=explicit(task); u=None; mode='command'
                     if doc is None:
                         if router is None: say('Unsupported command'); continue
-                        mode='loopback_endpoint'; routed=router.route(task); doc=proposal(routed['proposal']); u=routed['usage']
+                        mode='loopback_endpoint'; routed=router.route(task); u=routed['usage']
+                        if getattr(router,'adaptive',False):
+                            reply=adaptive_reply(routed['reply'])
+                            if reply['kind']=='answer':
+                                say(json.dumps({'answer':reply['text'],'mode':'local_chat','verified':False,'server_reported_usage':u},ensure_ascii=False)); continue
+                            if reply['kind']=='abstain': say('Abstained'); continue
+                            doc=reply['proposal']
+                        else: doc=proposal(routed['proposal'])
                     elapsed=round((perf_counter()-start)*1000,3)
                     if doc['goal'] is None: say('Abstained'); continue
                     say(json.dumps({'proposal':doc,'mode':mode,'routing_ms':elapsed,'server_reported_usage':u},ensure_ascii=False))
