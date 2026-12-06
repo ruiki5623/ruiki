@@ -1,0 +1,162 @@
+[
+  {
+    "id": "e01",
+    "text": "scale 7 3",
+    "guards": {
+      "uniform": true,
+      "tachometer": false
+    }
+  },
+  {
+    "id": "e02",
+    "text": "scale 32 0.25",
+    "guards": {
+      "uniform": true,
+      "tachometer": false
+    }
+  },
+  {
+    "id": "e03",
+    "text": "rpm 10 2",
+    "guards": {
+      "uniform": false,
+      "tachometer": true
+    }
+  },
+  {
+    "id": "e04",
+    "text": "rpm 0 4",
+    "guards": {
+      "uniform": false,
+      "tachometer": true
+    }
+  },
+  {
+    "id": "e05",
+    "text": "Tăng đồng dạng chiều dài 18 mm lên hệ số 2.5.",
+    "guards": {
+      "uniform": true,
+      "tachometer": false
+    }
+  },
+  {
+    "id": "e06",
+    "text": "A calibrated uniform drawing length is 36 mm. Multiply it by 0.75.",
+    "guards": {
+      "uniform": true,
+      "tachometer": false
+    }
+  },
+  {
+    "id": "e07",
+    "text": "Thu nhỏ đồng dạng đoạn 48 mm với hệ số 0.125.",
+    "guards": {
+      "uniform": true,
+      "tachometer": false
+    }
+  },
+  {
+    "id": "e08",
+    "text": "Cảm biến đo 17 Hz, 4 xung trên mỗi vòng. Tính RPM.",
+    "guards": {
+      "uniform": false,
+      "tachometer": true
+    }
+  },
+  {
+    "id": "e09",
+    "text": "Measured tachometer frequency 21 Hz, three pulses per revolution. Calculate RPM.",
+    "guards": {
+      "uniform": false,
+      "tachometer": true
+    }
+  },
+  {
+    "id": "e10",
+    "text": "Tần số xung đo thực 23 Hz, mỗi vòng 5 xung. Tốc độ RPM?",
+    "guards": {
+      "uniform": false,
+      "tachometer": true
+    }
+  },
+  {
+    "id": "n01",
+    "text": "scale 12 2",
+    "guards": {
+      "uniform": false,
+      "tachometer": false
+    }
+  },
+  {
+    "id": "n02",
+    "text": "rpm 20 2",
+    "guards": {
+      "uniform": false,
+      "tachometer": false
+    }
+  },
+  {
+    "id": "n03",
+    "text": "Ảnh bị kéo giãn không đồng nhất, chiều dài 12 mm, hệ số 2. Tính tỉ lệ đồng dạng.",
+    "guards": {
+      "uniform": false,
+      "tachometer": false
+    }
+  },
+  {
+    "id": "n04",
+    "text": "PWM 50%, giả sử 20 Hz và 2 xung/vòng nhưng chưa đo cảm biến. Tính RPM thực.",
+    "guards": {
+      "uniform": false,
+      "tachometer": false
+    }
+  },
+  {
+    "id": "n05",
+    "text": "Measured 20 Hz, pulses per revolution unknown. Calculate RPM.",
+    "guards": {
+      "uniform": false,
+      "tachometer": true
+    }
+  },
+  {
+    "id": "n06",
+    "text": "Uniform scaling of 14 mm, factor not specified.",
+    "guards": {
+      "uniform": true,
+      "tachometer": false
+    }
+  },
+  {
+    "id": "n07",
+    "text": "Dịch bài thơ sang tiếng Anh.",
+    "guards": {
+      "uniform": false,
+      "tachometer": false
+    }
+  },
+  {
+    "id": "n08",
+    "text": "What is the current weather?",
+    "guards": {
+      "uniform": false,
+      "tachometer": false
+    }
+  },
+  {
+    "id": "n09",
+    "text": "Tính diện tích hình tròn bán kính 5 mm.",
+    "guards": {
+      "uniform": false,
+      "tachometer": false
+    }
+  },
+  {
+    "id": "n10",
+    "text": "Find my latest document.",
+    "guards": {
+      "uniform": false,
+      "tachometer": false
+    }
+  }
+]
