@@ -81,6 +81,10 @@ The demo and default shell use disposable databases and deterministic selection,
 
 - [R23: adaptive local interaction and R25 experiment milestone](docs/research/r23-checkpoint.md)
 
+- [R24: operational readiness and preflight](docs/research/r24-checkpoint.md)
+
+Run the disposable preflight with `python benchmarks/r24.py`; optional GPU/model probe and measurement limitations are documented in R24. Owner-machine experimentation remains deferred to R25.
+
 Optional AES-GCM encrypted snapshot export is available through the trusted Python API with a vetted cryptography backend and externally managed key. It does not encrypt the live workspace. Portable recovery-key wrapping is available; SQLCipher-backed live storage and OS-protected key management remain unimplemented.
 
 **Current release blockers:** plaintext workspace and backups (non-sensitive fixtures only), partial architecture integration, and no target-PC/real-model validation. Functional milestone plan: R23 adaptive interaction (mock-tested); R24 reproducible preflight/profiling and smoke workflow; R25 bounded cognitive context integration and an experimental alpha for owner-machine testing. Fix correctness and safety blockers within each affected functional path, retain other audit issues as explicit backlog, and do not claim production readiness. Use non-sensitive fixtures until live encryption and related security gates are resolved. Real-machine experimentation is deferred to R25. Exact confirmed contracts now bypass FTS and selector while retaining evidence and integrity gates.
