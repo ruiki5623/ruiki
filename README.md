@@ -73,6 +73,10 @@ The demo and default shell use disposable databases and deterministic selection,
 
 - [R20: scoped memory retrieval and context budgeting](docs/research/r20-checkpoint.md)
 
+- [R21: architecture audit and exact-contract optimization](docs/research/r21-checkpoint.md)
+
+**Current release blockers:** plaintext workspace and backups (non-sensitive fixtures only), partial architecture integration, and no target-PC/real-model validation. Revised next milestones: R22 encrypted storage; R23 adaptive routing; R24 end-to-end profiling; R25 cognitive context integration. Exact confirmed contracts now bypass FTS and selector while retaining evidence and integrity gates.
+
 Optional persistent workspace: `python -m ruiki.workspace init PATH` (use a private data directory outside the repository). See R19 for notes, status and backup commands. Notes and backups are plaintext; do not publish them.
 
 **Declared target hardware:** Intel Core i7 11th generation, RTX 3060 (VRAM to verify), 48 GB installed RAM on the owner's PC; 32 GB total system RAM design/compatibility target (not yet validated); optional 64 GB reference configuration. [Hardware profile and benchmark preflight](docs/research/target-hardware.md). Development-container test timings are not measurements on this PC.
