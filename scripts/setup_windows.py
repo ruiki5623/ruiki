@@ -74,9 +74,34 @@ def run(exe,args,root,accepted=(0,),timeout=None):
     if p.returncode not in accepted: raise ValueError('STEP_FAILED:'+str(args[0])+':'+str(p.returncode))
     return p.returncode
 
+def validate_root(path):
+    path=Path(path).expanduser()
+    if not path.is_absolute(): raise ValueError('Enter a full path, e.g. F:/Ruiki-R25.')
+    if os.path.lexists(path): raise ValueError('Folder already exists: '+str(path)+'; existing data will not be overwritten.')
+    root=path.resolve()
+    if root.exists(): raise ValueError('Folder already exists: '+str(root))
+    if root.is_relative_to(ROOT): raise ValueError('Installation must be outside the extracted setup folder.')
+    if not root.parent.is_dir(): raise ValueError('Parent folder does not exist: '+str(root.parent))
+    return root
+
+def suggest_root(base):
+    base=Path(base)
+    for suffix in ['', '-R25', *('-R25-'+str(i) for i in range(2,101))]:
+        candidate=base.with_name(base.name+suffix)
+        try:return validate_root(candidate)
+        except (ValueError,OSError,RuntimeError):continue
+    raise ValueError('No free default folder; specify --root with a new absolute path.')
+
 def choose_root():
-    default=Path('F:/Ruiki') if Path('F:/').is_dir() else Path.home()/'Ruiki'
-    return Path(input('Install folder ['+str(default)+']: ').strip().strip('"') or default)
+    base=Path('F:/Ruiki') if Path('F:/').is_dir() else Path.home()/'Ruiki'
+    default=suggest_root(base)
+    while True:
+        value=input('Install folder ['+str(default)+'] (Q to cancel): ').strip().strip('"')
+        if value.lower()=='q': raise KeyboardInterrupt
+        try:return validate_root(value or default)
+        except (ValueError,OSError,RuntimeError) as exc:
+            print('Invalid folder:',exc,flush=True)
+            print('Choose a NEW folder. Do not delete existing files.',flush=True)
 
 def port_free(port):
     import socket
@@ -100,8 +125,7 @@ def wait_ready(p,port):
     raise ValueError('SERVER_NOT_READY')
 
 def setup(a):
-    root=(a.root or choose_root()).resolve()
-    if root.exists() or not root.parent.is_dir() or root.is_relative_to(ROOT): raise ValueError('NEW_ROOT_REQUIRED')
+    root=validate_root(a.root) if a.root is not None else choose_root()
     res=resources(); rec=recommend(res)
     print(json.dumps({'resources':res,'recommendation':rec},indent=2))
     mode=a.mode
