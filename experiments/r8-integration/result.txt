@@ -1,0 +1,19 @@
+test_abstain (test_pipeline.Tests.test_abstain) ... ok
+test_boolean_number (test_pipeline.Tests.test_boolean_number) ... ok
+test_duplicate_host_key (test_pipeline.Tests.test_duplicate_host_key) ... ok
+test_evidence_during_http (test_pipeline.Tests.test_evidence_during_http) ... ok
+test_false_guard (test_pipeline.Tests.test_false_guard) ... ok
+test_full_path (test_pipeline.Tests.test_full_path) ... ok
+test_host_guard_schema (test_pipeline.Tests.test_host_guard_schema) ... ok
+test_host_schema (test_pipeline.Tests.test_host_schema) ... ok
+test_model_guard_injection (test_pipeline.Tests.test_model_guard_injection) ... ok
+test_no_hit (test_pipeline.Tests.test_no_hit) ... ok
+test_oversize (test_pipeline.Tests.test_oversize) ... ok
+test_rollback_during_http (test_pipeline.Tests.test_rollback_during_http) ... ok
+test_version_during_http (test_pipeline.Tests.test_version_during_http) ... ok
+test_wrong_type (test_pipeline.Tests.test_wrong_type) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 0.610s
+
+OK
