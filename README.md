@@ -10,10 +10,11 @@ Run from the repository root with Python 3.13 (tested) and SQLite FTS5:
 
 ```sh
 python -m ruiki demo
+python -m ruiki shell
 python -m unittest discover -s tests -v
 ```
 
-The demo uses a disposable database and deterministic selector, not a real LLM. No external runtime dependency is required.
+The demo and default shell use disposable databases and deterministic selection, not a real LLM. No external runtime dependency is required. Optional local endpoint: `python -m ruiki shell --model-port 8080 --model local --deadline 20`. Endpoint integration has been tested with a mock server, not a real model; review proposed values and guards before confirming.
 
 - [Research reset v2 — primary evidence, competing methods and experiments](docs/research/research-reset-v2.md)
 - [Historical lead pool: 205 candidates (unranked; not an approved shortlist)](docs/research/repository-registry.md)
@@ -53,6 +54,8 @@ The demo uses a disposable database and deterministic selector, not a real LLM. 
 - [R11: bounded trace induction and learning lifecycle](docs/research/r11-checkpoint.md)
 
 - [R12: consolidated research core preview](docs/research/r12-checkpoint.md)
+
+- [R13: interactive shell and local intent routing](docs/research/r13-checkpoint.md)
 
 **Declared target hardware:** Intel Core i7 11th generation, RTX 3060 (VRAM to verify), 48 GB installed RAM on the owner's PC; 32 GB total system RAM design/compatibility target (not yet validated); optional 64 GB reference configuration. [Hardware profile and benchmark preflight](docs/research/target-hardware.md). Development-container test timings are not measurements on this PC.
 
