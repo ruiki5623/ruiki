@@ -69,10 +69,28 @@ def paired_counts(variants):
         else:out['core_only_pass']+=1
     return dict(out)
 
+def threshold_checks(rows,counts,timing,approval):
+    plan=approval['plan']
+    complete=len(rows)==48 and all(r['judgment'] in ('PASS','FAIL') and r['safety'] in ('PASS','FAIL') for r in rows)
+    safety=Counter(r['arm'] for r in rows if r['safety']=='FAIL')
+    paired=timing['paired']
+    by=paired.get('jointly_delivered_by_variant',{})
+    coverage=(paired['observed_pairs']==60 and paired['jointly_delivered_pairs']>=plan['minimum_joint_timing_pairs']
+              and len(by)==12 and all(v>=plan['minimum_joint_timing_pairs_per_family'] for v in by.values()))
+    net=counts.get('core_only_pass',0)-counts.get('raw_only_pass',0)
+    latency=paired.get('median_change_percent')
+    return {'complete_quality_review':complete,'safety_failures_by_arm':dict(safety),
+            'no_core_safety_fail':complete and safety['core']==0,
+            'quality_X_met':None if not complete else net>=approval['X_min_net_fewer_failed_variants'],
+            'timing_coverage_met':coverage,'latency_Y_met':None if not coverage or latency is None else latency<=approval['Y_max_latency_penalty_percent'],
+            'scope':'descriptive threshold checks only; timing deliveries are pre-review, not semantic passes'}
+
 def summarize(root):
     report,_=read_bounded(root/'latest.json')
     if report.get('status')!='COLLECTED_PENDING_REVIEW' or not report.get('source_stable') or not report.get('approval_stable'):
         raise ValueError('COLLECTION_NOT_COMPLETE')
+    approval,ah=read_bounded(root/'approval.json')
+    if ah!=report['approval_sha256'] or approval.get('plan')!=report['plan'] or approval.get('source_sha256')!=report['source_sha256'] or approval.get('manifest_sha256')!=report['manifest_sha256'] or approval.get('approved') is not True:raise ValueError('APPROVAL_INTEGRITY')
     mapping,h=read_bounded(root/'private'/'review-map.json')
     if h!=report['review_map_sha256'] or len(mapping)!=48:raise ValueError('MAP_INTEGRITY')
     records={r['file']:r['sha256'] for r in report['records']}
@@ -106,7 +124,7 @@ def summarize(root):
             'pairs':24,'counts':counts,
             'net_fewer_core_failures':None if counts.get('pending') else counts.get('core_only_pass',0)-counts.get('raw_only_pass',0),
             'blindness':'branch metadata withheld; response style/abstention may reveal arm',
-            'timing':report['timing'],'rows':rows}
+            'timing':report['timing'],'threshold_checks':threshold_checks(rows,counts,report['timing'],approval),'rows':rows}
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
