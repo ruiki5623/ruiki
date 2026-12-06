@@ -1,0 +1,97 @@
+{
+  "python": "3.13.5 (main, Jul 15 2026, 20:25:40) [GCC 14.2.0]",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "workload": "repeated synthetic R14 corpus; pack only; input allocated outside measured region",
+  "rows": [
+    {
+      "records": 10,
+      "reference": {
+        "median_ms": 0.262955,
+        "samples_ms": [
+          0.262955,
+          0.362163,
+          0.350456,
+          0.225088,
+          0.319779,
+          0.242274,
+          0.230836
+        ],
+        "python_peak_bytes": 18560
+      },
+      "optimized": {
+        "median_ms": 0.148163,
+        "samples_ms": [
+          0.141562,
+          0.161352,
+          0.143625,
+          0.143174,
+          0.311667,
+          0.148163,
+          0.188263
+        ],
+        "python_peak_bytes": 13308
+      },
+      "speedup": 1.7747683294749703
+    },
+    {
+      "records": 100,
+      "reference": {
+        "median_ms": 3.250997,
+        "samples_ms": [
+          3.250997,
+          3.209053,
+          2.83367,
+          4.681613,
+          3.272449,
+          71.233338,
+          3.085689
+        ],
+        "python_peak_bytes": 186231
+      },
+      "optimized": {
+        "median_ms": 1.413731,
+        "samples_ms": [
+          1.57983,
+          1.701362,
+          1.261632,
+          1.542244,
+          1.146009,
+          1.413731,
+          1.395112
+        ],
+        "python_peak_bytes": 102928
+      },
+      "speedup": 2.299586696479033
+    },
+    {
+      "records": 1000,
+      "reference": {
+        "median_ms": 27.731592,
+        "samples_ms": [
+          27.545001,
+          27.731592,
+          27.461165,
+          28.435697,
+          30.478061,
+          36.272087,
+          26.99097
+        ],
+        "python_peak_bytes": 897710
+      },
+      "optimized": {
+        "median_ms": 15.330538,
+        "samples_ms": [
+          15.799641,
+          15.330538,
+          15.626732,
+          14.842255,
+          13.286332,
+          14.347252,
+          15.348234
+        ],
+        "python_peak_bytes": 524169
+      },
+      "speedup": 1.8089118594533342
+    }
+  ]
+}
