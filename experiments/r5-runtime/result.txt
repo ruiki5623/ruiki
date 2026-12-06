@@ -1,0 +1,21 @@
+test_bad_operator (test_runtime.Tests.test_bad_operator) ... ok
+test_contradiction_withdrawn (test_runtime.Tests.test_contradiction_withdrawn) ... ok
+test_dependency (test_runtime.Tests.test_dependency) ... ok
+test_duplicate_link (test_runtime.Tests.test_duplicate_link) ... ok
+test_guard (test_runtime.Tests.test_guard) ... ok
+test_no_approval (test_runtime.Tests.test_no_approval) ... ok
+test_oracle_failure (test_runtime.Tests.test_oracle_failure) ... ok
+test_oracle_required (test_runtime.Tests.test_oracle_required) ... ok
+test_reopen (test_runtime.Tests.test_reopen) ... ok
+test_rollback (test_runtime.Tests.test_rollback) ... ok
+test_run (test_runtime.Tests.test_run) ... ok
+test_source_revision (test_runtime.Tests.test_source_revision) ... ok
+test_staged_older (test_runtime.Tests.test_staged_older) ... ok
+test_stale_approval (test_runtime.Tests.test_stale_approval) ... ok
+test_tamper (test_runtime.Tests.test_tamper) ... ok
+test_unapproved (test_runtime.Tests.test_unapproved) ... ok
+
+----------------------------------------------------------------------
+Ran 16 tests in 0.429s
+
+OK
