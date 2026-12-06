@@ -185,6 +185,7 @@ def timing_summary(rows):
 
 def collect(root,out,port,approval):
     doc,digest=load_manifest();proposed=plan(doc,digest);before=fingerprint()
+    if approval is not None:approval=approval.resolve(strict=True)
     approved,approval_hash=check_approval(approval,digest,proposed,before)
     model,server,layers,receipt=verified_install(root)
     baseline=core_digest(root)
@@ -234,9 +235,9 @@ def collect(root,out,port,approval):
                 review=review_record(f,v,result)
                 # Random file names and no mapping inside the review directory.
                 name=review['review_id']+'.json'
-                write_bounded(out/'review'/name,review)
+                review_hash=write_bounded(out/'review'/name,review)
                 mapping.append({'review_id':review['review_id'],'record':'runs/'+filename,
-                                'arm':arm,'variant':v['id']})
+                                'arm':arm,'variant':v['id'],'review_sha256':review_hash})
             # Preserve progress even if later collection is interrupted.
             publish(out,report)
         report['status']='COLLECTED_PENDING_REVIEW'
@@ -258,9 +259,11 @@ def collect(root,out,port,approval):
                 log.thread.join(timeout=2);report['gpu_layers_actual']=log.result
                 report['offload_log_evidence']=list(log.evidence)
             if p.stdout:p.stdout.close()
-        write_bounded(out/'private'/'review-map.json',mapping)
+        report['review_map_sha256']=write_bounded(out/'private'/'review-map.json',mapping)
         report['timing']=timing_summary(rows)
-        report['source_stable']=before==fingerprint() and digest==load_manifest()[1] and approval_hash==sha256(approval.read_bytes()).hexdigest()
+        report['source_stable']=before==fingerprint() and digest==load_manifest()[1]
+        report['approval_stable']=approval.is_file() and approval_hash==sha256(approval.read_bytes()).hexdigest()
+        if not report['approval_stable']:report['status']='APPROVAL_CHANGED'
         if not report['source_stable']:report['status']='SOURCE_CHANGED'
         publish(out,report)
     return report
