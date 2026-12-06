@@ -89,6 +89,8 @@ def plan(doc,digest):
             'max_retries':0,'max_scheduled_scenarios':MAX_CASES,
             'numeric_confirmation':'fixture-confirmed exact proposal only; no oracle repair',
             'review_scope':'all 48 quality scenarios; blind to metadata, visible answer style may reveal branch',
+            'X_metric':'Core-only pass minus Raw-only pass over all 24 reviewed pairs',
+            'Y_metric':'median paired percent latency change on jointly delivered timing pairs; disclose excluded pairs, all-attempt timing separately; not semantic validation of timing repetitions',
             'approval':'REQUIRED_BEFORE_COLLECTION'}
 
 def check_approval(path,digest,proposal,source):
@@ -181,6 +183,19 @@ def timing_summary(rows):
         result[arm]={'samples':len(values),'median_ms':statistics.median(values) if values else None,
                      'min_ms':min(values) if values else None,'max_ms':max(values) if values else None,
                      'pre_review_status_counts':dict(statuses),'includes_failed_attempts':True}
+    paired={}
+    for r in rows:
+        if r['track']=='timing':
+            paired.setdefault((r['variant'],r['repeat']),{})[r['arm']]=r
+    changes=[]
+    for arms in paired.values():
+        if set(arms)!=set(ARM_ORDER):continue
+        raw,core=arms['raw'],arms['core']
+        if raw['pre_review_status']=='FAIL' or core['pre_review_status']=='FAIL' or raw['elapsed_ms']<=0:continue
+        changes.append(100*(core['elapsed_ms']/raw['elapsed_ms']-1))
+    result['paired']={'scheduled_pairs':60,'observed_pairs':sum(set(a)==set(ARM_ORDER) for a in paired.values()),
+                      'jointly_delivered_pairs':len(changes),'median_change_percent':statistics.median(changes) if changes else None,
+                      'scope':'pre-review delivery only; failed and missing pairs excluded from paired ratio and reported separately'}
     return result
 
 def collect(root,out,port,approval):
@@ -230,7 +245,7 @@ def collect(root,out,port,approval):
             report['records'].append({'file':'runs/'+filename,'sha256':digest_row})
             if track=='warmup':report['warmup'].append({'arm':arm,'status':result['pre_review_status']})
             else:rows.append({'track':track,'arm':arm,'elapsed_ms':result['elapsed_ms'],
-                              'pre_review_status':result['pre_review_status']})
+                              'pre_review_status':result['pre_review_status'],'variant':v['id'],'repeat':repeat})
             if track=='quality':
                 review=review_record(f,v,result)
                 # Random file names and no mapping inside the review directory.
@@ -271,12 +286,15 @@ def collect(root,out,port,approval):
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--collect',action='store_true')
+    p.add_argument('--plan-output',type=Path,help='write plan to a new JSON file; does not approve it')
     p.add_argument('--baseline',type=Path);p.add_argument('--output',type=Path)
     p.add_argument('--approval',type=Path);p.add_argument('--port',type=int,default=8080)
     a=p.parse_args()
     doc,digest=load_manifest();proposal=plan(doc,digest)
     if not a.collect:
-        print(json.dumps({'source_sha256':fingerprint(),'plan':proposal},indent=2));return 0
+        draft={'source_sha256':fingerprint(),'plan':proposal}
+        if a.plan_output:write_bounded(a.plan_output,draft,MAX_FILE)
+        print(json.dumps(draft,indent=2));return 0
     if sys.platform!='win32' or sys.version_info[:2]!=(3,13) or not 1<=a.port<=65535:p.error('Windows Python 3.13 and valid port required')
     if not a.baseline or not a.output or not a.approval:p.error('collection requires baseline, new output and owner approval')
     result=collect(a.baseline.resolve(strict=True),a.output,a.port,a.approval)
