@@ -31,6 +31,16 @@ class DiagnosticTests(unittest.TestCase):
         self.assertTrue(r['preview_truncated'])
         self.assertLessEqual(len(json.dumps(r['preview'],ensure_ascii=True)),d.MAX_PREVIEW)
 
+    def test_all_response_usage_including_rejected_and_missing(self):
+        events=[{'response_schema':'NON_STOP_FINISH','usage':{'prompt_tokens':49,'completion_tokens':512,'total_tokens':561}},
+                {'response_schema':'CONTENT_PRESENT','usage':{'prompt_tokens':229,'completion_tokens':26,'total_tokens':255}},
+                {'response_schema':'UPSTREAM_TRANSPORT'}]
+        actual=d.account_responses(events)
+        self.assertEqual(actual['server_reported_totals'],{'prompt_tokens':278,'completion_tokens':538,'total_tokens':816})
+        self.assertEqual(actual['complete_usage_samples'],2)
+        self.assertEqual(actual['missing_usage_samples'],1)
+        self.assertEqual(actual['coverage'],'PARTIAL')
+
     def test_offload_and_unstarted_sampler(self):
         self.assertEqual(d.offload_count('load_tensors: offloaded 33/33 layers to GPU')['offloaded_layers'],33)
         self.assertIsNone(d.offload_count('requested -ngl 99'))
