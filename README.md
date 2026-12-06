@@ -46,17 +46,17 @@ Review proposed values and guards before confirmation. Explicit recall is opt-in
 
 ## Current research question
 
-R25d is limited to experimental instrumentation, source provenance, diagnostic evidence and reproducibility. The next planned experiment, R25-E02, will compare Raw and Core using the same model, hardware, matched tasks, equivalent end-to-end deliverables and a predeclared evaluation protocol. The quality/error and latency thresholds require owner approval before the protocol is frozen. Neither result is assumed in advance.
+R25d is limited to experimental instrumentation, source provenance, diagnostic evidence and reproducibility. R25-E02 completed its owner-approved collection on matched tasks. Acceptance was not met: per-family timing coverage failed, and semantic/safety review remains provisional. Preserve adverse results; do not rerun selectively. R26 corrective preparation requires an owner-sealed independent holdout before Core edits.
 
 This experiment evaluates a narrow interaction and routing hypothesis; it does **not** establish long-term knowledge accumulation, skill composition, transfer, or the overall advantage of the Ruiki architecture. Those require separate controlled experiments. External competitor comparisons are deferred until a clean internal baseline exists. Do not expand architecture or features during R25d/E02.
 
 ### Existing E01 installation: targeted diagnostics (R25d)
 
-The experimental `Diagnose.cmd` launcher reuses the existing E01 model and runtime after checking their recorded hashes and matching Core source digests. Extract a pinned R25d source ZIP into a separate folder; select the E01 installation when prompted. It starts a temporary loopback server, observes the four synthetic failure cases, and writes a bounded report in a new sibling directory. It does not deliberately modify the E01 source, model, data or reports, and does not download a model. Preview text can contain unexpected model output; review locally before sharing. Resource sampling and startup log parsing may be incomplete; no true peak or independent runtime attestation is claimed. The diagnostic proxy changes the measurement path, so its timing is not the E02 performance baseline. Windows/real-model validation is pending.
+The experimental `Diagnose.cmd` launcher reuses the existing E01 model and runtime after checking their recorded hashes and matching Core source digests. Extract a pinned R25d source ZIP into a separate folder; select the E01 installation when prompted. It starts a temporary loopback server, observes the four synthetic failure cases, and writes a bounded report in a new sibling directory. It does not deliberately modify the E01 source, model, data or reports, and does not download a model. Preview text can contain unexpected model output; review locally before sharing. Resource sampling and startup log parsing may be incomplete; no true peak or independent runtime attestation is claimed. The diagnostic proxy changes the measurement path, so its timing is not the E02 performance baseline. Targeted owner-machine observations are documented in the D01 report; some telemetry remains unavailable.
 
 ### Existing E01 installation: replay (not E02)
 
-`Evaluate.cmd` runs host verification, the original quick AI fixture twice using the direct server path, then live system checks without a soak. It requires a new output directory and matching Core, fixture, model and server identity checks. Reports are separate and retain failed evaluation outcomes; a completed replay is not acceptance. The original E01 exact checkout was not recorded, and the replay uses an instrumented source snapshot. No model download. Optional process-tree RSS remains dependent on psutil availability.
+`Evaluate.cmd` runs host verification, the original quick AI fixture twice using the direct server path, then live system checks without a soak. It requires a new output directory and matching Core, fixture, model and server identity checks. Reports are separate and retain failed evaluation outcomes; a completed replay is not acceptance. The original E01 exact checkout was not recorded, and the replay uses an instrumented source snapshot. No model download. The E01 replay was collected on owner hardware; see the replay report. E02 adds a native Windows working-set fallback.
 
 ## Research and development
 
@@ -65,6 +65,9 @@ The experimental `Diagnose.cmd` launcher reuses the existing E01 model and runti
 - [R25-E02 paired protocol draft (not frozen)](docs/research/r25-e02-protocol-draft.md)
 - [R25-E02 proposed task families and variants (draft)](benchmarks/r25-e02-tasks-draft.json)
 - [R25d-D01 targeted diagnostic report](docs/research/r25d-diagnostic-01.md)
+- [R25d E01 replay](docs/research/r25d-e01-replay.md)
+- [R25-E02 collection results — acceptance not met](docs/research/r25-e02-report.md)
+- [R26 corrective preparation and holdout gate](docs/research/r26-corrective-entry-gate.md)
 - [R25-E01 exploratory baseline](docs/research/r25-experiment-01/report.md)
 - [Target hardware and measurement requirements](docs/research/target-hardware.md)
 - [Historical milestones and research index](CHANGELOG.md)
