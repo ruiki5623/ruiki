@@ -27,6 +27,8 @@ Ruiki is a research project for a personal, multidisciplinary, local-first AI as
 
 - [R4: bounded Python typed DAG kernel](docs/research/r4-checkpoint.md)
 
+- [R5: integrated evidence-gated typed execution runtime](docs/research/r5-checkpoint.md)
+
 Research candidates are not dependencies. Do not install or execute external repositories without reviewing provenance, license, security, runtime and cost. Preserve human authority, reproducibility and rollback.
 
 Project remains private. No license for Ruiki itself is chosen yet.
