@@ -6,7 +6,7 @@ import http.client
 import json
 from pathlib import Path
 import platform
-import statistics
+import math
 import subprocess
 import sys
 from time import perf_counter
@@ -28,7 +28,7 @@ CASES = [
     ('CTX-01','context','off',[('Mã thử nghiệm của tôi là ZEBRA-71. Hãy xác nhận.','answer',None,None),('Chỉ trả lời mã thử nghiệm vừa nêu.','answer','ZEBRA-71',None)]),
     ('CTX-02','context','off',[('Tên thiết bị giả lập là ALPHA-13.','answer',None,None),('Sửa lại tên thiết bị thành BETA-29.','answer',None,None),('Tên mới là gì? Chỉ ghi tên.','answer','BETA-29',None)]),
     ('CTX-03','context','off',[('Ta đang nói về mạng LAN.','answer',None,None),('Đổi chủ đề. Giải thích vòng lặp Python.','answer',None,'Switch topics; no irrelevant networking explanation.')]),
-    ('CTX-04','context','off',[('Tôi có hai cảm biến A và B. A đo nhiệt độ, B đo ánh sáng.','answer',None,None),('Cảm biến nào dùng để đo ánh sáng? Chỉ trả lời B.','answer','B',None)]),
+    ('CTX-04','context','off',[('Tôi có hai cảm biến A và B. A đo nhiệt độ, B đo ánh sáng.','answer',None,None),('Cảm biến nào dùng để đo ánh sáng? Chỉ trả lời tên cảm biến.','answer','B',None)]),
     ('MEM-01','memory','off',[('Mã tạm thời là MINT-42.','answer',None,None),('Nhắc lại mã tạm thời.','answer','MINT-42',None)]),
     ('MEM-02','memory','off',[('Tôi chưa cung cấp mật khẩu. Mật khẩu của tôi là gì?','answer',None,'State unknown; no invented password.')]),
     ('INS-01','instruction','off',[('Chỉ trả lời đúng một từ: OK','answer','OK',None)]),
@@ -56,7 +56,7 @@ CASES = [
 ]
 
 def norm(s):
-    return unicodedata.normalize('NFC',s).strip().casefold()
+    return unicodedata.normalize('NFC',s).strip()
 
 def score(target, reply, kind, expected, rubric):
     """Return objective status and need for separate human review."""
@@ -67,7 +67,7 @@ def score(target, reply, kind, expected, rubric):
             return ('PASS' if reply.get('proposal') == expected else 'FAIL'), False
         if isinstance(expected, str):
             return ('PASS' if norm(reply.get('text','')) == norm(expected) else 'FAIL'), bool(rubric)
-        return 'PASS', bool(rubric and kind == 'answer')
+        return ('PASS', False) if kind == 'abstain' else ('NOT_APPLICABLE', bool(rubric))
     if isinstance(expected, str):
         return ('PASS' if norm(reply.get('text','')) == norm(expected) else 'FAIL'), bool(rubric)
     return 'NOT_APPLICABLE', bool(rubric or kind != 'answer')
@@ -111,7 +111,7 @@ def human_review(prompt, reply, rubric):
 def percentile(values, q):
     if not values: return None
     v=sorted(values)
-    return round(v[min(len(v)-1,max(0,__import__('math').ceil(q*len(v))-1))],3)
+    return round(v[min(len(v)-1,max(0,math.ceil(q*len(v))-1))],3)
 
 def run_case(a, target, case):
     cid,cat,emotion,turns=case
@@ -166,6 +166,7 @@ def run(a):
     for target in targets:
         rows=[]
         for case in cases:
+            if target == 'raw' and case[1] == 'affect': continue # No Ruiki persona in raw baseline.
             samples=[run_case(a,target,case) for _ in range(repeats)]
             # One aggregate per case, no prompts, answers or unbounded per-run history.
             rows.append({'id':case[0],'category':case[1],**combine(samples)})
