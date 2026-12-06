@@ -31,6 +31,8 @@ Ruiki is a research project for a personal, multidisciplinary, local-first AI as
 
 - [REA: pinned reverse engineering provider review](docs/research/rea-pinned-review.md)
 
+- [R6: evidence-gated retrieval and revision-pinned invocation](docs/research/r6-checkpoint.md)
+
 Research candidates are not dependencies. Do not install or execute external repositories without reviewing provenance, license, security, runtime and cost. Preserve human authority, reproducibility and rollback.
 
 Project remains private. No license for Ruiki itself is chosen yet.
