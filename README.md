@@ -23,6 +23,8 @@ Ruiki is a research project for a personal, multidisciplinary, local-first AI as
 
 - [R2 integration checkpoint: evidence-dependent skill invalidation](docs/research/r2-checkpoint.md)
 
+- [R3: versioned evidence and skill store integration](docs/research/r3-checkpoint.md)
+
 Research candidates are not dependencies. Do not install or execute external repositories without reviewing provenance, license, security, runtime and cost. Preserve human authority, reproducibility and rollback.
 
 Project remains private. No license for Ruiki itself is chosen yet.
