@@ -16,7 +16,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
 from scripts.install import resources, recommend, GIB
-from scripts.verify import publish, fingerprint
+from scripts.verify import publish, fingerprint, source_identity
 
 TAG='b13023'
 BASE='https://github.com/ggml-org/llama.cpp/releases/download/'+TAG+'/'
@@ -147,7 +147,10 @@ def setup(a):
     print('Plan:',root,'mode',mode,'backend',backend,'required free GiB',required/GIB)
     if not a.yes and input('Install and run synthetic checks? [y/N]: ').strip().lower()!='y': return 2
     report={'schema':1,'started_utc':datetime.now(timezone.utc).isoformat(),'root':str(root),
-            'source_sha256':fingerprint(),'resources':res,'recommendation':rec,'mode':mode,'backend':backend,
+            'source_sha256':fingerprint(),'source_identity':source_identity(),'resources':res,
+            'vram_snapshot_phase':'pre_server_start','installation_status':'PENDING',
+            'endpoint_status':'NOT_RUN','evaluation_status':'NOT_RUN',
+            'gpu_layers_actual':None,'recommendation':rec,'mode':mode,'backend':backend,
             'status':'INSTALLING','host':'NOT_RUN','ai':'NOT_RUN','system':'NOT_RUN','acceptance':'NOT_ASSESSED'}
     owned=False
     try:
@@ -156,9 +159,10 @@ def setup(a):
         if custom: args+=['--model-file',custom,'--sha256',digest]
         run(sys.executable,args,ROOT,timeout=300)
         owned=True
+        report['installation_status']='CORE_INSTALLED'
         py=root/'.venv/Scripts/python.exe'
         # Optional crypto/psutil are intentionally not installed implicitly.
-        run(py,['scripts/verify.py','--gpu'],root,accepted=(0,1),timeout=300)
+        run(py,['scripts/verify.py','--gpu','--gpu-phase','pre_server_start'],root,accepted=(0,1),timeout=300)
         host=json.loads((root/'reports/latest.json').read_text())
         report['host']=host['status']
         if host['status'] not in ('PASS_MOCK_ONLY','INCOMPLETE'): raise ValueError('HOST_REGRESSION')
@@ -199,6 +203,10 @@ def setup(a):
         try:
             wait_ready(p,a.port)
             report['endpoint']='READY'
+            report['endpoint_status']='READY'
+            report['installation_status']='CORE_RUNTIME_MODEL_READY'
+            report['loaded_resource_snapshot']={'phase':'server_ready_before_evaluation','scope':'whole device and system; not inference peak','resources':resources()}
+            report['evaluation_status']='RUNNING'
             run(py,['scripts/evaluate_ai.py','--target','both','--profile','quick','--port',a.port,'--model','local'],root,accepted=(0,1,2),timeout=1800)
             report['ai']=json.loads((root/'reports/evaluation/latest.json').read_text())['status']
             run(py,['scripts/evaluate_system.py','--live','--port',a.port,'--gpu'],root,accepted=(0,1,2),timeout=900)
@@ -208,11 +216,13 @@ def setup(a):
                 p.terminate()
                 try:p.wait(timeout=10)
                 except subprocess.TimeoutExpired:p.kill();p.wait(timeout=10)
+        report['evaluation_status']='FAIL' if 'FAIL' in (report['ai'],report['system']) else 'INCOMPLETE'
         report['status']='MEASUREMENTS_INCOMPLETE'
         if 'FAIL' in (report['ai'],report['system']): report['status']='EVALUATION_FAIL';return 1
         return 0
     except Exception as exc:
         report['status']='FAILED';report['error']=str(exc)[:240]
+        if report['evaluation_status']=='RUNNING':report['evaluation_status']='ERROR'
         raise
     finally:
         if owned:
