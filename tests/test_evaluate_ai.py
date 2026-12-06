@@ -36,6 +36,19 @@ class EvaluationTests(unittest.TestCase):
         self.assertEqual(row['errors'],1)
         self.assertEqual(row['unrun_turns'],0)
 
+    def test_diagnostics_and_usage(self):
+        a=SimpleNamespace(port=8080,model='local',deadline=1,review=False)
+        case=('TEST-X','instruction','off',[('one','answer','OK',None),('two','answer','OK',None),('three','answer','OK',None)])
+        with patch.object(e,'raw_request',side_effect=[{'kind':'answer','text':'wrong','usage':{'completion_tokens':2}},ValueError('HTTP')]):
+            row=e.run_case(a,'raw',case)
+        self.assertEqual(row['diagnostics'],{'t1:ORACLE_MISMATCH':1,'t2:HTTP':1})
+        self.assertEqual(row['unrun_turns'],1)
+        self.assertEqual(e.combine([row])['server_usage'],{'completion_tokens':2})
+        self.assertEqual(e.error_code(ValueError('private text')),'OTHER_ERROR')
+
+    def test_route_contract_separate_from_review(self):
+        self.assertEqual(e.score('core',{'kind':'answer','text':'Need pulses'},'abstain',None,'Do not guess'),('FAIL',True))
+
     def test_percentile(self):
         self.assertIsNone(e.percentile([],.95))
         self.assertEqual(e.percentile([1,2,3,4],.5),2)
