@@ -1,0 +1,17 @@
+# R23 — adaptive local interaction (functional milestone)
+2026-12-06. [CLI](../../ruiki/chat.py), [tests](../../tests/test_adaptive.py), [regression output](r23-test-output.txt).
+
+Owner decision after R22a audit: prioritize completing functional R23–R25 integration; owner plans real-machine experimentation at R25. Do not equate the functional checkpoint with a production release or completed security audit. Retain known audit issues as backlog; address blockers to safe functional integration without delaying all features for optimization.
+
+## Implemented
+Opt-in `python -m ruiki shell --model-port 8080 --model local --deadline 30 --adaptive` uses existing numeric-loopback transport and deadline worker, no new module or runtime dependency. Explicit scale/rpm commands bypass the model as before. For other input, one local model request asks for a strict tagged JSON answer, typed calculation proposal, or abstention. Ordinary answer is displayed as unverified text; it cannot trigger execution. A calculation proposal is revalidated by host and requires explicit user confirmation of values and physical guard before existing Core.task exact path. Unknown tags, extra fields, invalid types, truncated response and tool calls are rejected. No tools, memory or internet advertised to model. Maximum completion requested is 512 tokens (server setting, not independently measured), response text capped at 2048 characters/8192 UTF-8 bytes. Worker output is explicitly UTF-8. Legacy CLI behavior and R18 benchmark route are unchanged when adaptive is disabled.
+
+Linux CPython 3.13.5: targeted 9/9 test methods passed in 6.057s before final prompt/encoding cleanup; full suite on final files 145/145 in 21.652s (136 regression + 9 new). Mock HTTP tests prove request/reply and host routing behavior, not real model adherence or accuracy. Final source, test and log blobs verified against local files. No new dependency.
+
+## Known limitations
+The shell still uses disposable synthetic seeded data and is single-turn at model level; no persistent context or automatic memory injection, real LLM, multi-domain planner, general tool execution, streaming, or production user data. A model may answer incorrectly or claim unsupported actions; answer text is never a verified result. The current one-worker-per-request startup overhead remains. Deep path is deferred until composition authorization is unified. Model is optional and not bundled. Do not use sensitive data while live workspace encryption is unresolved.
+
+## Functional roadmap and retained audit backlog
+R24: executable profiling/preflight and smoke workflow for owner PC, including resource measurement and model endpoint checks; no invented hardware result. R25: integrated bounded session context, explicitly scoped memory, local interaction and testable alpha entrypoint; owner performs real-machine experiments at that milestone. Existing R18 controls and audit baselines retained.
+
+Before sensitive-data or production release: full encrypted live DB and key management; WAL snapshot failure; restrictive file permissions; evidence-source independence and history scaling; unify skill/composition authorization; catalog/schema consistency; quota/retention/migration; transport process overhead; test coverage including child processes, fuzz/stress and independent holdouts. These are not resolved by R23. Real-world competitor benchmark and REA/Rust integration remain unverified. No automatic external access or paid API.
