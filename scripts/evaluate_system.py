@@ -17,7 +17,7 @@ from ruiki.chat import Router, Session, shell, bounded_history
 from ruiki.workspace import Workspace
 from ruiki.memory import MemoryContext
 from evaluate_ai import percentile, error_code
-from verify import fingerprint, publish
+from verify import fingerprint, publish, source_identity
 from benchmarks.r24 import gpu, memory
 
 
@@ -153,7 +153,7 @@ def main():
     if a.turns and not a.live: p.error('--turns requires --live')
     if not 1<=a.port<=65535 or not .1<=a.deadline<=120 or not 1<=len(a.model)<=128: p.error('invalid endpoint')
     before=fingerprint()
-    report={'schema':1,'updated_utc':datetime.now(timezone.utc).isoformat(),'source_sha256':before,
+    report={'schema':1,'updated_utc':datetime.now(timezone.utc).isoformat(),'source_sha256':before,'source_identity':source_identity(),'os_version':platform.version(),
             'python':platform.python_version(),'os':platform.system(),'model_alias':a.model,
             'host':host_checks(),'live':'NOT_RUN','soak':'NOT_RUN','acceptance':'NOT_ASSESSED'}
     if a.live:
