@@ -125,7 +125,9 @@ class Sampler:
                             self.maximum[k]=max(self.maximum.get(k,0),dev['used_mib'])
             self.stop.wait(.25)
     def start(self):self.thread.start()
-    def close(self):self.stop.set();self.thread.join(timeout=12)
+    def close(self):
+        self.stop.set()
+        if self.thread.ident is not None:self.thread.join(timeout=12)
 
 @contextmanager
 def diagnostic_proxy(upstream,sampler):
@@ -169,6 +171,16 @@ def diagnostic_proxy(upstream,sampler):
     try:yield server.server_port,events
     finally:server.shutdown();server.server_close();thread.join(timeout=2)
 
+def core_digest(root):
+    h=sha256()
+    files=sorted((root/'ruiki').rglob('*.py'))
+    if not files:raise ValueError('BASELINE_CORE_MISSING')
+    for path in files:
+        if path.is_symlink() or not path.resolve().is_relative_to(root):raise ValueError('BASELINE_CORE_PATH')
+        h.update(path.relative_to(root).as_posix().encode()+b'\0')
+        h.update(sha256(path.read_bytes()).digest())
+    return h.hexdigest()
+
 def verified_install(root):
     receipt=json.loads((root/'reports/setup/latest.json').read_text(encoding='utf-8'))
     if receipt.get('runtime_tag')!=TAG or receipt.get('model_sha256')!=MODEL_HASH:
@@ -184,6 +196,8 @@ def verified_install(root):
 
 def run(root,out,port):
     model,server,layers,receipt=verified_install(root)
+    baseline_core=core_digest(root)
+    if baseline_core!=core_digest(ROOT):raise ValueError('BASELINE_CORE_DIFFERS')
     if not port_free(port):raise ValueError('PORT_BUSY')
     out=out.resolve()
     if out.is_relative_to(root) or out.is_relative_to(ROOT):raise ValueError('OUTPUT_INSIDE_SOURCE_OR_BASELINE')
@@ -191,6 +205,7 @@ def run(root,out,port):
     before=fingerprint()
     report={'schema':1,'status':'RUNNING','experiment':'R25d-diagnostic-not-E02','source_sha256':before,
             'source_identity':source_identity(),'baseline_report_source_sha256':receipt.get('source_sha256'),
+            'baseline_core_sha256':baseline_core,'baseline_core_match':True,
             'model_sha256':MODEL_HASH,'server_sha256':receipt['server_sha256'],'gpu_layers_requested':layers,
             'gpu_layers_actual':None,'context':2048,'temperature':0,'max_tokens':512,
             'pre_server_start':resources(),'cases':[],'acceptance':'NOT_ASSESSED',
@@ -229,6 +244,7 @@ def run(root,out,port):
             if log:log.thread.join(timeout=2);report['gpu_layers_actual']=log.result
             if p.stdout:p.stdout.close()
         report['source_stable']=before==fingerprint()
+        if not report['source_stable']:report['status']='SOURCE_CHANGED'
         # Bounded reports: reduce sample detail first, never silently drop case results.
         while len(json.dumps(report,ensure_ascii=True,indent=2).encode())>=64000:
             samples=report.get('during_request_resources',{}).get('samples',[])
@@ -248,7 +264,7 @@ def main():
     try:
         result=run(a.baseline.resolve(strict=True),a.output,a.port)
         print(json.dumps({'status':result['status'],'report':str(a.output/'latest.json')}))
-        return 0
+        return 0 if result['status']=='DIAGNOSTICS_COLLECTED' else 1
     except (Exception,KeyboardInterrupt) as exc:
         print('Diagnostic stopped:',type(exc).__name__,str(exc)[:160],file=sys.stderr)
         return 1
