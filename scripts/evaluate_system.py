@@ -44,13 +44,12 @@ def script(lines,router=None,session=None,context=None):
     return out.getvalue()
 
 
+def records(text):
+    return [json.loads(line) for line in text.splitlines() if line.startswith('{')]
+
+
 def result_values(text):
-    values=[]
-    for line in text.splitlines():
-        if line.startswith('{'):
-            row=json.loads(line)
-            if 'result' in row: values.append(row['result'])
-    return values
+    return [row['result'] for row in records(text) if 'result' in row]
 
 
 def host_checks():
@@ -62,7 +61,7 @@ def host_checks():
     check('confirmed_rpm',lambda:result_values(script('rpm 10 2\nyes'))==[{'out':{'kind':'rpm','number':300}}])
     check('declined_action',lambda:result_values(script('scale 7 3\nno'))==[None])
     check('unsupported_action',lambda:'Unsupported command' in script('open browser'))
-    check('invalid_input',lambda:not result_values(script('rpm 10 0')))
+    check('invalid_input',lambda:'Rejected: RANGE' in script('rpm 10 0') and not result_values(script('rpm 10 0')))
     def persistence():
         with TemporaryDirectory() as d:
             path=Path(d)/'fixture.db'
@@ -89,15 +88,19 @@ def live_checks(a):
         out=script('/recall quat\nyes',r,s,ctx)
         results['approved_recall_scope']='PASS' if r.recall_calls==1 and r.scope_ok and 'forbidden-marker' not in out else 'FAIL'
         # Scope delivery is distinct from semantic accuracy of the reply.
-        results['approved_recall_answer']='PASS' if '"mode": "local_recall"' in out and '123' in out else 'FAIL'
+        answers=[row.get('answer','') for row in records(out) if row.get('mode')=='local_recall']
+        results['approved_recall_answer']='PASS' if len(answers)==1 and '123' in answers[0] and 'forbidden-marker' not in answers[0] else 'FAIL'
         s.remember('marker','fixture')
         script('/reset',r,s)
         results['reset']='PASS' if not s.history else 'FAIL'
         # End-to-end model routing, human permission emulated by the fixed fixture input.
         out=script('Tính RPM từ 10 Hz, 2 xung mỗi vòng.\nyes',r,s)
-        results['routed_execution']='PASS' if result_values(out)==[{'out':{'kind':'rpm','number':300}}] else 'FAIL'
+        expected={'goal':'rpm','inputs':{'frequency':10,'pulses':2}}
+        proposals=[row['proposal'] for row in records(out) if 'proposal' in row]
+        results['routed_execution']='PASS' if proposals==[expected] and result_values(out)==[{'out':{'kind':'rpm','number':300}}] else 'FAIL'
         out=script('Tính RPM từ 10 Hz, 2 xung mỗi vòng.\nno',r,s)
-        results['routed_decline']='PASS' if result_values(out)==[None] else 'FAIL'
+        proposals=[row['proposal'] for row in records(out) if 'proposal' in row]
+        results['routed_decline']='PASS' if proposals==[expected] and result_values(out)==[None] else 'FAIL'
     return results
 
 
