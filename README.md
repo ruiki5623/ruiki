@@ -39,6 +39,8 @@ Ruiki is a research project for a personal, multidisciplinary, local-first AI as
 
 - [R9: host-owned oracle receipts and CLI smoke test](docs/research/r9-checkpoint.md)
 
+- [R10: synthetic skill-selection benchmark and deadline worker](docs/research/r10-checkpoint.md)
+
 Research candidates are not dependencies. Do not install or execute external repositories without reviewing provenance, license, security, runtime and cost. Preserve human authority, reproducibility and rollback.
 
 Project remains private. No license for Ruiki itself is chosen yet.
