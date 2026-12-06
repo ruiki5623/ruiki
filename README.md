@@ -67,6 +67,8 @@ The demo and default shell use disposable databases and deterministic selection,
 
 - [R18: public engineering evaluation pilot](docs/research/r18-checkpoint.md)
 
+- [R18a: public engineering evaluation pilot](docs/research/r18a-checkpoint.md)
+
 **Declared target hardware:** Intel Core i7 11th generation, RTX 3060 (VRAM to verify), 48 GB installed RAM on the owner's PC; 32 GB total system RAM design/compatibility target (not yet validated); optional 64 GB reference configuration. [Hardware profile and benchmark preflight](docs/research/target-hardware.md). Development-container test timings are not measurements on this PC.
 
 Research candidates are not dependencies. Do not install or execute external repositories without reviewing provenance, license, security, runtime and cost. Preserve human authority, reproducibility and rollback.
