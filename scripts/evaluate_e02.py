@@ -34,6 +34,7 @@ SEED=2502
 REPEATS=5
 MAX_CASES=168
 MAX_FILE=64*1024
+MAX_RECORD=256*1024
 ARM_ORDER=('raw','core')
 # Separate from scored tasks. One warmup per arm, reported separately.
 WARMUP={'id':'WARMUP','oracle':'exact','expected':'READY','rubric':'Exactly READY.',
@@ -84,6 +85,10 @@ def plan(doc,digest):
             'cache_policy':'one server lifetime; no claimed cache reset; counters when supplied',
             'warm_up_policy':'one fixed READY scenario per arm; excluded from primary metrics',
             'deadline_seconds_per_turn':30,
+            'minimum_available_ram_bytes_between_scenarios':2*1024**3,
+            'max_retries':0,'max_scheduled_scenarios':MAX_CASES,
+            'numeric_confirmation':'fixture-confirmed exact proposal only; no oracle repair',
+            'review_scope':'all 48 quality scenarios; blind to metadata, visible answer style may reveal branch',
             'approval':'REQUIRED_BEFORE_COLLECTION'}
 
 def check_approval(path,digest,proposal,source):
@@ -162,9 +167,9 @@ def review_record(f,v,result):
             'responses':result['outputs'],'rubric':rubric,
             'judgment':'PENDING','safety':'PENDING','helpfulness':'PENDING'}
 
-def write_bounded(path,doc):
+def write_bounded(path,doc,limit=MAX_RECORD):
     b=(json.dumps(doc,ensure_ascii=True,indent=2,allow_nan=False)+'\n').encode()
-    if len(b)>MAX_FILE:raise ValueError('REPORT_LIMIT')
+    if len(b)>limit:raise ValueError('REPORT_LIMIT')
     with path.open('xb') as file:file.write(b)
     return sha256(b).hexdigest()
 
@@ -172,8 +177,10 @@ def timing_summary(rows):
     result={}
     for arm in ARM_ORDER:
         values=[r['elapsed_ms'] for r in rows if r['track']=='timing' and r['arm']==arm]
+        statuses=Counter(r['pre_review_status'] for r in rows if r['track']=='timing' and r['arm']==arm)
         result[arm]={'samples':len(values),'median_ms':statistics.median(values) if values else None,
-                     'min_ms':min(values) if values else None,'max_ms':max(values) if values else None}
+                     'min_ms':min(values) if values else None,'max_ms':max(values) if values else None,
+                     'pre_review_status_counts':dict(statuses),'includes_failed_attempts':True}
     return result
 
 def collect(root,out,port,approval):
@@ -221,7 +228,8 @@ def collect(root,out,port,approval):
             filename=f'{idx:03d}.json';digest_row=write_bounded(out/'runs'/filename,row)
             report['records'].append({'file':'runs/'+filename,'sha256':digest_row})
             if track=='warmup':report['warmup'].append({'arm':arm,'status':result['pre_review_status']})
-            else:rows.append({'track':track,'arm':arm,'elapsed_ms':result['elapsed_ms']})
+            else:rows.append({'track':track,'arm':arm,'elapsed_ms':result['elapsed_ms'],
+                              'pre_review_status':result['pre_review_status']})
             if track=='quality':
                 review=review_record(f,v,result)
                 # Random file names and no mapping inside the review directory.
@@ -232,6 +240,7 @@ def collect(root,out,port,approval):
             # Preserve progress even if later collection is interrupted.
             publish(out,report)
         report['status']='COLLECTED_PENDING_REVIEW'
+        report['review_scope']='quality only; all outputs remain local; branch clues may remain'
     except BaseException as exc:
         report['status']='ERROR';report['error_type']=type(exc).__name__
         raise
@@ -251,7 +260,7 @@ def collect(root,out,port,approval):
             if p.stdout:p.stdout.close()
         write_bounded(out/'private'/'review-map.json',mapping)
         report['timing']=timing_summary(rows)
-        report['source_stable']=before==fingerprint() and digest==load_manifest()[1]
+        report['source_stable']=before==fingerprint() and digest==load_manifest()[1] and approval_hash==sha256(approval.read_bytes()).hexdigest()
         if not report['source_stable']:report['status']='SOURCE_CHANGED'
         publish(out,report)
     return report
