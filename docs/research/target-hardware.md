@@ -1,0 +1,24 @@
+# Target hardware and benchmark environment
+Owner update: 2026-12-06. Declared primary experimental machine, not independently measured.
+
+| Component | Target | Confidence |
+|---|---|---|
+| CPU | Intel Core i7, 11th generation | Owner confirmed; exact SKU unknown |
+| GPU | NVIDIA GeForce RTX 3060 | Owner confirmed |
+| GPU VRAM | 8 GB | Previously recorded profile; verify before testing |
+| System RAM | 64 GB | Owner confirmed; supersedes 48 GB |
+| OS | Windows | Previously recorded; verify version/build |
+| Storage and driver | Not verified for this benchmark | Capture before execution |
+
+Design direction: local-first, no mandatory paid API. Begin with a small quantized GGUF model compatible with the verified VRAM budget; compare larger models or CPU/GPU offload only after measuring quality, peak memory, and latency. Do not treat 64 GB system RAM as 64 GB VRAM. Reserve host OS headroom; measure actual context/KV cache overhead and concurrent workloads rather than assume maximum model fit. Optional providers (REA, coding, research) remain lazy-loaded. Rust is adopted for measured hotspots, not presumed acceleration.
+
+Before a real run, record exact CPU model, logical/physical core count, total and available RAM, GPU model and VRAM, driver version, OS build, Python/SQLite/FTS5, model and inference binary digests, context size, quantization, offload settings, and power configuration. Example read-only Windows PowerShell inventory:
+
+```powershell
+Get-CimInstance Win32_Processor | Select-Object Name,NumberOfCores,NumberOfLogicalProcessors
+Get-CimInstance Win32_ComputerSystem | Select-Object TotalPhysicalMemory
+Get-CimInstance Win32_OperatingSystem | Select-Object Caption,Version,BuildNumber
+nvidia-smi --query-gpu=name,memory.total,memory.free,driver_version --format=csv
+```
+
+Existing R3–R12 test timings are synthetic development-container measurements, not results on this desktop. No real-model inference or GPU measurements are claimed. The competitive protocol remains controlled same-model and native configurations under matched hardware/resource constraints.
