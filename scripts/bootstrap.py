@@ -3,10 +3,12 @@ import argparse
 import json
 from pathlib import Path
 import subprocess
+import shutil
 import sys
 import venv
 
 ROOT = Path(__file__).resolve().parents[1]
+MIN_FREE_BYTES = 256 * 1024 * 1024
 
 
 def provision(destination, apply=False):
@@ -15,6 +17,10 @@ def provision(destination, apply=False):
     report = {'python':sys.version.split()[0], 'destination':str(destination), 'network_downloads':False,
               'model_installed':False, 'status':'plan'}
     if destination.exists(): raise ValueError('DESTINATION_EXISTS')
+    if not destination.parent.is_dir(): raise ValueError('DESTINATION_PARENT')
+    report['disk_free_bytes'] = shutil.disk_usage(destination.parent).free
+    report['minimum_free_bytes'] = MIN_FREE_BYTES
+    if report['disk_free_bytes'] < MIN_FREE_BYTES: raise ValueError('DISK_SPACE')
     if not apply: return report
     destination.mkdir(parents=False, exist_ok=False)
     # No pip, packages, activation, PATH changes or elevated permissions required.
