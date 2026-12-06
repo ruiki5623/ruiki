@@ -1,0 +1,21 @@
+test_approval (test_store.R3.test_approval) ... ok
+test_block_rollback_on_changed_evidence (test_store.R3.test_block_rollback_on_changed_evidence) ... ok
+test_changed_supported_evidence (test_store.R3.test_changed_supported_evidence) ... ok
+test_composition (test_store.R3.test_composition) ... ok
+test_contradiction (test_store.R3.test_contradiction) ... ok
+test_dependency_pin_rollback (test_store.R3.test_dependency_pin_rollback) ... ok
+test_duplicate (test_store.R3.test_duplicate) ... ok
+test_history (test_store.R3.test_history) ... ok
+test_input (test_store.R3.test_input) ... ok
+test_rebuild (test_store.R3.test_rebuild) ... ok
+test_revoke (test_store.R3.test_revoke) ... ok
+test_same_group (test_store.R3.test_same_group) ... ok
+test_staged_stale (test_store.R3.test_staged_stale) ... ok
+test_stale_rollback (test_store.R3.test_stale_rollback) ... ok
+test_tamper (test_store.R3.test_tamper) ... ok
+test_update (test_store.R3.test_update) ... ok
+
+----------------------------------------------------------------------
+Ran 16 tests in 0.428s
+
+OK
