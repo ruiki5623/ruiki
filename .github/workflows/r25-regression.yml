@@ -1,0 +1,34 @@
+name: R25 offline regression
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'ruiki/**'
+      - 'scripts/**'
+      - 'tests/**'
+      - 'benchmarks/**'
+      - '.github/workflows/r25-regression.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regression:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Offline synthetic tests (optional crypto skips are not acceptance)
+        run: python -m unittest discover -s tests -v
+      - name: Synthetic demonstration
+        run: python -m ruiki demo
+      - name: Host evaluation only; incomplete is expected
+        run: python -c "import subprocess,sys; p=subprocess.run([sys.executable,'scripts/evaluate_system.py']); sys.exit(0 if p.returncode==2 else 1)"
