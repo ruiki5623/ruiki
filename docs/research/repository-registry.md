@@ -1,4 +1,4 @@
-# Ruiki — Research lead pool (213 candidates)
+# Ruiki — Research lead pool (220 candidates)
 
 > **2026-12-06 research reset:** Priority labels and prior source-verification counts below are historical, not a current selection decision. See [Research reset v2](research-reset-v2.md) for problem-first evidence and experiment ordering. No entries are approved dependencies. Original IDs are preserved for provenance.
 
@@ -299,3 +299,17 @@ Nghiên cứu sau R26b và các cổng thực nghiệm hiện hành: đối chi�
 | R213 | [trungdong/prov](https://github.com/trungdong/prov) | Biểu diễn provenance theo W3C PROV | P0 | Khảo sát nền tảng nhận thức | Đã thấy nguồn công khai; chưa audit |
 
 Xem [Foundational research registry](foundational-research-registry.md) (F001–F012, tách khỏi số lượng repository). AERA được đăng ký là nguồn nghiên cứu F003, chưa tính là repository vì chưa xác minh địa chỉ mã nguồn chính thức. P0/P1 chỉ là ưu tiên khảo sát đề xuất sau các cổng R26b hiện hành. Không đồng nhất proof/provenance/consensus với chân lý; không coi tự cải thiện hoặc AGI là đã được chứng minh. Kiểm tra license, commit, tài nguyên và baseline tối giản trước khi quyết định tích hợp. Không thêm dependency hoặc thay đổi Core/holdout.
+
+## 15 — Reliability and evaluation leads (2026-12-08)
+
+| ID | Repository | Vai trò cần nghiên cứu | Ưu tiên đề xuất | Nguồn | Trạng thái |
+|---|---|---|---|---|---|
+| R214 | [sylinrl/truthfulqa](https://github.com/sylinrl/truthfulqa) | Kiểm thử quan niệm sai phổ biến | STUDY | Epistemic Lab 01 survey | Chưa audit |
+| R215 | [marcotcr/checklist](https://github.com/marcotcr/checklist) | Kiểm thử hành vi NLP | STUDY | Epistemic Lab 01 survey | Chưa audit |
+| R216 | [scikit-learn-contrib/MAPIE](https://github.com/scikit-learn-contrib/MAPIE) | Selective prediction, khoảng dự đoán và kiểm soát rủi ro có điều kiện | STUDY | Epistemic Lab 01 survey | Chưa audit |
+| R217 | [fairlearn/fairlearn](https://github.com/fairlearn/fairlearn) | Đo sai lệch trên nhóm quan sát được | STUDY | Epistemic Lab 01 survey | Chưa audit |
+| R218 | [ethz-spylab/agentdojo](https://github.com/ethz-spylab/agentdojo) | Kiểm thử prompt injection trong môi trường tổng hợp | STUDY | Epistemic Lab 01 survey | Chưa audit |
+| R219 | [NVIDIA/garak](https://github.com/NVIDIA/garak) | Dò điểm yếu LLM trong môi trường được phép | STUDY | Epistemic Lab 01 survey | Chưa audit |
+| R220 | [UKGovernmentBEIS/inspect_ai](https://github.com/UKGovernmentBEIS/inspect_ai) | Harness đánh giá và quản lý scorer | STUDY | Epistemic Lab 01 survey | Chưa audit |
+
+Research branch only. No dependencies approved. Benchmarks and calibration methods have limited scope; passing them is not proof of truth or safety. See research-map in the Epistemic Lab 01 directory.
