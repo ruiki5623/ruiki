@@ -1,4 +1,4 @@
-# Ruiki — Research lead pool (252 candidates)
+# Ruiki — Research lead pool (253 candidates)
 
 > **2026-12-06 research reset:** Priority labels and prior source-verification counts below are historical, not a current selection decision. See [Research reset v2](research-reset-v2.md) for problem-first evidence and experiment ordering. No entries are approved dependencies. Original IDs are preserved for provenance.
 
@@ -400,3 +400,12 @@ Chỉ đăng ký lead; không cài dependency, không đổi Core, không chạy
 Quan hệ trên là đề xuất nghiên cứu, không phải bằng chứng hỗ trợ tích hợp. Mỗi lead phải gắn problem ID, giả thuyết, nguồn/commit, license, experiment ID, metric, evidence hash, limitations và trạng thái. Giữ registry hiện có là nguồn ID; chưa xây graph runtime hay thêm dependency. Không dùng kết quả upstream hoặc benchmark đã thấy như holdout độc lập. BFCL đăng ký theo repo Gorilla, SkillsBench theo benchflow-ai/skillsbench; không đếm thêm website/dataset như repo. Các URL repo được đối chiếu sơ bộ với nguồn công khai; BFCL subdirectory chưa mở trực tiếp được trong đợt kiểm tra này, xác nhận qua trang dự án và release.
 
 R26c-C00/C01/C02 vẫn là đường găng. Không thay Core, baseline, runtime, protocol, acceptance gate, không chạy inference, cài upstream hoặc truy cập holdout. Chưa pin source/audit license/reproduce benchmark. Các ưu tiên là đề xuất khảo sát, không phải quyết định tích hợp.
+
+
+## 19 — Minimal model-driven harness (2026-12-09)
+
+| ID | Repository | Vai trò cần nghiên cứu | Ưu tiên đề xuất | Nguồn | Trạng thái |
+|---|---|---|---|---|---|
+| R253 | [microsoft/FreeHand](https://github.com/microsoft/FreeHand) | Minimal ReAct harness, model-managed context, resource meter; đối chứng mức hỗ trợ phù hợp theo năng lực model | STUDY-P0 | Chủ dự án; [paper](https://arxiv.org/abs/2612.02442) và upstream README | E1 sơ bộ; chưa pin/audit/reproduce |
+
+Freehand báo cáo lợi ích với frontier models, trong khi workflow định sẵn có thể giúp model yếu. Không chuyển kết quả sang Qwen3.5-4B hoặc suy ra shell toàn quyền là an toàn. R27 áp dụng ý tưởng vòng lặp ngắn và đồng hồ thời gian xử lý từng bước; không sao chép upstream, không đưa Bash tự do hoặc quyền tự sửa context/policy vào host. Đối chứng đề xuất (NOT RUN): command deterministic vs typed planner vs minimal harness giới hạn quyền, cùng model/fixture/budget; đo task success, sai mục tiêu, số tool call, latency, token, peak RAM/VRAM và quyền hạn. Chỉ thử shell nếu có môi trường cách ly được phê duyệt; không dùng dữ liệu thật/holdout. Không chặn triển khai R27 đang thực hiện.
