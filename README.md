@@ -1,3 +1,11 @@
+# Ruiki — R27 local preview
+
+**[Start the runnable R27 workspace](R27-README.md)** · [Verification checklist](docs/research/r27-preview.md)
+
+R27 is an integration preview, not a production or model-quality acceptance. Historical R25/R26 research below is preserved.
+
+---
+
 # Ruiki
 
 *Infinite Potential. Finite Resources.*

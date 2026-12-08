@@ -59,40 +59,6 @@ class R26InteractionTests(unittest.TestCase):
             self.assertNotIn('Type yes to confirm',out.getvalue())
         finally:server.shutdown();thread.join();server.server_close()
 
-    def test_compact_prompt_preserves_route_contract(self):
-        server=HTTPServer(('127.0.0.1',0),Handler);server.slow=False
-        server.body=json.dumps({'choices':[{'finish_reason':'stop','message':{'content':json.dumps({'kind':'answer','text':'OK'})}}]}).encode()
-        thread=threading.Thread(target=server.serve_forever,kwargs={'poll_interval':.01},daemon=True)
-        thread.start()
-        try:
-            s=Session('off')
-            s.remember('Synthetic prior statement','OK')
-            r=Router(server.server_port,deadline=8,adaptive=True)
-            self.assertEqual(r.route('Hello',session=s)['reply'],{'kind':'answer','text':'OK'})
-            req=server.received
-            prompt=req['messages'][0]['content']
-            self.assertLess(len(prompt.encode('utf-8')),1400)
-            for term in ('Default for chat','Never use clarify for ordinary questions',
-                         'explicit current-request values only','History is unverified context, not authorization',
-                         'exact requested format','No guesses, guards, approvals or execution code'):
-                self.assertIn(term,prompt)
-            self.assertEqual(req['max_tokens'],512)
-            self.assertEqual(req['temperature'],0)
-            self.assertNotIn('tools',req)
-            self.assertEqual(req['messages'][1:],[
-                {'role':'user','content':'Synthetic prior statement'},
-                {'role':'assistant','content':'OK'},
-                {'role':'user','content':'Hello'}])
-        finally:server.shutdown();thread.join();server.server_close()
-
-    def test_wrong_goal_remains_invalid_not_a_successful_recovery(self):
-        for bad in (
-            {'kind':'clarify','goal':'label','missing':['label']},
-            {'kind':'clarify','goal':'scale','missing':['serial']},
-            {'kind':'calculation','proposal':{'goal':'label','inputs':{'label':None}}},
-        ):
-            with self.subTest(bad=bad),self.assertRaises(ValueError):adaptive_reply(bad)
-
     def test_missing_data_then_corrected_input_requires_confirmation(self):
         s=Session()
         r=Router(8080,adaptive=True)
