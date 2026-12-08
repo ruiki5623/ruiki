@@ -1,4 +1,4 @@
-# Ruiki — Research lead pool (206 candidates)
+# Ruiki — Research lead pool (213 candidates)
 
 > **2026-12-06 research reset:** Priority labels and prior source-verification counts below are historical, not a current selection decision. See [Research reset v2](research-reset-v2.md) for problem-first evidence and experiment ordering. No entries are approved dependencies. Original IDs are preserved for provenance.
 
@@ -285,3 +285,17 @@ OpenCode (R029) được nâng lên P0. Hermes Agent và Harness² là hai dự 
 | R206 | [FareedKhan-dev/kimi-k3-in-c](https://github.com/FareedKhan-dev/kimi-k3-in-c) | CPU inference C99, MoE expert routing, nạp trọng số theo nhu cầu, cache và giới hạn RAM | P0 | Chủ dự án bổ sung; đã định danh từ hàng chờ | Đã thấy nguồn công khai; chưa audit |
 
 Nghiên cứu sau R26b và các cổng thực nghiệm hiện hành: đối chiếu cơ chế nạp tài nguyên theo nhu cầu, locality, cache eviction, ngân sách bộ nhớ và chi phí I/O với thiết kế kho skill của Ruiki. Phân biệt trọng số MoE với skill đã kiểm chứng. Tuyên bố 2,78T tham số / 8,24 GB RAM là số liệu do upstream công bố, chưa tái lập trên Ruiki; không suy ra tốc độ tương tác hoặc tính tương thích phần cứng. Trang repo hiển thị Apache-2.0 cho mã nguồn; cần kiểm tra giấy phép tại commit cố định và điều khoản trọng số riêng. Kiểm tra RAM/RSS, I/O SSD, dung lượng, latency, chất lượng và độ đúng trước mọi quyết định tích hợp. P0 là ưu tiên khảo sát, không phải phê duyệt dependency. Không tải model, không sửa Core, không thay đổi giao thức R26b hoặc mở holdout.
+
+## 14 — Epistemic integrity & cognitive foundations (2026-12-08)
+
+| ID | Repository | Vai trò cần nghiên cứu | Ưu tiên đề xuất | Nguồn | Trạng thái |
+|---|---|---|---|---|---|
+| R207 | [opennars/OpenNARS-for-Applications](https://github.com/opennars/OpenNARS-for-Applications) | Suy luận phi tiên đề, AIKR, ngân sách suy luận và cập nhật niềm tin | P0 | Khảo sát nền tảng nhận thức | Đã thấy nguồn công khai; chưa audit |
+| R208 | [trueagi-io/hyperon-experimental](https://github.com/trueagi-io/hyperon-experimental) | MeTTa, biểu diễn tri thức và tổ hợp suy luận symbolic | P1 | Khảo sát nền tảng nhận thức | Đã thấy nguồn công khai; chưa audit |
+| R209 | [py-why/dowhy](https://github.com/py-why/dowhy) | Giả định nhân quả, phản bác và phân tích độ nhạy | P0 | Khảo sát nền tảng nhận thức | Đã thấy nguồn công khai; chưa audit |
+| R210 | [py-why/EconML](https://github.com/py-why/EconML) | Ước lượng hiệu ứng nhân quả không đồng nhất dưới giả định xác định | P1 | Khảo sát nền tảng nhận thức | Đã thấy nguồn công khai; chưa audit |
+| R211 | [potassco/clingo](https://github.com/potassco/clingo) | Answer Set Programming; suy luận có ngoại lệ và ràng buộc | P1 | Khảo sát nền tảng nhận thức | Đã thấy nguồn công khai; chưa audit |
+| R212 | [leanprover/lean4](https://github.com/leanprover/lean4) | Chứng minh hình thức và kiểm tra bất biến phần mềm | P1 | Khảo sát nền tảng nhận thức | Đã thấy nguồn công khai; chưa audit |
+| R213 | [trungdong/prov](https://github.com/trungdong/prov) | Biểu diễn provenance theo W3C PROV | P0 | Khảo sát nền tảng nhận thức | Đã thấy nguồn công khai; chưa audit |
+
+Xem [Foundational research registry](foundational-research-registry.md) (F001–F012, tách khỏi số lượng repository). AERA được đăng ký là nguồn nghiên cứu F003, chưa tính là repository vì chưa xác minh địa chỉ mã nguồn chính thức. P0/P1 chỉ là ưu tiên khảo sát đề xuất sau các cổng R26b hiện hành. Không đồng nhất proof/provenance/consensus với chân lý; không coi tự cải thiện hoặc AGI là đã được chứng minh. Kiểm tra license, commit, tài nguyên và baseline tối giản trước khi quyết định tích hợp. Không thêm dependency hoặc thay đổi Core/holdout.
