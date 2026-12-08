@@ -56,6 +56,17 @@ class WorkflowTests(TestCase):
             self.assertEqual(w.read_library(path,w.Step("note","device"))["body"],"OMEGA-52")
             self.assertIsNone(w.read_library(path,w.Step("note","missing")))
 
+    def test_first_run_library_and_meter(self):
+        with TemporaryDirectory() as tmp:
+            path=Path(tmp)/"data"/"notes.db"
+            self.assertIsNone(w.read_library(path,w.Step("note","missing")))
+            self.assertTrue(path.is_file())
+        plan=w.PlanRun("mở youtube")
+        with mock.patch.object(w,"monotonic",side_effect=[10,12.5]):
+            plan.begin()
+            plan.finish(True,"launch requested")
+        self.assertEqual(plan.elapsed_seconds,2.5)
+
     def test_model_suggestion_rejects_truncation(self):
         response=mock.Mock()
         response.status=200

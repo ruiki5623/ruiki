@@ -63,16 +63,21 @@ class PlanRun:
         self.cursor = 0
         self.state = "READY"
         self.outcomes = []
+        self.started = None
+        self.elapsed_seconds = 0.0
 
     def begin(self):
         if self.state != "READY" or self.cursor >= len(self.steps):
             raise ValueError("PLAN_NOT_READY")
         self.state = "RUNNING"
+        self.started = monotonic()
         return self.steps[self.cursor]
 
     def finish(self, success, summary):
         if self.state != "RUNNING" or type(success) is not bool:
             raise ValueError("PLAN_NOT_RUNNING")
+        self.elapsed_seconds += max(0.0, monotonic() - self.started)
+        self.started = None
         self.outcomes.append((self.cursor, success, str(summary)[:512]))
         if success:
             self.cursor += 1
@@ -140,6 +145,8 @@ def find_files(root, query, *, max_entries=MAX_ENTRIES, max_seconds=MAX_SCAN_SEC
 
 
 def read_library(path, step):
+    path=Path(path)
+    path.parent.mkdir(parents=True,exist_ok=True)
     lib=Library(path)
     try:
         if step.kind == "note":

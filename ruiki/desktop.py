@@ -247,6 +247,56 @@ def gui(baseline):
         editor.insert("1.0", value)
         status.set("Đã nạp clipboard theo yêu cầu. Không chạy hoặc gửi code.")
 
+    # User-armed, single clipboard handoff. No background storage or upload.
+    capture = {"active": False, "generation": 0}
+
+    def stop_capture():
+        capture["active"] = False
+        capture["generation"] += 1
+        status.set("Đã dừng chờ clipboard.")
+
+    def wait_clipboard():
+        from time import monotonic
+        if capture["active"]:
+            stop_capture()
+            return
+        if not messagebox.askokcancel("Nhận code một lần", "Theo dõi thay đổi clipboard trong tối đa 60 giây. Không lưu hoặc gửi dữ liệu. Kiểm tra đoạn văn bản mới trước khi nạp; tránh sao chép mật khẩu trong thời gian này.", parent=root):
+            return
+        try:
+            previous = root.clipboard_get()
+        except tk.TclError:
+            previous = None
+        capture["generation"] += 1
+        generation = capture["generation"]
+        capture["active"] = True
+        deadline = monotonic() + 60
+        status.set("Đang chờ một thay đổi clipboard (60s). Bấm nút lần nữa để dừng.")
+        def poll():
+            if not capture["active"] or generation != capture["generation"]:
+                return
+            if monotonic() >= deadline:
+                stop_capture()
+                status.set("Hết thời gian chờ clipboard.")
+                return
+            try:
+                value = root.clipboard_get()
+            except tk.TclError:
+                value = None
+            if value is None or value == previous:
+                root.after(350, poll)
+                return
+            stop_capture()
+            try:
+                value = bounded_code(value)
+            except ValueError:
+                status.set("Clipboard không hợp lệ hoặc vượt giới hạn. Đã dừng.")
+                return
+            if messagebox.askokcancel("Nạp clipboard mới", "Có văn bản mới ("+str(len(value))+" ký tự). Nạp vào ô xem trước và thay nội dung cũ? Không thực thi.", parent=root):
+                editor.delete("1.0", "end")
+                editor.insert("1.0", value)
+                status.set("Đã nhận văn bản vào ô xem trước. Kiểm tra trước khi chuyển.")
+        root.after(350, poll)
+
     def copy_code():
         try:
             value = editor.get("sel.first", "sel.last")
@@ -264,7 +314,7 @@ def gui(baseline):
 
     tools = ttk.Frame(panel)
     tools.pack(fill="x")
-    for title, fn in [("Nạp clipboard",load_clip),("Copy code",copy_code),("Lưu .ino mới",export_sketch)]:
+    for title, fn in [("Nạp clipboard",load_clip),("Chờ copy / Dừng",wait_clipboard),("Copy code",copy_code),("Lưu .ino mới",export_sketch)]:
         ttk.Button(tools,text=title,command=lambda f=fn: guarded(f)).pack(side="left",padx=(0,6))
     ttk.Separator(panel).pack(fill="x", pady=8)
     local = ttk.Frame(panel)

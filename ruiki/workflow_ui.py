@@ -58,7 +58,7 @@ def open_panel(parent, data_path, initial=""):
         for i,s in enumerate(p.steps):
             tag="OK" if i<p.cursor else "NEXT" if i==p.cursor and p.state=="READY" else "—"
             planlist.insert("end",f"{i+1}. [{tag}] {s.kind}: {s.value}")
-        summary.set(f"Trạng thái: {p.state} · {p.cursor}/{len(p.steps)} bước đã báo hoàn tất")
+        summary.set(f"Trạng thái: {p.state} · {p.cursor}/{len(p.steps)} bước đã báo hoàn tất · {p.elapsed_seconds:.2f}s xử lý")
         nextbtn.configure(state="normal" if p.state=="READY" and pending[0] is None else "disabled")
 
     def guard(fn):
@@ -97,8 +97,10 @@ def open_panel(parent, data_path, initial=""):
         w.after(100,poll)
 
     def prepare():
-        plan[0]=PlanRun(editor.get("1.0","end-1c"))
+        plan[0]=None
         clear()
+        render()
+        plan[0]=PlanRun(editor.get("1.0","end-1c"))
         render()
 
     def proposal():
