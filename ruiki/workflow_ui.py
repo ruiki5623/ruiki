@@ -9,6 +9,7 @@ from .skills_r27 import SkillBook
 from .result_check import check_result
 from .recovery import exception_code
 from .evolution_r27 import EvolutionBook
+from .snapshot_r27 import snapshot_notes, eligible
 
 
 def open_panel(parent, data_path, initial=""):
@@ -64,6 +65,7 @@ def open_panel(parent, data_path, initial=""):
             recover_btn.configure(state="disabled")
             review_btn.configure(state="disabled")
             candidate_btn.configure(state="disabled")
+            snapshot_btn.configure(state="disabled")
             return
         for i,s in enumerate(p.steps):
             tag="OK" if i<p.cursor else "NEXT" if i==p.cursor and p.state=="READY" else "—"
@@ -75,6 +77,7 @@ def open_panel(parent, data_path, initial=""):
         observe_btn.configure(state="normal" if awaiting[0] is not None and p.state=="RUNNING" else "disabled")
         review_btn.configure(state="normal" if len(p.pins)==1 and p.state in ("DONE","STOPPED") and pending[0] is None else "disabled")
         candidate_btn.configure(state="normal" if len(p.pins)==1 and p.state=="DONE" and p.variant=="baseline" and pending[0] is None else "disabled")
+        snapshot_btn.configure(state="normal" if pending[0] is None and eligible(p) else "disabled")
 
     def guard(fn):
         try:
@@ -89,6 +92,7 @@ def open_panel(parent, data_path, initial=""):
         save_skill_btn.configure(state="disabled")
         review_btn.configure(state="disabled")
         candidate_btn.configure(state="disabled")
+        snapshot_btn.configure(state="disabled")
         if not value:
             render()
 
@@ -444,6 +448,36 @@ def open_panel(parent, data_path, initial=""):
     ttk.Button(evolutionbar,text="Thống kê kỹ năng",command=lambda:guard(skill_stats)).pack(side="left",padx=3)
     candidate_btn=ttk.Button(evolutionbar,text="Thử cải tiến",command=lambda:guard(try_candidate),state="disabled")
     candidate_btn.pack(side="left",padx=3)
+    def read_snapshot():
+        p=plan[0]
+        if p is None or not eligible(p) or pending[0] is not None:
+            raise ValueError("SNAPSHOT_EXACT_NOTES_ONLY")
+        keys=list(dict.fromkeys(s.value for s in p.steps))
+        if not messagebox.askyesno("Đọc snapshot local","Đọc tất cả khóa sau một lần trong cùng snapshot SQLite? Không dùng chế độ này nếu cần theo dõi thay đổi giữa các lần đọc. Không gửi nội dung ra ngoài hoặc đánh dấu kỹ năng đã hoàn thành.\n\n"+"\n".join(keys),parent=w):
+            return
+        if p.pins:
+            with SkillBook(skillpath) as book:
+                book.check_pins(p)
+        def done(data):
+            if p.pins:
+                with SkillBook(skillpath) as book:
+                    book.check_pins(p)
+            # Separate result window: don't silently truncate the multi-note result.
+            snap=tk.Toplevel(w)
+            snap.title("Snapshot ghi chú — "+data["status"])
+            snap.geometry("800x550")
+            ttk.Label(snap,text=f"Đọc {data['actual_reads']}/{data['requested_reads']} lượt SQL; {data['elapsed_seconds']:.3f}s. Không xác nhận tính đúng của nội dung.").pack(anchor="w",padx=8,pady=5)
+            box=tk.Text(snap,wrap="word")
+            scroll=ttk.Scrollbar(snap,command=box.yview)
+            box.configure(yscrollcommand=scroll.set)
+            scroll.pack(side="right",fill="y")
+            box.pack(side="left",fill="both",expand=True,padx=8,pady=5)
+            for key,row in data["rows"].items():
+                box.insert("end",key+"\n"+("UNKNOWN" if row is None else row["body"]+"\nNguồn: "+row["source"]+"\nSHA-256: "+row["digest"])+"\n\n")
+            box.configure(state="disabled")
+        async_run(lambda:snapshot_notes(data_path,p),done,lambda e:output("Snapshot không hoàn tất: "+type(e).__name__))
+    snapshot_btn=ttk.Button(evolutionbar,text="Đọc snapshot local",command=lambda:guard(read_snapshot),state="disabled")
+    snapshot_btn.pack(side="left",padx=3)
     ttk.Button(frame,text="Mở nguồn / copy đường dẫn file đã chọn",command=lambda:guard(open_selected)).pack(anchor="w")
     def close():
         closed[0]=True

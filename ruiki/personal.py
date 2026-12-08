@@ -49,6 +49,13 @@ def file_text(path):
     return bounded(raw.decode("utf-8-sig"), MAX_TEXT), str(path.resolve()), sha256(raw).hexdigest()
 
 
+def current_note(db,key):
+    """Shared exact-key read; caller owns the connection and snapshot."""
+    row=db.execute("SELECT r.* FROM current c JOIN revisions r ON r.id=c.revision WHERE c.key=? AND r.revoked=0",
+                   (key_name(key),)).fetchone()
+    return dict(row) if row else None
+
+
 class Library:
     """Append-only revisions, one active revision per exact key, local plaintext."""
     def __init__(self, path):
@@ -108,9 +115,7 @@ class Library:
         return cur.lastrowid
 
     def get(self, key):
-        row = self.db.execute("SELECT r.* FROM current c JOIN revisions r ON r.id=c.revision WHERE c.key=? AND r.revoked=0",
-                              (key_name(key),)).fetchone()
-        return dict(row) if row else None
+        return current_note(self.db,key)
 
     def history(self, key):
         return [dict(r) for r in self.db.execute("SELECT * FROM revisions WHERE key=? ORDER BY id DESC LIMIT 50", (key_name(key),))]
