@@ -1,4 +1,6 @@
-# Ruiki R27 — Desktop preview (first usability slice)
+# Ruiki R27-RC1 — Desktop preview for host acceptance
+
+**Start here:** [Host acceptance and deployment](R27-ACCEPTANCE.md). R27.cmd --preflight --gui-smoke --verify-baseline checks prerequisites and the existing pinned baseline without launching inference. Readiness is not acceptance. The sections below preserve the history of incremental implementation; later extensions supersede the initial slice's feature omissions.
 
 Based on frozen R26-E01 Core. No R26b prompt change. This is a usability preview, not a validated general-purpose agent. The historical research/evaluation suite remains separate.
 
@@ -51,3 +53,6 @@ For a finished single-skill replay, use Đánh giá lượt dùng to record an e
 ## Snapshot read and synthetic skill transfer validation
 For a fresh plan containing only exact-key note reads, select Đọc snapshot local. Review all keys and authorize the separate read-only transaction. Identical keys are fetched once in a single SQLite snapshot. Contract: one current value per distinct key, not an observation sequence. Revoked/missing keys return UNKNOWN; no automatic fallback to older versions. This mode never advances the ordinary plan or marks a skill complete. Source DB is opened read-only; no model, network or additional dependency. Skill pins checked before and after read. Do not use for repeated observations over time.
 Run python -B -m ruiki.skill_validation_r27 from the repository to emit a JSON synthetic development report. Six explicit transfer cases exercise actual note storage, parameter binding, restart/reopen, update/revocation/missing keys, baseline vs deduplicated snapshot reads, source hash preservation and an intentional changing-state counterexample. Same fixture oracle checks both arms. Expected read counts 12 versus 6 are a test assertion, not a measured performance claim until run. The fixture reviewer is synthetic, no real user data or holdout. No timing gate or automatic promotion. Tests verify the declared snapshot contract only, not general skill learning.
+
+## Release candidate freeze
+Feature set frozen for initial owner-host acceptance. No new mandatory dependency. Optional model runtime and UIA remain separate. See R27-ACCEPTANCE.md for exact observations and gates. Do not access holdout or auto-merge. No live acceptance has been performed by CI.

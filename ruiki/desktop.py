@@ -343,8 +343,16 @@ def main():
     group = p.add_mutually_exclusive_group()
     group.add_argument("--start-model", action="store_true")
     group.add_argument("--command")
+    group.add_argument("--preflight", action="store_true")
+    p.add_argument("--verify-baseline", action="store_true", help="read and verify existing model/runtime hashes during preflight")
+    p.add_argument("--gui-smoke", action="store_true", help="construct a Tk root during preflight")
     a = p.parse_args()
+    if (a.verify_baseline or a.gui_smoke) and not a.preflight:
+        p.error("--verify-baseline and --gui-smoke require --preflight")
     try:
+        if a.preflight:
+            from .preflight_r27 import report
+            return report(a.baseline,verify_baseline=a.verify_baseline,gui_smoke=a.gui_smoke)
         if a.start_model:
             return start_model(a.baseline)
         if a.command is not None:
