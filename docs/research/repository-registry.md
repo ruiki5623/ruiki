@@ -1,4 +1,4 @@
-# Ruiki — Research lead pool (220 candidates)
+# Ruiki — Research lead pool (232 candidates)
 
 > **2026-12-06 research reset:** Priority labels and prior source-verification counts below are historical, not a current selection decision. See [Research reset v2](research-reset-v2.md) for problem-first evidence and experiment ordering. No entries are approved dependencies. Original IDs are preserved for provenance.
 
@@ -313,3 +313,33 @@ Xem [Foundational research registry](foundational-research-registry.md) (F001–
 | R220 | [UKGovernmentBEIS/inspect_ai](https://github.com/UKGovernmentBEIS/inspect_ai) | Harness đánh giá và quản lý scorer | STUDY | Epistemic Lab 01 survey | Chưa audit |
 
 Research branch only. No dependencies approved. Benchmarks and calibration methods have limited scope; passing them is not proof of truth or safety. See research-map in the Epistemic Lab 01 directory.
+
+
+## 16 — Agent tooling and graph/security leads (2026-12-08)
+
+| ID | Repository | Vai trò cần nghiên cứu | Ưu tiên đề xuất | Nguồn | Trạng thái |
+|---|---|---|---|---|---|
+| R221 | [Graphify-Labs/graphify](https://github.com/Graphify-Labs/graphify) | Đồ thị code/tài liệu; AST extraction, provenance, phân biệt EXTRACTED/INFERRED/AMBIGUOUS | STUDY-P0 | Ảnh chủ dự án; đối chiếu nguồn upstream | E1 sơ bộ; chưa audit phiên bản hiện hành |
+| R222 | [NVIDIA/skillspector](https://github.com/NVIDIA/skillspector) | Quét prompt injection, exfiltration, mã và chuỗi cung ứng của skill; lớp sàng lọc, không phải chứng nhận an toàn | STUDY-P0 | Ảnh chủ dự án; đối chiếu nguồn upstream | E1 sơ bộ; chưa audit phiên bản hiện hành |
+| R223 | [milind-soni/OpenMausBot](https://github.com/milind-soni/OpenMausBot) | Điều phối nhiều agent và môi trường VM; tách engine, giao diện, quyền; lưu ý enterprise có license riêng | STUDY-P1 | Ảnh chủ dự án; đối chiếu nguồn upstream | E1 sơ bộ; chưa audit phiên bản hiện hành |
+| R224 | [nanocoai/nanoclaw](https://github.com/nanocoai/nanoclaw) | Cách ly agent theo container, identity, memory; so sánh với subprocess/Hyper-V trên Windows | STUDY-P1 | Ảnh chủ dự án; đối chiếu nguồn upstream | E1 sơ bộ; chưa audit phiên bản hiện hành |
+| R225 | [zeroclaw-labs/zeroclaw](https://github.com/zeroclaw-labs/zeroclaw) | Runtime Rust, provider abstraction, footprint và local inference; đo toàn hệ thống, không chỉ process orchestration | STUDY-P1 | Ảnh chủ dự án; đối chiếu nguồn upstream | E1 sơ bộ; chưa audit phiên bản hiện hành |
+| R226 | [aaif-goose/goose](https://github.com/aaif-goose/goose) | Rust oi-kit, MCP, ACP và model local; baseline harness, kiểm tra approval | STUDY-P1 | Ảnh chủ dự án; đối chiếu nguồn upstream | E1 sơ bộ; chưa audit phiên bản hiện hành |
+| R227 | [deepseek-ai/deepseek-harness](https://github.com/deepseek-ai/deepseek-harness) | Kiến trúc plugin/harness, lifecycle, context và permission; không giả định hỗ trợ offline hoàn toàn | STUDY-P1 | Ảnh chủ dự án; đối chiếu nguồn upstream | E1 sơ bộ; chưa audit phiên bản hiện hành |
+| R228 | [Panniantong/Agent-Reach](https://github.com/Panniantong/Agent-Reach) | Thu thập nguồn web có provenance; nguồn ngoài không đáng tin mặc định; tùy chọn online | STUDY-P2 | Ảnh chủ dự án; đối chiếu nguồn upstream | E1 sơ bộ; chưa audit phiên bản hiện hành |
+| R229 | [morluto/rea](https://github.com/morluto/rea) | Capability provider phân tích artifact được phép; định danh chính thức cho lead cũ, xem rea-pinned-review.md | STUDY-P1 | Ảnh chủ dự án; đối chiếu nguồn upstream | E1 sơ bộ; chưa audit phiên bản hiện hành |
+| R230 | [tashfeenahmed/freellmapi](https://github.com/tashfeenahmed/freellmapi) | Routing/failover và quota telemetry; không dựa vào quảng cáo token miễn phí hoặc luân chuyển quota | DEFER | Ảnh chủ dự án; đối chiếu nguồn upstream | E1 sơ bộ; chưa audit phiên bản hiện hành |
+| R231 | [lbjlaq/Antigravity-Manager](https://github.com/lbjlaq/Antigravity-Manager) | Protocol gateway, account management; rủi ro credential, điều khoản dịch vụ, license; không đưa vào local core | DEFER | Ảnh chủ dự án; đối chiếu nguồn upstream | E1 sơ bộ; chưa audit phiên bản hiện hành |
+| R232 | [lemomo-ai/lemo-opuscar](https://github.com/lemomo-ai/lemo-opuscar) | Thư viện phong cách và pipeline đồ họa tạo bằng code; skill chuyên miền, ngoài R26c | DEFER | Ảnh chủ dự án; đối chiếu nguồn upstream | E1 sơ bộ; chưa audit phiên bản hiện hành |
+
+R036 OpenClaw, R043 Ollama, R201 Hermes Agent và R202 Ponytail đã tồn tại; không tạo ID trùng. REA đã có khảo sát nguồn pinned riêng, R229 chỉ chính thức hóa định danh trong danh mục. Ảnh dashboard Claude Code / GitHub Lab không có định danh repo đủ rõ; giữ E0, chưa tính vào tổng. Goose dùng định danh upstream hiện thấy aaif-goose/goose. Không xác nhận số sao, tỷ lệ tiết kiệm token hoặc quota quảng cáo như kết quả kiểm chứng.
+
+### Problem-first next steps (proposed; not run)
+
+- Graphify: so sánh AST-only/FTS5 baseline với graph retrieval trên corpus công khai tổng hợp; đo độ đúng của cạnh, source locator, invalidation khi sửa tệp, token trên tác vụ thành công, RAM/đĩa và chi phí xây index. Cạnh trích xuất không đồng nghĩa chân lý, confidence label không phải xác suất đã hiệu chuẩn. Không gửi source riêng, baseline hoặc holdout ra dịch vụ ngoài.
+- SkillSpector: thử trên skill tổng hợp lành tính và skill có hành vi không được cấp quyền; đo false negatives/positives, chi phí và dữ liệu được gửi. Không coi scan PASS là quyền cài hay thực thi; kết hợp pin/hash, scope, review và test độc lập. Ưu tiên kiểm tra local/static, chưa cài.
+- Harness/isolation: so sánh subprocess hiện có, container hoặc VM theo cùng fixture, model và budget. Đo containment, cleanup, timeout, overhead toàn hệ thống; không đồng nhất VM/container với an toàn tuyệt đối. Không triển khai multi-agent chỉ vì số sao.
+- Agent Reach, REA: optional read-only providers, chỉ nguồn/target được phép, nguồn gốc và giới hạn rõ, tách khỏi policy/skill promotion.
+- FreeLLMAPI, Antigravity: DEFER; không sử dụng session proxy, credential reuse hay né giới hạn quota; chỉ nghiên cứu pattern routing/telemetry trên mock hoặc API được phép. Lemo: DEFER, ngoài đường găng Core.
+
+Chỉ là đăng ký lead nghiên cứu. Không cài dependency, không đổi Core, không chạy inference, không sửa giao thức hoặc ngưỡng R26c, không truy cập holdout. R26c-C00/C01/C02 vẫn là đường găng; việc bổ sung lead không phê duyệt tích hợp. Kiểm tra license, commit, nguồn binary/dependency, tương thích và benchmark độc lập trước mọi quyết định.
