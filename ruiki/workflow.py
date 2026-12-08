@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 import stat
 from time import monotonic
+from uuid import uuid4
 from .adapter import strict_json, MAX_REQUEST, MAX_RESPONSE
 from .desktop import parse_command
 from .personal import bounded, key_name, Library
@@ -66,6 +67,8 @@ class PlanRun:
         self.state = "READY"
         self.outcomes = []
         self.pins = ()
+        self.run_id = uuid4().hex
+        self.variant = 'baseline'
         self.failure_code = None
         self.recovered = set()
         self.attempt_log = []

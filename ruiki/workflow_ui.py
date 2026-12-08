@@ -8,6 +8,7 @@ from .personal import wikipedia,youtube
 from .skills_r27 import SkillBook
 from .result_check import check_result
 from .recovery import exception_code
+from .evolution_r27 import EvolutionBook
 
 
 def open_panel(parent, data_path, initial=""):
@@ -61,6 +62,8 @@ def open_panel(parent, data_path, initial=""):
             save_skill_btn.configure(state="disabled")
             observe_btn.configure(state="disabled")
             recover_btn.configure(state="disabled")
+            review_btn.configure(state="disabled")
+            candidate_btn.configure(state="disabled")
             return
         for i,s in enumerate(p.steps):
             tag="OK" if i<p.cursor else "NEXT" if i==p.cursor and p.state=="READY" else "—"
@@ -70,6 +73,8 @@ def open_panel(parent, data_path, initial=""):
         save_skill_btn.configure(state="normal" if p.state=="DONE" and not p.pins and not p.recovered and pending[0] is None else "disabled")
         recover_btn.configure(state="normal" if pending[0] is None and p.recovery_advice() is not None else "disabled")
         observe_btn.configure(state="normal" if awaiting[0] is not None and p.state=="RUNNING" else "disabled")
+        review_btn.configure(state="normal" if len(p.pins)==1 and p.state in ("DONE","STOPPED") and pending[0] is None else "disabled")
+        candidate_btn.configure(state="normal" if len(p.pins)==1 and p.state=="DONE" and p.variant=="baseline" and pending[0] is None else "disabled")
 
     def guard(fn):
         try:
@@ -82,6 +87,8 @@ def open_panel(parent, data_path, initial=""):
             b.configure(state="disabled" if value else "normal")
         nextbtn.configure(state="disabled")
         save_skill_btn.configure(state="disabled")
+        review_btn.configure(state="disabled")
+        candidate_btn.configure(state="disabled")
         if not value:
             render()
 
@@ -389,6 +396,54 @@ def open_panel(parent, data_path, initial=""):
         details.append(f"Đã dùng {len(p.recovered)}/2 lần phục hồi; thời gian xử lý gồm cả thời gian chờ quan sát.")
         messagebox.showinfo("Lịch sử lần thử", "\n".join(details),parent=w)
     ttk.Button(skillbar,text="Lịch sử thử",command=lambda:guard(show_attempts)).pack(side="left",padx=3)
+    evolutionbar=ttk.Frame(frame)
+    evolutionbar.pack(fill="x",pady=3)
+    def review_skill():
+        p=plan[0]
+        if p is None or len(p.pins)!=1 or p.state not in ("DONE","STOPPED") or pending[0] is not None:
+            raise ValueError("REVIEW_FINISHED_SINGLE_SKILL")
+        answer=messagebox.askyesnocancel("Đánh giá kỹ năng","Kết quả thực tế có đạt toàn bộ mục tiêu? Yes=PASS, No=FAIL, Cancel=không lưu. Chỉ lưu metadata, thời gian và hash kế hoạch; không lưu nội dung kết quả.",parent=w)
+        if answer is None:
+            return
+        with EvolutionBook(skillpath) as book:
+            book.record(p,"PASS" if answer else "FAIL")
+        summary.set("Đã ghi đánh giá người dùng cho phiên bản "+p.variant)
+
+    def skill_stats():
+        name=select_skill("Thống kê kỹ năng")
+        if name is None:
+            return
+        with EvolutionBook(skillpath) as book:
+            stats=book.stats(name)
+        lines=["Thống kê mô tả; không phải đối chứng ghép cặp."]
+        for variant,r in stats.items():
+            latency="—" if r["median_pass_seconds"] is None else f"{r['median_pass_seconds']:.2f}s"
+            lines.append(f"{variant}: {r['count']} lượt · PASS {r['pass']} · FAIL {r['fail']} · UNKNOWN {r['unknown']} · {r['failed_attempts']} bước lỗi · {r['recoveries']} phục hồi · trung vị PASS {latency}")
+        messagebox.showinfo("Thống kê", "\n\n".join(lines),parent=w)
+
+    def try_candidate():
+        p=plan[0]
+        if p is None or pending[0] is not None or awaiting[0] is not None:
+            return
+        with EvolutionBook(skillpath) as book:
+            candidate=book.review_candidate(p)
+        if candidate is None:
+            messagebox.showinfo("Cải tiến","Không phát hiện truy xuất ghi chú local lặp liền kề. Không tự sửa.",parent=w)
+            return
+        if not messagebox.askyesno("Thử ứng viên",f"Bỏ {len(p.steps)-len(candidate.steps)} lượt đọc ghi chú lặp liền kề? Đây chỉ là giả thuyết; có thể sai nếu dữ liệu thay đổi hoặc cần hai lần quan sát. Giữ kỹ năng gốc.\n\n{candidate.text}",parent=w):
+            return
+        editor.delete("1.0","end")
+        editor.insert("1.0",candidate.text)
+        plan[0]=candidate
+        clear()
+        render()
+        summary.set("Ứng viên thử nghiệm; từng bước vẫn cần xác nhận. Không thay thế kỹ năng gốc.")
+
+    review_btn=ttk.Button(evolutionbar,text="Đánh giá lượt dùng",command=lambda:guard(review_skill),state="disabled")
+    review_btn.pack(side="left",padx=3)
+    ttk.Button(evolutionbar,text="Thống kê kỹ năng",command=lambda:guard(skill_stats)).pack(side="left",padx=3)
+    candidate_btn=ttk.Button(evolutionbar,text="Thử cải tiến",command=lambda:guard(try_candidate),state="disabled")
+    candidate_btn.pack(side="left",padx=3)
     ttk.Button(frame,text="Mở nguồn / copy đường dẫn file đã chọn",command=lambda:guard(open_selected)).pack(anchor="w")
     def close():
         closed[0]=True
