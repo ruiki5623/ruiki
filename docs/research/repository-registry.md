@@ -1,4 +1,4 @@
-# Ruiki — Historical lead pool (205 candidates)
+# Ruiki — Research lead pool (206 candidates)
 
 > **2026-12-06 research reset:** Priority labels and prior source-verification counts below are historical, not a current selection decision. See [Research reset v2](research-reset-v2.md) for problem-first evidence and experiment ordering. No entries are approved dependencies. Original IDs are preserved for provenance.
 
@@ -255,7 +255,7 @@
 | R200 | [cporter202/API-mega-list](https://github.com/cporter202/API-mega-list) | Danh mục API; kiểm tra điều khoản | P1/P2 | Ảnh/đối chiếu tên | Chờ xác minh |
 
 ## Ứng viên từ ảnh chưa xác định chắc chắn hoặc không phải GitHub repo
-Pillowfort, Cirkit Designer, GENEX/pixelfx, OhMyGame, CUA Driver, OpenGCUA, Claude-BugHunter, Memanto, ai memory, COG second brain, agent second brain, tiny-voca, gpu-unlock, LocalCode, Astryx, F1, Command Code, Agnes AI, CrommaCode, kimi-k3-in-c, Free Claude Code, VoiceStudio, Motion2MixamoRig, SoulFlame VRM Exporter, ArtCraft, morluto/rea, Citadel, Houdini MCP, Cinema 4D MCP, mixamo-llm-mocap, Algo Lab, Paperclip, Qwen3.8 27B, DeepSeek/Qwen Heretic, các mẫu dashboard và đồ thị. Đưa vào hàng chờ định danh, không tính vào danh mục chính nếu chưa có định danh repo riêng. LLM Wiki của Karpathy là gist, không tính vào danh mục chính. Các ảnh trùng chủ đề không tạo thêm repo. GPU/driver patch, tuyên bố miễn phí vĩnh viễn, trading và benchmark quảng cáo không được coi là bằng chứng. Không ưu tiên sửa kernel/driver, công cụ tài chính hay quét hệ thống ngoài phạm vi được phép.
+Pillowfort, Cirkit Designer, GENEX/pixelfx, OhMyGame, CUA Driver, OpenGCUA, Claude-BugHunter, Memanto, ai memory, COG second brain, agent second brain, tiny-voca, gpu-unlock, LocalCode, Astryx, F1, Command Code, Agnes AI, CrommaCode, Free Claude Code, VoiceStudio, Motion2MixamoRig, SoulFlame VRM Exporter, ArtCraft, morluto/rea, Citadel, Houdini MCP, Cinema 4D MCP, mixamo-llm-mocap, Algo Lab, Paperclip, Qwen3.8 27B, DeepSeek/Qwen Heretic, các mẫu dashboard và đồ thị. Đưa vào hàng chờ định danh, không tính vào danh mục chính nếu chưa có định danh repo riêng. LLM Wiki của Karpathy là gist, không tính vào danh mục chính. Các ảnh trùng chủ đề không tạo thêm repo. GPU/driver patch, tuyên bố miễn phí vĩnh viễn, trading và benchmark quảng cáo không được coi là bằng chứng. Không ưu tiên sửa kernel/driver, công cụ tài chính hay quét hệ thống ngoài phạm vi được phép.
 
 ## 11 — Priority additions (2026-12-06)
 
@@ -277,3 +277,11 @@ Hướng khảo sát: Hermes — STUDY, so sánh vòng lặp học skill, proven
 | R205 | [NousResearch/hermes-agent-self-evolution](https://github.com/NousResearch/hermes-agent-self-evolution) | Tối ưu skills, prompts và code qua DSPy/GEPA; kiểm chứng và rollback | P0 | Mở rộng liên quan | Đã thấy nguồn web |
 
 OpenCode (R029) được nâng lên P0. Hermes Agent và Harness² là hai dự án khác nhau; nếu Hermes 2 chỉ dòng model thì cần xác định model card riêng. OpenJarvis: đối chiếu local-first, primitives, metric năng lượng/latency/cost, trace learning. Harness²: nghiên cứu recursive harness; kiểm tra phụ thuộc cloud trong setup đánh giá, không mặc định miễn phí. Hermes self-evolution: đối chiếu cơ chế tạo đề xuất và đánh giá độc lập; không cho tự sửa policy hoặc test gate. OpenCode: khảo sát tool interface, permission, context, session và provider local. Chưa audit commit, license, runtime hay benchmark. Không cài đặt.
+
+## 13 — Additional resource-efficiency reference (2026-12-08)
+
+| ID | Repository | Vai trò cần nghiên cứu | Ưu tiên đề xuất | Nguồn | Trạng thái |
+|---|---|---|---|---|---|
+| R206 | [FareedKhan-dev/kimi-k3-in-c](https://github.com/FareedKhan-dev/kimi-k3-in-c) | CPU inference C99, MoE expert routing, nạp trọng số theo nhu cầu, cache và giới hạn RAM | P0 | Chủ dự án bổ sung; đã định danh từ hàng chờ | Đã thấy nguồn công khai; chưa audit |
+
+Nghiên cứu sau R26b và các cổng thực nghiệm hiện hành: đối chiếu cơ chế nạp tài nguyên theo nhu cầu, locality, cache eviction, ngân sách bộ nhớ và chi phí I/O với thiết kế kho skill của Ruiki. Phân biệt trọng số MoE với skill đã kiểm chứng. Tuyên bố 2,78T tham số / 8,24 GB RAM là số liệu do upstream công bố, chưa tái lập trên Ruiki; không suy ra tốc độ tương tác hoặc tính tương thích phần cứng. Trang repo hiển thị Apache-2.0 cho mã nguồn; cần kiểm tra giấy phép tại commit cố định và điều khoản trọng số riêng. Kiểm tra RAM/RSS, I/O SSD, dung lượng, latency, chất lượng và độ đúng trước mọi quyết định tích hợp. P0 là ưu tiên khảo sát, không phải phê duyệt dependency. Không tải model, không sửa Core, không thay đổi giao thức R26b hoặc mở holdout.
