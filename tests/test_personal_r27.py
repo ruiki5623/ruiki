@@ -87,3 +87,16 @@ class PersonalTests(TestCase):
             with self.assertRaisesRegex(ValueError,"PROVIDER_HTTP_302"):
                 p._get_json("vi.wikipedia.org","/w/api.php",{})
             connection.return_value.close.assert_called_once()
+
+    def test_revoke_at_quota(self):
+        db=p.Library(":memory:")
+        try:
+            db.put("a","first")
+            with mock.patch.object(p,"MAX_VERSIONS",1):
+                db.put("a","",revoke=True)
+                self.assertIsNone(db.get("a"))
+                with self.assertRaises(ValueError):
+                    db.put("a","",revoke=True)
+                self.assertEqual(len(db.history("a")),2)
+        finally:
+            db.close()

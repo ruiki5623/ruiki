@@ -74,7 +74,8 @@ def open_panel(parent, data_path):
     def load():
         row=library.get(key.get())
         if not row:
-            status.set("UNKNOWN — không có phiên bản hiện hành.")
+            set_body("")
+            status.set("UNKNOWN — không có phiên bản hiện hành; ô xem trước đã xóa.")
             return
         set_body(row["body"],row["source"],row["digest"])
         status.set("Revision "+str(row["id"])+" · "+row["recorded"]+" · SHA-256 "+row["digest"])
@@ -88,7 +89,25 @@ def open_panel(parent, data_path):
     def history():
         rows=library.history(key.get())
         text="\n".join(str(r["id"])+" · "+r["recorded"]+" · "+("REVOKED" if r["revoked"] else r["source"]) for r in rows)
-        messagebox.showinfo("Lịch sử (tối đa 50)",text or "Không có lịch sử",parent=window)
+        h=tk.Toplevel(window)
+        h.title("Lịch sử ghi chú — chỉ đọc")
+        h.geometry("750x500")
+        listing=tk.Listbox(h,exportselection=False,height=8)
+        listing.pack(fill="x",padx=8,pady=5)
+        for r in rows:
+            listing.insert("end",str(r["id"])+" · "+r["recorded"]+" · "+("REVOKED" if r["revoked"] else r["source"]))
+        view=tk.Text(h,wrap="word",state="disabled")
+        view.pack(fill="both",expand=True,padx=8,pady=5)
+        def historical(_=None):
+            selected=listing.curselection()
+            if not selected:
+                return
+            r=rows[selected[0]]
+            view.configure(state="normal")
+            view.delete("1.0","end")
+            view.insert("1.0",("REVOKED" if r["revoked"] else r["body"])+"\n\nSHA-256: "+r["digest"]+"\nBản lịch sử, không tự phục hồi.")
+            view.configure(state="disabled")
+        listing.bind("<<ListboxSelect>>",historical)
 
     for label,fn in [("Lưu",save),("Đọc hiện hành",load),("Nhập file",load_file),("Thu hồi",revoke),("Lịch sử",history)]:
         ttk.Button(actions,text=label,command=lambda f=fn:guard(f)).pack(side="left",padx=(0,5))

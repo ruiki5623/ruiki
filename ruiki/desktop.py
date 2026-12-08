@@ -167,7 +167,15 @@ def gui(baseline):
         root.update_idletasks()
 
     def run_command():
-        kind, value = parse_command(command.get())
+        task = command.get().strip()
+        if re.match(r"^(?:tìm file|/find-file|đọc ghi chú|/note|tìm ghi chú|/notes|tra wikipedia|/wiki|tìm video|/videos)\s+", task, re.I):
+            workflow_tools(task)
+            return
+        try:
+            kind, value = parse_command(task)
+        except ValueError:
+            workflow_tools(task)
+            return
         if kind == "ask":
             if not messagebox.askokcancel("Chuẩn bị câu hỏi", "Sao chép câu hỏi vào clipboard và mở ChatGPT?\nBạn tự dán, kiểm tra và gửi.", parent=root):
                 return
@@ -217,6 +225,14 @@ def gui(baseline):
         open_panel(root, ROOT/"data"/"r27-personal.db")
 
     ttk.Button(quick, text="Kho tri thức / Tra cứu", command=lambda: guarded(personal_tools)).pack(side="left", padx=5)
+    def workflow_tools(initial=""):
+        from .workflow_ui import open_panel
+        open_panel(root, ROOT/"data"/"r27-personal.db", initial)
+
+    extra = ttk.Frame(panel)
+    extra.pack(fill="x", pady=(0,5))
+    ttk.Button(extra, text="Trợ lý / Tác vụ", command=lambda: guarded(workflow_tools)).pack(side="left", padx=(0,6))
+    ttk.Button(extra, text="Chuyển code vào ô Windows…", command=lambda: guarded(lambda: console(["-m","ruiki.native_handoff"]))).pack(side="left")
     ttk.Separator(panel).pack(fill="x", pady=8)
     ttk.Label(panel, text="Chuyển code / văn bản", font=("Segoe UI", 12, "bold")).pack(anchor="w")
     ttk.Label(panel, text="Copy đoạn cần dùng trên web → Nạp clipboard → xem/sửa → Copy → tự Ctrl+V vào đúng IDE.").pack(anchor="w")

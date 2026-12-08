@@ -87,7 +87,12 @@ class Library:
         try:
             self.db.execute("BEGIN IMMEDIATE")
             count, used = self.db.execute("SELECT count(*),coalesce(sum(length(CAST(body AS BLOB))+length(CAST(source AS BLOB))),0) FROM revisions").fetchone()
-            if count >= MAX_VERSIONS or used + len(body.encode("utf-8")) + len(source.encode("utf-8")) > MAX_BYTES:
+            if revoke:
+                # Reserve space for a tombstone for each currently active key.
+                # No repeated revocation of missing/revoked data; no new content.
+                if self.get(key) is None:
+                    raise ValueError("NO_ACTIVE_REVISION")
+            elif count >= MAX_VERSIONS or used + len(body.encode("utf-8")) + len(source.encode("utf-8")) > MAX_BYTES:
                 raise ValueError("LIBRARY_QUOTA")
             cur = self.db.execute("INSERT INTO revisions(key,body,source,digest,recorded,revoked) VALUES(?,?,?,?,?,?)",
                                   (key,body,source,digest,now,int(revoke)))

@@ -1,0 +1,207 @@
+"""R27 small bounded task planner; proposed commands never execute implicitly."""
+from dataclasses import dataclass
+import http.client
+import json
+import os
+from pathlib import Path
+import re
+import stat
+from time import monotonic
+from .adapter import strict_json, MAX_REQUEST, MAX_RESPONSE
+from .desktop import parse_command
+from .personal import bounded, key_name, Library
+
+MAX_STEPS = 6
+MAX_PLAN = 4096
+MAX_ENTRIES = 10000
+MAX_HITS = 50
+MAX_SCAN_SECONDS = 3.0
+
+
+@dataclass(frozen=True)
+class Step:
+    kind: str
+    value: str
+
+
+def compile_plan(text):
+    bounded(text, MAX_PLAN)
+    lines = [line.strip() for line in text.splitlines() if line.strip()]
+    if not 1 <= len(lines) <= MAX_STEPS:
+        raise ValueError("PLAN_STEP_LIMIT")
+    steps = []
+    for line in lines:
+        match = re.fullmatch(r"(?:tìm file|/find-file)\s+(.+)", line, re.I)
+        if match:
+            steps.append(Step("files", bounded(match[1], 256)))
+            continue
+        match = re.fullmatch(r"(?:đọc ghi chú|/note)\s+(.+)", line, re.I)
+        if match:
+            steps.append(Step("note", key_name(match[1])))
+            continue
+        match = re.fullmatch(r"(?:tìm ghi chú|/notes)\s+(.+)", line, re.I)
+        if match:
+            steps.append(Step("notes", bounded(match[1], 512)))
+            continue
+        match = re.fullmatch(r"(?:tra wikipedia|/wiki)\s+(.+)", line, re.I)
+        if match:
+            steps.append(Step("wiki", bounded(match[1], 512)))
+            continue
+        match = re.fullmatch(r"(?:tìm video|/videos)\s+(.+)", line, re.I)
+        if match:
+            steps.append(Step("videos", bounded(match[1], 512)))
+            continue
+        kind, value = parse_command(line)
+        steps.append(Step(kind, value))
+    return tuple(steps)
+
+
+class PlanRun:
+    """Sequential immutable plan, fail-stop, explicitly resumed one step at a time."""
+    def __init__(self, text):
+        self.steps = compile_plan(text)
+        self.cursor = 0
+        self.state = "READY"
+        self.outcomes = []
+
+    def begin(self):
+        if self.state != "READY" or self.cursor >= len(self.steps):
+            raise ValueError("PLAN_NOT_READY")
+        self.state = "RUNNING"
+        return self.steps[self.cursor]
+
+    def finish(self, success, summary):
+        if self.state != "RUNNING" or type(success) is not bool:
+            raise ValueError("PLAN_NOT_RUNNING")
+        self.outcomes.append((self.cursor, success, str(summary)[:512]))
+        if success:
+            self.cursor += 1
+            self.state = "DONE" if self.cursor == len(self.steps) else "READY"
+        else:
+            self.state = "STOPPED"
+
+    def stop(self):
+        if self.state not in ("READY", "STOPPED", "DONE"):
+            raise ValueError("PLAN_BUSY")
+        self.state = "STOPPED"
+
+
+def _reparse(info):
+    return stat.S_ISLNK(info.st_mode) or bool(getattr(info,"st_file_attributes",0) & 1024)
+
+
+def find_files(root, query, *, max_entries=MAX_ENTRIES, max_seconds=MAX_SCAN_SECONDS):
+    """Name-only search, explicit root, no traversal of known links/junctions."""
+    bounded(query,256)
+    if not 1 <= max_entries <= MAX_ENTRIES or not 0 < max_seconds <= MAX_SCAN_SECONDS:
+        raise ValueError("SCAN_BUDGET")
+    root = Path(root)
+    info = root.lstat()
+    if _reparse(info) or not stat.S_ISDIR(info.st_mode):
+        raise ValueError("DIRECTORY_REQUIRED")
+    root = root.resolve(strict=True)
+    queue = [root]
+    hits = []
+    scanned = errors = 0
+    limited = False
+    deadline = monotonic()+max_seconds
+    while queue and not limited:
+        directory = queue.pop()
+        try:
+            if _reparse(directory.lstat()) or not directory.resolve(strict=True).is_relative_to(root):
+                errors += 1
+                continue
+            with os.scandir(directory) as entries:
+                for entry in entries:
+                    if scanned >= max_entries or monotonic() >= deadline:
+                        limited = True
+                        break
+                    scanned += 1
+                    try:
+                        info = entry.stat(follow_symlinks=False)
+                        if _reparse(info):
+                            continue
+                        path = Path(entry.path)
+                        if stat.S_ISDIR(info.st_mode):
+                            queue.append(path)
+                        elif stat.S_ISREG(info.st_mode) and query.casefold() in entry.name.casefold():
+                            hits.append(str(path))
+                            if len(hits) >= MAX_HITS:
+                                limited = True
+                                break
+                    except OSError:
+                        errors += 1
+        except OSError:
+            errors += 1
+        if monotonic() >= deadline:
+            limited = True
+    return {"paths":sorted(hits,key=str.casefold),"scanned":scanned,
+            "errors":errors,"complete":not limited and not errors,"root":str(root)}
+
+
+def read_library(path, step):
+    lib=Library(path)
+    try:
+        if step.kind == "note":
+            return lib.get(step.value)
+        if step.kind == "notes":
+            return lib.search(step.value)
+        raise ValueError("NOT_LIBRARY_STEP")
+    finally:
+        lib.close()
+
+
+def parse_suggestion(text):
+    doc = strict_json(text)
+    if type(doc) is not dict or set(doc) != {"steps"} or type(doc["steps"]) is not list:
+        raise ValueError("PLAN_SCHEMA")
+    if not 1 <= len(doc["steps"]) <= MAX_STEPS:
+        raise ValueError("PLAN_STEP_LIMIT")
+    if any(type(line) is not str or not line.strip() or "\n" in line or "\r" in line for line in doc["steps"]):
+        raise ValueError("PLAN_SCHEMA")
+    result = "\n".join(doc["steps"])
+    compile_plan(result)
+    return result
+
+
+def suggest_plan(task):
+    """Loopback model proposes canonical commands. No note/file/clipboard disclosure."""
+    bounded(task, 2048)
+    prompt = ('Convert the user request into ONLY JSON {"steps":["command", ...]} of 1 to 6 lines. '
+              'Allowed commands: mở youtube; mở nhạc TITLE; mở video YOUTUBE_URL_OR_ID; '
+              'tìm kiếm QUERY; mở chatgpt; hỏi chatgpt QUESTION; tìm file NAME; '
+              'đọc ghi chú KEY; tìm ghi chú QUERY; tra wikipedia QUERY; tìm video TITLE. '
+              'Never invent identifiers, paths or search terms. No shell, code execution, uploads, or hidden actions. '
+              'If unsupported or ambiguous return {"steps":[]}. User will review before any action.')
+    body=json.dumps({"model":"local","stream":False,"temperature":0,"max_tokens":384,
+                     "messages":[{"role":"system","content":prompt},{"role":"user","content":task}]},
+                    ensure_ascii=False).encode("utf-8")
+    if len(body)>MAX_REQUEST:
+        raise ValueError("REQUEST_SIZE")
+    conn=http.client.HTTPConnection("127.0.0.1",8080,timeout=20)
+    try:
+        conn.request("POST","/v1/chat/completions",body,{"Content-Type":"application/json","Accept-Encoding":"identity"})
+        resp=conn.getresponse()
+        if resp.status!=200 or resp.getheader("Content-Encoding","identity").lower()!="identity":
+            raise ValueError("MODEL_RESPONSE")
+        raw=resp.read(MAX_RESPONSE+1)
+        if len(raw)>MAX_RESPONSE:
+            raise ValueError("RESPONSE_SIZE")
+    except (OSError,http.client.HTTPException):
+        raise ValueError("LOCAL_MODEL_UNAVAILABLE") from None
+    finally:
+        conn.close()
+    doc=strict_json(raw)
+    try:
+        choices=doc["choices"]
+        if type(choices) is not list or len(choices)!=1:
+            raise ValueError("MODEL_RESPONSE")
+        choice=choices[0]
+        msg=choice["message"]
+        if choice.get("finish_reason")!="stop" or msg.get("tool_calls") or msg.get("function_call"):
+            raise ValueError("MODEL_RESPONSE")
+        content=msg["content"]
+        bounded(content,MAX_PLAN*2)
+    except (KeyError,TypeError,AttributeError):
+        raise ValueError("MODEL_RESPONSE") from None
+    return parse_suggestion(content)

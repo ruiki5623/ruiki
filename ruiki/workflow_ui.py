@@ -1,0 +1,216 @@
+"""User-reviewed task plans, source previews and bounded file lookup."""
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+import webbrowser
+from .workflow import PlanRun, find_files, read_library, suggest_plan
+from .desktop import open_browser, CHATGPT
+from .personal import wikipedia,youtube
+
+
+def open_panel(parent, data_path, initial=""):
+    import tkinter as tk
+    from tkinter import ttk,filedialog,messagebox
+    w=tk.Toplevel(parent)
+    w.title("Ruiki — Trợ lý / Tác vụ")
+    w.geometry("860x680")
+    frame=ttk.Frame(w,padding=10)
+    frame.pack(fill="both",expand=True)
+    ttk.Label(frame,text="Mỗi dòng là một bước; hoặc nhập yêu cầu tự nhiên rồi bấm AI đề xuất.").pack(anchor="w")
+    editor=tk.Text(frame,height=5,wrap="word")
+    editor.pack(fill="x",pady=5)
+    editor.insert("1.0",initial)
+    ttk.Label(frame,text="Ví dụ: tìm file ESP32  |  tra wikipedia PWM  |  đọc ghi chú thiết bị  |  tìm video bài hát").pack(anchor="w")
+    buttons=ttk.Frame(frame)
+    buttons.pack(fill="x",pady=5)
+    summary=tk.StringVar(value="Chưa lập kế hoạch.")
+    ttk.Label(frame,textvariable=summary,wraplength=820).pack(anchor="w")
+    planlist=tk.Listbox(frame,height=7,exportselection=False)
+    planlist.pack(fill="x")
+    ttk.Label(frame,text="Kết quả / nguồn (chưa xác minh nội dung bên ngoài)").pack(anchor="w",pady=(8,0))
+    result=tk.Text(frame,height=10,wrap="word",state="disabled")
+    result.pack(fill="both",expand=True)
+    links=tk.Listbox(frame,height=5,exportselection=False)
+    links.pack(fill="x",pady=5)
+    rows=[]
+    plan=[None]
+    pool=ThreadPoolExecutor(max_workers=1)
+    pending=[None]
+    closed=[False]
+
+    def output(text):
+        result.configure(state="normal")
+        result.delete("1.0","end")
+        result.insert("1.0",str(text)[:65536])
+        result.configure(state="disabled")
+
+    def clear():
+        rows.clear()
+        links.delete(0,"end")
+        output("")
+
+    def render():
+        p=plan[0]
+        planlist.delete(0,"end")
+        if p is None:
+            summary.set("Chưa lập kế hoạch.")
+            nextbtn.configure(state="disabled")
+            return
+        for i,s in enumerate(p.steps):
+            tag="OK" if i<p.cursor else "NEXT" if i==p.cursor and p.state=="READY" else "—"
+            planlist.insert("end",f"{i+1}. [{tag}] {s.kind}: {s.value}")
+        summary.set(f"Trạng thái: {p.state} · {p.cursor}/{len(p.steps)} bước đã báo hoàn tất")
+        nextbtn.configure(state="normal" if p.state=="READY" and pending[0] is None else "disabled")
+
+    def guard(fn):
+        try:
+            fn()
+        except Exception as exc:
+            messagebox.showerror("Ruiki",str(exc),parent=w)
+
+    def busy(value):
+        for b in (preview,ai,stopbtn):
+            b.configure(state="disabled" if value else "normal")
+        nextbtn.configure(state="disabled")
+        if not value:
+            render()
+
+    def async_run(fn, success, failure):
+        if pending[0] is not None:
+            raise ValueError("BUSY")
+        busy(True)
+        f=pool.submit(fn)
+        pending[0]=f
+        def poll():
+            if closed[0]:
+                return
+            if not f.done():
+                w.after(100,poll)
+                return
+            pending[0]=None
+            try:
+                success(f.result())
+            except Exception as exc:
+                failure(exc)
+            finally:
+                if not closed[0]:
+                    busy(False)
+        w.after(100,poll)
+
+    def prepare():
+        plan[0]=PlanRun(editor.get("1.0","end-1c"))
+        clear()
+        render()
+
+    def proposal():
+        task=editor.get("1.0","end-1c")
+        if not messagebox.askokcancel("Local model","Gửi yêu cầu này tới model local ở 127.0.0.1:8080 để đề xuất kế hoạch? Không thực thi.",parent=w):
+            return
+        plan[0]=None
+        clear()
+        def done(text):
+            editor.delete("1.0","end")
+            editor.insert("1.0",text)
+            prepare()
+            summary.set("AI đã đề xuất. Kiểm tra kỹ từng bước trước khi thực hiện.")
+        async_run(lambda:suggest_plan(task),done,lambda e:output("Không lập được kế hoạch: "+str(e)))
+
+    def finish(text,success=True):
+        plan[0].finish(success,text)
+        output(text)
+        render()
+
+    def show_rows(items):
+        rows.extend(items)
+        for row in items:
+            links.insert("end",row["title"][:200])
+        return "\n\n".join(row["title"]+"\n"+row.get("summary","")+"\n"+row.get("url","") for row in items) or "Không có kết quả."
+
+    def run_next():
+        p=plan[0]
+        if p is None or p.state!="READY":
+            return
+        s=p.steps[p.cursor]
+        directory=None
+        if s.kind=="files":
+            directory=filedialog.askdirectory(parent=w,title="Chọn thư mục tìm tên file (không đọc nội dung)")
+            if not directory:
+                return
+        if not messagebox.askokcancel("Xác nhận bước",s.kind+": "+s.value+("\nThư mục: "+directory if directory else ""),parent=w):
+            return
+        p.begin()
+        clear()
+        render()
+        try:
+            if s.kind=="open":
+                finish(open_browser(s.value))
+            elif s.kind=="ask":
+                w.clipboard_clear()
+                w.clipboard_append(s.value)
+                w.update_idletasks()
+                finish(open_browser(CHATGPT)+" Câu hỏi đã copy; tự dán và gửi.")
+            elif s.kind in ("note","notes"):
+                def memory_done(value):
+                    if s.kind=="note":
+                        if value is None:
+                            finish("UNKNOWN: không có ghi chú hiện hành.")
+                        else:
+                            finish(value["body"]+"\n\nNguồn: "+value["source"]+"\nSHA-256: "+value["digest"]+"\nGhi nhận: "+value["recorded"])
+                    else:
+                        finish("\n\n".join(r["key"]+" — "+r["preview"]+"\nNguồn: "+r["source"] for r in value) or "Không có kết quả.")
+                async_run(lambda:read_library(data_path,s),memory_done,lambda e:finish("Lỗi: "+str(e),False))
+            elif s.kind=="files":
+                def files_done(value):
+                    text=show_rows([{"title":x,"summary":"Đường dẫn file","path":x} for x in value["paths"]])
+                    finish(f"Đã xem {value['scanned']} mục; lỗi={value['errors']}; complete={value['complete']}\n\n"+text)
+                async_run(lambda:find_files(directory,s.value),files_done,lambda e:finish("Lỗi: "+str(e),False))
+            elif s.kind in ("wiki","videos"):
+                def web_done(items):
+                    finish(show_rows(items))
+                async_run(lambda:wikipedia(s.value) if s.kind=="wiki" else youtube(s.value),web_done,lambda e:finish("Lỗi: "+str(e),False))
+            else:
+                raise ValueError("UNKNOWN_STEP")
+        except Exception as exc:
+            if p.state=="RUNNING":
+                finish("Lỗi: "+str(exc),False)
+            else:
+                raise
+
+    def selected():
+        idx=links.curselection()
+        if not idx:
+            return None
+        return rows[idx[0]]
+
+    def open_selected():
+        row=selected()
+        if not row:
+            return
+        if "path" in row:
+            w.clipboard_clear()
+            w.clipboard_append(row["path"])
+            w.update_idletasks()
+            summary.set("Đã copy đường dẫn. Không tự mở/chạy file.")
+        elif not webbrowser.open(row["url"],new=2):
+            raise ValueError("BROWSER_LAUNCH_FAILED")
+        else:
+            summary.set("Đã yêu cầu mở nguồn; chưa xác nhận phát/tải.")
+
+    preview=ttk.Button(buttons,text="Lập kế hoạch",command=lambda:guard(prepare))
+    preview.pack(side="left",padx=3)
+    ai=ttk.Button(buttons,text="AI đề xuất",command=lambda:guard(proposal))
+    ai.pack(side="left",padx=3)
+    nextbtn=ttk.Button(buttons,text="Thực hiện bước tiếp",command=lambda:guard(run_next),state="disabled")
+    nextbtn.pack(side="left",padx=3)
+    def stop():
+        if plan[0] is not None:
+            plan[0].stop()
+            render()
+    stopbtn=ttk.Button(buttons,text="Dừng",command=lambda:guard(stop))
+    stopbtn.pack(side="left",padx=3)
+    ttk.Button(frame,text="Mở nguồn / copy đường dẫn file đã chọn",command=lambda:guard(open_selected)).pack(anchor="w")
+    def close():
+        closed[0]=True
+        pool.shutdown(wait=False,cancel_futures=True)
+        w.destroy()
+    w.protocol("WM_DELETE_WINDOW",close)
+    render()
