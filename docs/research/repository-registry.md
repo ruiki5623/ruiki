@@ -1,4 +1,4 @@
-# Ruiki — Research lead pool (236 candidates)
+# Ruiki — Research lead pool (252 candidates)
 
 > **2026-12-06 research reset:** Priority labels and prior source-verification counts below are historical, not a current selection decision. See [Research reset v2](research-reset-v2.md) for problem-first evidence and experiment ordering. No entries are approved dependencies. Original IDs are preserved for provenance.
 
@@ -364,3 +364,39 @@ R125 browser-use/browser-use đã có; không tạo ID trùng. README hiện hà
 - Strata: chưa xác nhận chắc chắn ảnh chỉ đúng repo này. Nghiên cứu engine, binary provenance, hỗ trợ CUDA/Windows, định dạng/quantization, API schema/grammar, RAM/VRAM, I/O, TTFT và tokens/s. So sánh cùng model/quantization/context nếu được, không suy từ quảng cáo hoặc khả năng nạp model thành tốc độ/độ đúng. Không thay runtime R25/R26c trước khi có phép đối chứng riêng.
 
 Chỉ đăng ký lead; không cài dependency, không đổi Core, không chạy inference, không thay ngưỡng nghiệm thu, không truy cập holdout. R26c-C00/C01/C02 vẫn là đường găng. Không ghi nhận số sao hoặc số skill quảng cáo làm kết quả của Ruiki.
+
+
+## 18 — Structured generation, memory evaluation, abstraction and formal methods (2026-12-09)
+
+| ID | Repository | Vai trò cần nghiên cứu | Ưu tiên đề xuất | Nguồn | Trạng thái |
+|---|---|---|---|---|---|
+| R237 | [mlc-ai/xgrammar](https://github.com/mlc-ai/xgrammar) | Constrained decoding; đo grammar coverage, overhead, tính đúng ngữ nghĩa | STUDY-P0 | Khảo sát theo bài toán; nguồn công khai | E1 sơ bộ; chưa audit |
+| R238 | [guidance-ai/llguidance](https://github.com/guidance-ai/llguidance) | Token masks và grammar parser; đối chứng GBNF hiện có | STUDY-P0 | Khảo sát theo bài toán; nguồn công khai | E1 sơ bộ; chưa audit |
+| R239 | [noamgat/lm-format-enforcer](https://github.com/noamgat/lm-format-enforcer) | Ràng buộc JSON Schema/regex; đối chứng khả năng biểu diễn và lỗi | STUDY-P0 | Khảo sát theo bài toán; nguồn công khai | E1 sơ bộ; chưa audit |
+| R240 | [ShishirPatil/gorilla](https://github.com/ShishirPatil/gorilla) | BFCL: benchmark chọn công cụ, tham số, thiếu dữ kiện và đa lượt; xem https://gorilla.cs.berkeley.edu/leaderboard | STUDY-P0 | Khảo sát theo bài toán; nguồn công khai | E1 sơ bộ; chưa audit |
+| R241 | [xiaowu0162/LongMemEval](https://github.com/xiaowu0162/LongMemEval) | Đánh giá nhớ dài hạn, cập nhật, thời gian, abstention | STUDY-P0 | Khảo sát theo bài toán; nguồn công khai | E1 sơ bộ; chưa audit |
+| R242 | [snap-research/locomo](https://github.com/snap-research/locomo) | Đánh giá truy xuất và suy luận hội thoại dài | STUDY-P1 | Khảo sát theo bài toán; nguồn công khai | E1 sơ bộ; chưa audit |
+| R243 | [mlb2251/stitch](https://github.com/mlb2251/stitch) | Học trừu tượng chương trình và hàm tái sử dụng; so sánh DreamCoder | STUDY-P0 | Khảo sát theo bài toán; nguồn công khai | E1 sơ bộ; chưa audit |
+| R244 | [egraphs-good/egg](https://github.com/egraphs-good/egg) | Equality saturation/e-graphs; tối ưu biểu diễn theo luật có điều kiện | STUDY-P1 | Khảo sát theo bài toán; nguồn công khai | E1 sơ bộ; chưa audit |
+| R245 | [dananau/GTPyhop](https://github.com/dananau/GTPyhop) | Lập kế hoạch phân cấp mục tiêu và tác vụ; đối chứng DAG có kiểu | STUDY-P1 | Khảo sát theo bài toán; nguồn công khai | E1 sơ bộ; chưa audit |
+| R246 | [aiplan4eu/unified-planning](https://github.com/aiplan4eu/unified-planning) | Biểu diễn planning và giao diện engine; kiểm tra trạng thái, điều kiện và chi phí | STUDY-P1 | Khảo sát theo bài toán; nguồn công khai | E1 sơ bộ; chưa audit |
+| R247 | [tlaplus/tlaplus](https://github.com/tlaplus/tlaplus) | Model checking bất biến, chuyển trạng thái và counterexample; phạm vi mô hình hữu hạn | STUDY-P0 | Khảo sát theo bài toán; nguồn công khai | E1 sơ bộ; chưa audit |
+| R248 | [quint-co/quint](https://github.com/quint-co/quint) | Đặc tả thực thi dựa trên TLA; kiểm tra trace và trạng thái | STUDY-P1 | Khảo sát theo bài toán; nguồn công khai | E1 sơ bộ; chưa audit |
+| R249 | [cedar-policy/cedar](https://github.com/cedar-policy/cedar) | Policy authorization tách khỏi model; đối chứng OPA và kiểm tra deny | STUDY-P1 | Khảo sát theo bài toán; nguồn công khai | E1 sơ bộ; chưa audit |
+| R250 | [pyro-ppl/numpyro](https://github.com/pyro-ppl/numpyro) | Probabilistic programming; mô hình Bayesian có giả định và kiểm tra hiệu chuẩn | STUDY-P1 | Khảo sát theo bài toán; nguồn công khai | E1 sơ bộ; chưa audit |
+| R251 | [guidance-ai/jsonschemabench](https://github.com/guidance-ai/jsonschemabench) | Benchmark structured generation: độ phủ schema, hiệu quả và chất lượng | STUDY-P0 | Khảo sát theo bài toán; nguồn công khai | E1 sơ bộ; chưa audit |
+| R252 | [benchflow-ai/skillsbench](https://github.com/benchflow-ai/skillsbench) | Benchmark giá trị của skill; đối chứng không skill/skill gốc/skill chắt lọc | STUDY-P0 | Khảo sát theo bài toán; nguồn công khai | E1 sơ bộ; chưa audit |
+
+### Problem-to-evidence index (proposed, NOT RUN)
+
+| Bài toán | Nguồn/cơ chế liên quan | Phép đối chứng đề xuất | Chỉ số và giới hạn |
+|---|---|---|---|
+| R26c-C01/C02: hợp đồng đầu ra | R041, R060, R237–R240, R251 | Prompt-only / JSON mode / schema constraint, giữ model và validator | Tỷ lệ JSON/schema, sai goal/params, safety, latency, token, coverage; cấu trúc đúng không bảo đảm nội dung đúng |
+| R26c-C03/C04: nguồn và thời gian | R086, R213, R221, R233, R241–R242 | Session history / typed scoped state, SQLite/FTS5 baseline | Latest value, historical query, retract, ambiguous identity, unknown, RAM/disk; bộ đề công khai không phải holdout |
+| Chắt lọc kỹ năng | R101–R104, R234, R243–R246, R252 | Không skill / skill gốc / primitive chắt lọc; cùng ngân sách và oracle độc lập | Correctness, applicability, transfer, token, latency, storage; bảo toàn đơn vị, guard, side effect |
+| Nguyên tắc và quyền hạn | R120, R195, R212, R218, R247–R249 | Đặc tả lifecycle tối giản và model checking; đối chứng policy hiện có | Counterexample, deny, stale evidence, rollback, no self-approval; proof chỉ trong phạm vi giả định |
+| Bất định và quyết định | R207, R209–R210, R216, R250 | Bounds/abstain baseline vs mô hình xác suất khi đủ giả định | Coverage, calibration, selective risk, chi phí thu thập thông tin; không suy ra xác suất từ confidence tự báo |
+
+Quan hệ trên là đề xuất nghiên cứu, không phải bằng chứng hỗ trợ tích hợp. Mỗi lead phải gắn problem ID, giả thuyết, nguồn/commit, license, experiment ID, metric, evidence hash, limitations và trạng thái. Giữ registry hiện có là nguồn ID; chưa xây graph runtime hay thêm dependency. Không dùng kết quả upstream hoặc benchmark đã thấy như holdout độc lập. BFCL đăng ký theo repo Gorilla, SkillsBench theo benchflow-ai/skillsbench; không đếm thêm website/dataset như repo. Các URL repo được đối chiếu sơ bộ với nguồn công khai; BFCL subdirectory chưa mở trực tiếp được trong đợt kiểm tra này, xác nhận qua trang dự án và release.
+
+R26c-C00/C01/C02 vẫn là đường găng. Không thay Core, baseline, runtime, protocol, acceptance gate, không chạy inference, cài upstream hoặc truy cập holdout. Chưa pin source/audit license/reproduce benchmark. Các ưu tiên là đề xuất khảo sát, không phải quyết định tích hợp.
