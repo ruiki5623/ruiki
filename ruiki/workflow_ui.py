@@ -5,11 +5,12 @@ import webbrowser
 from .workflow import PlanRun, find_files, read_library, suggest_plan
 from .desktop import open_browser, CHATGPT
 from .personal import wikipedia,youtube
+from .skills_r27 import SkillBook
 
 
 def open_panel(parent, data_path, initial=""):
     import tkinter as tk
-    from tkinter import ttk,filedialog,messagebox
+    from tkinter import ttk,filedialog,messagebox,simpledialog
     w=tk.Toplevel(parent)
     w.title("Ruiki — Trợ lý / Tác vụ")
     w.geometry("860x680")
@@ -54,12 +55,14 @@ def open_panel(parent, data_path, initial=""):
         if p is None:
             summary.set("Chưa lập kế hoạch.")
             nextbtn.configure(state="disabled")
+            save_skill_btn.configure(state="disabled")
             return
         for i,s in enumerate(p.steps):
             tag="OK" if i<p.cursor else "NEXT" if i==p.cursor and p.state=="READY" else "—"
             planlist.insert("end",f"{i+1}. [{tag}] {s.kind}: {s.value}")
         summary.set(f"Trạng thái: {p.state} · {p.cursor}/{len(p.steps)} bước đã báo hoàn tất · {p.elapsed_seconds:.2f}s xử lý")
         nextbtn.configure(state="normal" if p.state=="READY" and pending[0] is None else "disabled")
+        save_skill_btn.configure(state="normal" if p.state=="DONE" and pending[0] is None else "disabled")
 
     def guard(fn):
         try:
@@ -68,9 +71,10 @@ def open_panel(parent, data_path, initial=""):
             messagebox.showerror("Ruiki",str(exc),parent=w)
 
     def busy(value):
-        for b in (preview,ai,stopbtn):
+        for b in (preview,ai,stopbtn,load_skill_btn,revoke_skill_btn):
             b.configure(state="disabled" if value else "normal")
         nextbtn.configure(state="disabled")
+        save_skill_btn.configure(state="disabled")
         if not value:
             render()
 
@@ -209,6 +213,66 @@ def open_panel(parent, data_path, initial=""):
             render()
     stopbtn=ttk.Button(buttons,text="Dừng",command=lambda:guard(stop))
     stopbtn.pack(side="left",padx=3)
+    skillbar=ttk.Frame(frame)
+    skillbar.pack(fill="x",pady=4)
+    skillpath=Path(data_path).with_name("r27-skills.db")
+    def save_skill():
+        p=plan[0]
+        if p is None or p.state!="DONE" or pending[0] is not None:
+            raise ValueError("PLAN_NOT_COMPLETE")
+        if not messagebox.askyesno("Xác nhận kết quả","Ông đã quan sát kết quả thực tế của TẤT CẢ bước, gồm trang/video hoặc dữ liệu cần tìm? Chỉ lưu khi đạt mục tiêu. Quy trình và tham số mẫu lưu plaintext; không lưu bí mật. Đây là xác nhận người dùng, không phải chứng minh độc lập.",parent=w):
+            return
+        name=simpledialog.askstring("Tên kỹ năng","Tên mới (không ghi đè)",parent=w)
+        if name is None:
+            return
+        sample=simpledialog.askstring("Tham số","Nhập toàn bộ đối số mẫu của bước tìm file/ghi chú/Wikipedia/video cần thay thế. Để trống nếu quy trình cố định.",parent=w)
+        if sample is None:
+            return
+        with SkillBook(skillpath) as book:
+            digest=book.save(name,p,sample=sample,observed=True)
+        summary.set("Đã lưu kỹ năng xác nhận bởi người dùng · "+digest[:12])
+
+    def select_skill(title):
+        with SkillBook(skillpath) as book:
+            names=[r["name"] for r in book.list() if r["active"]]
+        if not names:
+            messagebox.showinfo("Kỹ năng","Chưa có kỹ năng đang hoạt động.",parent=w)
+            return None
+        return simpledialog.askstring(title,"Tên chính xác:\n"+"\n".join(names),parent=w)
+
+    def load_skill():
+        name=select_skill("Chọn kỹ năng")
+        if name is None:
+            return
+        with SkillBook(skillpath) as book:
+            row=book.get(name)
+            value=""
+            if row["sample"]:
+                value=simpledialog.askstring("Tham số mới","Mẫu trước: "+row["sample"],parent=w)
+                if value is None:
+                    return
+            replay=book.replay(name,value)
+        editor.delete("1.0","end")
+        editor.insert("1.0",replay.text)
+        prepare()
+        summary.set("Kỹ năng đã nạp; kiểm tra và xác nhận từng bước như nhiệm vụ mới.")
+
+    def revoke_skill():
+        name=select_skill("Thu hồi kỹ năng")
+        if name is not None and messagebox.askyesno("Thu hồi","Ngừng nạp lại kỹ năng "+name+"? Lịch sử vẫn còn.",parent=w):
+            with SkillBook(skillpath) as book:
+                book.revoke(name)
+            # Invalidate any loaded plan rather than preserving a possibly revoked replay.
+            plan[0]=None
+            clear()
+            render()
+
+    save_skill_btn=ttk.Button(skillbar,text="Lưu kỹ năng đã đạt",command=lambda:guard(save_skill),state="disabled")
+    save_skill_btn.pack(side="left",padx=3)
+    load_skill_btn=ttk.Button(skillbar,text="Dùng kỹ năng",command=lambda:guard(load_skill))
+    load_skill_btn.pack(side="left",padx=3)
+    revoke_skill_btn=ttk.Button(skillbar,text="Thu hồi kỹ năng",command=lambda:guard(revoke_skill))
+    revoke_skill_btn.pack(side="left",padx=3)
     ttk.Button(frame,text="Mở nguồn / copy đường dẫn file đã chọn",command=lambda:guard(open_selected)).pack(anchor="w")
     def close():
         closed[0]=True

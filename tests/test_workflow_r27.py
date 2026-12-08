@@ -43,7 +43,8 @@ class WorkflowTests(TestCase):
             (root/"other.txt").write_text("other")
             (Path(tmp)/"test-outside.ino").write_text("outside")
             result=w.find_files(root,"TEST")
-            self.assertEqual(result["paths"],[str(root/"a"/"test.ino")])
+            self.assertEqual(result["paths"],[str((root/"a"/"test.ino").resolve(strict=True))])
+            self.assertTrue(Path(result["paths"][0]).samefile(root/"a"/"test.ino"))
             self.assertTrue(result["complete"])
             self.assertFalse(w.find_files(root,"test",max_entries=1)["complete"])
 

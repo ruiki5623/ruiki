@@ -60,6 +60,7 @@ class PlanRun:
     """Sequential immutable plan, fail-stop, explicitly resumed one step at a time."""
     def __init__(self, text):
         self.steps = compile_plan(text)
+        self.text = text
         self.cursor = 0
         self.state = "READY"
         self.outcomes = []

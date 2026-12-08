@@ -1,0 +1,136 @@
+"""Owner-confirmed reusable workflows, not independently verified learned abilities."""
+from datetime import datetime, timezone
+from hashlib import sha256
+import json
+from pathlib import Path
+import re
+import sqlite3
+import unicodedata
+
+from .personal import key_name, bounded
+from .workflow import compile_plan, PlanRun, MAX_PLAN
+
+SLOT = "{{input}}"
+PARAM_KINDS = {"files", "note", "notes", "wiki", "videos"}
+MAX_SKILLS = 100
+
+
+def argument(value):
+    value = bounded(value, 256)
+    if value != value.strip() or SLOT in value or any(unicodedata.category(c) in {"Cc","Cf","Zl","Zp"} for c in value):
+        raise ValueError("INVALID_PARAMETER")
+    return value
+
+
+def derive(text, sample=""):
+    """Replace an entire argument only, never command names, URLs or shell text."""
+    steps = compile_plan(text)
+    lines = [line.strip() for line in text.splitlines() if line.strip()]
+    if SLOT in text:
+        raise ValueError("RESERVED_PLACEHOLDER")
+    if sample:
+        sample = argument(sample)
+        count = 0
+        for i, step in enumerate(steps):
+            if step.kind in PARAM_KINDS and step.value == sample and lines[i].endswith(sample):
+                lines[i] = lines[i][:-len(sample)] + SLOT
+                count += 1
+        if not count:
+            raise ValueError("NO_EXACT_PARAMETER_ARGUMENT")
+    return "\n".join(lines), tuple(s.kind for s in steps)
+
+
+def instantiate(template, kinds, value=""):
+    if SLOT in template:
+        value = argument(value)
+        text = template.replace(SLOT, value)
+    else:
+        if value:
+            raise ValueError("FIXED_WORKFLOW")
+        text = template
+    if tuple(s.kind for s in compile_plan(text)) != tuple(kinds):
+        raise ValueError("SKILL_KIND_CHANGED")
+    return text
+
+
+def fingerprint(name, source, sample, template, kinds):
+    doc = json.dumps([name,source,sample,template,list(kinds)], ensure_ascii=False, separators=(",",":"))
+    return sha256(doc.encode("utf-8")).hexdigest()
+
+
+class SkillBook:
+    """Bounded local plaintext registry. Every invocation is a new unapproved plan."""
+    def __init__(self, path):
+        path = Path(path)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        self.db = sqlite3.connect(path, timeout=3)
+        self.db.row_factory = sqlite3.Row
+        try:
+            self.db.execute("""CREATE TABLE IF NOT EXISTS skills(
+                name TEXT PRIMARY KEY, source TEXT NOT NULL, sample TEXT NOT NULL,
+                template TEXT NOT NULL, kinds TEXT NOT NULL, digest TEXT NOT NULL,
+                recorded TEXT NOT NULL, active INTEGER NOT NULL CHECK(active IN(0,1)))""")
+            self.db.execute("PRAGMA max_page_count=1024")
+            self.db.commit()
+        except BaseException:
+            self.db.close()
+            raise
+
+    def close(self):
+        self.db.close()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self,*_):
+        self.close()
+
+    def save(self, name, run, *, sample="", observed=False):
+        name = key_name(name)
+        if observed is not True or not isinstance(run,PlanRun) or run.state!="DONE" or run.cursor!=len(run.steps):
+            raise ValueError("COMPLETED_OWNER_REVIEW_REQUIRED")
+        if len(run.outcomes)!=len(run.steps) or any(i!=j or ok is not True for j,(i,ok,_) in enumerate(run.outcomes)):
+            raise ValueError("INCOMPLETE_RUN")
+        if compile_plan(run.text)!=run.steps:
+            raise ValueError("PLAN_CHANGED")
+        template,kinds=derive(run.text,sample)
+        if compile_plan(instantiate(template,kinds,sample))!=run.steps:
+            raise ValueError("TEMPLATE_MISMATCH")
+        digest=fingerprint(name,run.text,sample,template,kinds)
+        try:
+            self.db.execute("BEGIN IMMEDIATE")
+            if self.db.execute("SELECT count(*) FROM skills").fetchone()[0]>=MAX_SKILLS:
+                raise ValueError("SKILL_QUOTA")
+            if self.db.execute("SELECT 1 FROM skills WHERE name=?",(name,)).fetchone():
+                raise ValueError("SKILL_NAME_EXISTS: choose a new name")
+            self.db.execute("INSERT INTO skills VALUES(?,?,?,?,?,?,?,1)",
+                            (name,run.text,sample,template,json.dumps(kinds),digest,datetime.now(timezone.utc).isoformat()))
+            self.db.commit()
+        except BaseException:
+            self.db.rollback()
+            raise
+        return digest
+
+    def list(self):
+        return [dict(r) for r in self.db.execute("SELECT name,active,recorded,digest FROM skills ORDER BY name LIMIT ?",(MAX_SKILLS,))]
+
+    def get(self,name):
+        row=self.db.execute("SELECT * FROM skills WHERE name=? AND active=1",(key_name(name),)).fetchone()
+        if row is None:
+            raise ValueError("SKILL_NOT_ACTIVE")
+        row=dict(row)
+        template,kinds=derive(row["source"],row["sample"])
+        if row["template"]!=template or json.loads(row["kinds"])!=list(kinds) or row["digest"]!=fingerprint(row["name"],row["source"],row["sample"],template,kinds):
+            raise ValueError("SKILL_INTEGRITY")
+        row["kinds"]=kinds
+        return row
+
+    def replay(self,name,value=""):
+        row=self.get(name)
+        return PlanRun(instantiate(row["template"],row["kinds"],value))
+
+    def revoke(self,name):
+        with self.db:
+            cursor=self.db.execute("UPDATE skills SET active=0 WHERE name=? AND active=1",(key_name(name),))
+            if cursor.rowcount!=1:
+                raise ValueError("SKILL_NOT_ACTIVE")
