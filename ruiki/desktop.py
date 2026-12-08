@@ -212,6 +212,11 @@ def gui(baseline):
 
     ttk.Button(quick, text="Mở ứng dụng…", command=lambda: guarded(choose_app)).pack(side="left", padx=(0,5))
     ttk.Button(quick, text="Mở file…", command=lambda: guarded(choose_file)).pack(side="left")
+    def personal_tools():
+        from .personal_ui import open_panel
+        open_panel(root, ROOT/"data"/"r27-personal.db")
+
+    ttk.Button(quick, text="Kho tri thức / Tra cứu", command=lambda: guarded(personal_tools)).pack(side="left", padx=5)
     ttk.Separator(panel).pack(fill="x", pady=8)
     ttk.Label(panel, text="Chuyển code / văn bản", font=("Segoe UI", 12, "bold")).pack(anchor="w")
     ttk.Label(panel, text="Copy đoạn cần dùng trên web → Nạp clipboard → xem/sửa → Copy → tự Ctrl+V vào đúng IDE.").pack(anchor="w")
