@@ -1,4 +1,4 @@
-# Ruiki — Research lead pool (232 candidates)
+# Ruiki — Research lead pool (236 candidates)
 
 > **2026-12-06 research reset:** Priority labels and prior source-verification counts below are historical, not a current selection decision. See [Research reset v2](research-reset-v2.md) for problem-first evidence and experiment ordering. No entries are approved dependencies. Original IDs are preserved for provenance.
 
@@ -343,3 +343,24 @@ R036 OpenClaw, R043 Ollama, R201 Hermes Agent và R202 Ponytail đã tồn tại
 - FreeLLMAPI, Antigravity: DEFER; không sử dụng session proxy, credential reuse hay né giới hạn quota; chỉ nghiên cứu pattern routing/telemetry trên mock hoặc API được phép. Lemo: DEFER, ngoài đường găng Core.
 
 Chỉ là đăng ký lead nghiên cứu. Không cài dependency, không đổi Core, không chạy inference, không sửa giao thức hoặc ngưỡng R26c, không truy cập holdout. R26c-C00/C01/C02 vẫn là đường găng; việc bổ sung lead không phê duyệt tích hợp. Kiểm tra license, commit, nguồn binary/dependency, tương thích và benchmark độc lập trước mọi quyết định.
+
+
+## 17 — Persistent memory, scientific skills and inference leads (2026-12-09)
+
+| ID | Repository | Vai trò cần nghiên cứu | Ưu tiên đề xuất | Nguồn | Trạng thái |
+|---|---|---|---|---|---|
+| R233 | [rohitg00/agentmemory](https://github.com/rohitg00/agentmemory) | Bộ nhớ bền vững đa agent, hybrid retrieval, provenance và TTL; đối chứng SQLite/FTS5, kiểm tra capture scope, persistence, quota và restart | STUDY-P0 | Ảnh chủ dự án; đối chiếu nguồn công khai | E1; README/installation/issue reports; chưa audit |
+| R234 | [K-Dense-AI/scientific-agent-skills](https://github.com/K-Dense-AI/scientific-agent-skills) | Kho quy trình khoa học theo Agent Skills; nghiên cứu distillation, kiểm chứng, dependency và bằng chứng riêng theo miền | STUDY-P0 | Ảnh chủ dự án; đối chiếu nguồn công khai | E1; upstream README; chưa audit |
+| R235 | [cathrynlavery/diagram-design](https://github.com/cathrynlavery/diagram-design) | Skill tạo sơ đồ kỹ thuật HTML/SVG; tách renderer khỏi semantic graph và kiểm tra fidelity | STUDY-P2 | Ảnh chủ dự án; đối chiếu nguồn công khai | E1; upstream README; chưa audit |
+| R236 | [Niko1221/Strata](https://github.com/Niko1221/Strata) | Runtime inference phần cứng phổ thông; so sánh với llama.cpp cố định trên cùng model nếu tương thích | STUDY-P0 | Ảnh chủ dự án; đối chiếu nguồn công khai | E1; upstream repo; định danh ảnh khả dĩ, chưa xác nhận logo hoặc benchmark |
+
+R125 browser-use/browser-use đã có; không tạo ID trùng. README hiện hành mô tả local browser và tùy chọn model local, đồng thời có dịch vụ cloud/telemetry; cần kiểm tra phiên bản, chi phí, quyền trình duyệt và luồng dữ liệu. Không tự gắn vào profile trình duyệt thật.
+
+### Proposed evaluation (NOT RUN)
+
+- AgentMemory: kiểm tra truy xuất theo scope, cập nhật/thu hồi, provenance, TTL, restart/recovery, dung lượng và RAM dài hạn. Upstream từng có báo cáo lỗi Windows persistence (issue #913), tăng RAM (issue #1389) và vector persistence (issue #1648); chưa xác minh tình trạng sửa lỗi hiện nay. Không bật auto-capture hoặc chia sẻ phiên thật; dùng fixture tổng hợp. So sánh FTS5 với BM25/hybrid cùng ngân sách token; không coi bộ nhớ là chân lý/quyền hạn. Engine iii là dependency cần pin/audit riêng.
+- Scientific Agent Skills: chọn vài skill phân tích dữ liệu, kiểm chứng thống kê, tái lập nghiên cứu; so sánh hướng dẫn đầy đủ với biểu diễn skill tối giản có oracle độc lập. Không nhập hàng loạt, không mặc định claim validated, không sử dụng dữ liệu nhạy cảm hoặc API bên ngoài chưa duyệt. Kiểm tra license của tài nguyên và dependency riêng.
+- Diagram Design: kiểm chứng node/edge/label với graph gốc; ưu tiên renderer độc lập, không lấy sơ đồ đẹp làm bằng chứng đúng.
+- Strata: chưa xác nhận chắc chắn ảnh chỉ đúng repo này. Nghiên cứu engine, binary provenance, hỗ trợ CUDA/Windows, định dạng/quantization, API schema/grammar, RAM/VRAM, I/O, TTFT và tokens/s. So sánh cùng model/quantization/context nếu được, không suy từ quảng cáo hoặc khả năng nạp model thành tốc độ/độ đúng. Không thay runtime R25/R26c trước khi có phép đối chứng riêng.
+
+Chỉ đăng ký lead; không cài dependency, không đổi Core, không chạy inference, không thay ngưỡng nghiệm thu, không truy cập holdout. R26c-C00/C01/C02 vẫn là đường găng. Không ghi nhận số sao hoặc số skill quảng cáo làm kết quả của Ruiki.
