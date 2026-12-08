@@ -1,0 +1,30 @@
+test_exhaustive_small_population (test_epistemic.TestBounds.test_exhaustive_small_population) ... ok
+test_extremes (test_epistemic.TestBounds.test_extremes) ... ok
+test_hospital (test_epistemic.TestBounds.test_hospital) ... ok
+test_invalid (test_epistemic.TestBounds.test_invalid) ... ok
+test_and_requires_all (test_epistemic.TestLedger.test_and_requires_all) ... ok
+test_answerable_negative (test_epistemic.TestLedger.test_answerable_negative) ... ok
+test_answerable_positive (test_epistemic.TestLedger.test_answerable_positive) ... ok
+test_budget (test_epistemic.TestLedger.test_budget) ... ok
+test_conflict_blocks_derivation (test_epistemic.TestLedger.test_conflict_blocks_derivation) ... ok
+test_conflict_resolution_restores (test_epistemic.TestLedger.test_conflict_resolution_restores) ... ok
+test_conflicting_alternative_excluded_from_lineage (test_epistemic.TestLedger.test_conflicting_alternative_excluded_from_lineage) ... ok
+test_conflicting_distinct_roots (test_epistemic.TestLedger.test_conflicting_distinct_roots) ... ok
+test_duplicate_id (test_epistemic.TestLedger.test_duplicate_id) ... ok
+test_empty_support (test_epistemic.TestLedger.test_empty_support) ... ok
+test_empty_unknown (test_epistemic.TestLedger.test_empty_unknown) ... ok
+test_malformed_boolean (test_epistemic.TestLedger.test_malformed_boolean) ... ok
+test_no_cycle_or_missing (test_epistemic.TestLedger.test_no_cycle_or_missing) ... ok
+test_preserve_alternative (test_epistemic.TestLedger.test_preserve_alternative) ... ok
+test_repetition_does_not_outvote (test_epistemic.TestLedger.test_repetition_does_not_outvote) ... ok
+test_revoke_root (test_epistemic.TestLedger.test_revoke_root) ... ok
+test_scope_conflict_is_local (test_epistemic.TestLedger.test_scope_conflict_is_local) ... ok
+test_scope_no_leak (test_epistemic.TestLedger.test_scope_no_leak) ... ok
+test_transitive_invalidation (test_epistemic.TestLedger.test_transitive_invalidation) ... ok
+test_unverified_not_derived (test_epistemic.TestLedger.test_unverified_not_derived) ... ok
+test_user_assertions_unverified (test_epistemic.TestLedger.test_user_assertions_unverified) ... ok
+
+----------------------------------------------------------------------
+Ran 25 tests in 0.004s
+
+OK
