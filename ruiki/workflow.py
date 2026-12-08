@@ -64,6 +64,7 @@ class PlanRun:
         self.cursor = 0
         self.state = "READY"
         self.outcomes = []
+        self.pins = ()
         self.started = None
         self.elapsed_seconds = 0.0
 

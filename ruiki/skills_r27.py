@@ -91,6 +91,8 @@ class SkillBook:
             raise ValueError("COMPLETED_OWNER_REVIEW_REQUIRED")
         if len(run.outcomes)!=len(run.steps) or any(i!=j or ok is not True for j,(i,ok,_) in enumerate(run.outcomes)):
             raise ValueError("INCOMPLETE_RUN")
+        if run.pins:
+            raise ValueError("PINNED_REPLAY_NOT_NEW_SKILL")
         if compile_plan(run.text)!=run.steps:
             raise ValueError("PLAN_CHANGED")
         template,kinds=derive(run.text,sample)
@@ -127,7 +129,29 @@ class SkillBook:
 
     def replay(self,name,value=""):
         row=self.get(name)
-        return PlanRun(instantiate(row["template"],row["kinds"],value))
+        run=PlanRun(instantiate(row["template"],row["kinds"],value))
+        run.pins=((row["name"],row["digest"]),)
+        return run
+
+    def check_pins(self,run):
+        for name,digest in run.pins:
+            if self.get(name)["digest"]!=digest:
+                raise ValueError("SKILL_PIN_CHANGED")
+        return True
+
+    def compose(self, bindings):
+        if not isinstance(bindings,(tuple,list)) or not 2<=len(bindings)<=3:
+            raise ValueError("COMPOSITION_COUNT")
+        parts=[]
+        pins=[]
+        for name,value in bindings:
+            run=self.replay(name,value)
+            parts.append(run.text)
+            pins.extend(run.pins)
+        combined=PlanRun("\n".join(parts))
+        combined.pins=tuple(pins)
+        self.check_pins(combined)
+        return combined
 
     def revoke(self,name):
         with self.db:

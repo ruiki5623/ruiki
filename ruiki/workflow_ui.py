@@ -6,6 +6,7 @@ from .workflow import PlanRun, find_files, read_library, suggest_plan
 from .desktop import open_browser, CHATGPT
 from .personal import wikipedia,youtube
 from .skills_r27 import SkillBook
+from .result_check import check_result
 
 
 def open_panel(parent, data_path, initial=""):
@@ -37,6 +38,7 @@ def open_panel(parent, data_path, initial=""):
     pool=ThreadPoolExecutor(max_workers=1)
     pending=[None]
     closed=[False]
+    awaiting=[None]
 
     def output(text):
         result.configure(state="normal")
@@ -56,13 +58,15 @@ def open_panel(parent, data_path, initial=""):
             summary.set("Chưa lập kế hoạch.")
             nextbtn.configure(state="disabled")
             save_skill_btn.configure(state="disabled")
+            observe_btn.configure(state="disabled")
             return
         for i,s in enumerate(p.steps):
             tag="OK" if i<p.cursor else "NEXT" if i==p.cursor and p.state=="READY" else "—"
             planlist.insert("end",f"{i+1}. [{tag}] {s.kind}: {s.value}")
         summary.set(f"Trạng thái: {p.state} · {p.cursor}/{len(p.steps)} bước đã báo hoàn tất · {p.elapsed_seconds:.2f}s xử lý")
         nextbtn.configure(state="normal" if p.state=="READY" and pending[0] is None else "disabled")
-        save_skill_btn.configure(state="normal" if p.state=="DONE" and pending[0] is None else "disabled")
+        save_skill_btn.configure(state="normal" if p.state=="DONE" and not p.pins and pending[0] is None else "disabled")
+        observe_btn.configure(state="normal" if awaiting[0] is not None and p.state=="RUNNING" else "disabled")
 
     def guard(fn):
         try:
@@ -71,7 +75,7 @@ def open_panel(parent, data_path, initial=""):
             messagebox.showerror("Ruiki",str(exc),parent=w)
 
     def busy(value):
-        for b in (preview,ai,stopbtn,load_skill_btn,revoke_skill_btn):
+        for b in (preview,ai,stopbtn,load_skill_btn,revoke_skill_btn,compose_btn):
             b.configure(state="disabled" if value else "normal")
         nextbtn.configure(state="disabled")
         save_skill_btn.configure(state="disabled")
@@ -101,6 +105,8 @@ def open_panel(parent, data_path, initial=""):
         w.after(100,poll)
 
     def prepare():
+        if awaiting[0] is not None:
+            raise ValueError("OBSERVATION_PENDING")
         plan[0]=None
         clear()
         render()
@@ -108,6 +114,8 @@ def open_panel(parent, data_path, initial=""):
         render()
 
     def proposal():
+        if awaiting[0] is not None:
+            raise ValueError("OBSERVATION_PENDING")
         task=editor.get("1.0","end-1c")
         if not messagebox.askokcancel("Local model","Gửi yêu cầu này tới model local ở 127.0.0.1:8080 để đề xuất kế hoạch? Không thực thi.",parent=w):
             return
@@ -121,6 +129,7 @@ def open_panel(parent, data_path, initial=""):
         async_run(lambda:suggest_plan(task),done,lambda e:output("Không lập được kế hoạch: "+str(e)))
 
     def finish(text,success=True):
+        awaiting[0]=None
         plan[0].finish(success,text)
         output(text)
         render()
@@ -143,19 +152,35 @@ def open_panel(parent, data_path, initial=""):
                 return
         if not messagebox.askokcancel("Xác nhận bước",s.kind+": "+s.value+("\nThư mục: "+directory if directory else ""),parent=w):
             return
+        if p.pins:
+            try:
+                with SkillBook(skillpath) as book:
+                    book.check_pins(p)
+            except Exception:
+                p.stop()
+                render()
+                raise
         p.begin()
         clear()
         render()
         try:
             if s.kind=="open":
-                finish(open_browser(s.value))
+                awaiting[0]=open_browser(s.value)
+                output(awaiting[0]+"\nQuan sát trang đã mở, rồi bấm Xác nhận kết quả.")
+                render()
             elif s.kind=="ask":
                 w.clipboard_clear()
                 w.clipboard_append(s.value)
                 w.update_idletasks()
-                finish(open_browser(CHATGPT)+" Câu hỏi đã copy; tự dán và gửi.")
+                awaiting[0]=open_browser(CHATGPT)+" Câu hỏi đã copy; tự dán và gửi."
+                output(awaiting[0]+"\nKiểm tra câu hỏi đã chuẩn bị và trang đích, rồi bấm Xác nhận kết quả.")
+                render()
             elif s.kind in ("note","notes"):
                 def memory_done(value):
+                    check=check_result(s,value)
+                    if not check.ok:
+                        finish(check.label+": "+check.detail,False)
+                        return
                     if s.kind=="note":
                         if value is None:
                             finish("UNKNOWN: không có ghi chú hiện hành.")
@@ -166,12 +191,20 @@ def open_panel(parent, data_path, initial=""):
                 async_run(lambda:read_library(data_path,s),memory_done,lambda e:finish("Lỗi: "+str(e),False))
             elif s.kind=="files":
                 def files_done(value):
+                    check=check_result(s,value,root=directory)
+                    if not check.ok:
+                        finish(check.label+": "+check.detail,False)
+                        return
                     text=show_rows([{"title":x,"summary":"Đường dẫn file","path":x} for x in value["paths"]])
-                    finish(f"Đã xem {value['scanned']} mục; lỗi={value['errors']}; complete={value['complete']}\n\n"+text)
+                    finish(f"{check.label}: {check.detail}\nĐã xem {value['scanned']} mục; lỗi={value['errors']}; complete={value['complete']}\n\n"+text)
                 async_run(lambda:find_files(directory,s.value),files_done,lambda e:finish("Lỗi: "+str(e),False))
             elif s.kind in ("wiki","videos"):
                 def web_done(items):
-                    finish(show_rows(items))
+                    check=check_result(s,items)
+                    if not check.ok:
+                        finish(check.label+": "+check.detail,False)
+                        return
+                    finish(check.label+": "+check.detail+"\n\n"+show_rows(items))
                 async_run(lambda:wikipedia(s.value) if s.kind=="wiki" else youtube(s.value),web_done,lambda e:finish("Lỗi: "+str(e),False))
             else:
                 raise ValueError("UNKNOWN_STEP")
@@ -208,11 +241,23 @@ def open_panel(parent, data_path, initial=""):
     nextbtn=ttk.Button(buttons,text="Thực hiện bước tiếp",command=lambda:guard(run_next),state="disabled")
     nextbtn.pack(side="left",padx=3)
     def stop():
+        if awaiting[0] is not None:
+            finish("Đã dừng khi chưa xác nhận kết quả.",False)
+            return
         if plan[0] is not None:
             plan[0].stop()
             render()
     stopbtn=ttk.Button(buttons,text="Dừng",command=lambda:guard(stop))
     stopbtn.pack(side="left",padx=3)
+    def observe():
+        if awaiting[0] is None or plan[0] is None or plan[0].state!="RUNNING":
+            return
+        answer=messagebox.askyesnocancel("Kết quả thực tế","Bước vừa rồi đạt mục tiêu đã hiển thị? Với hỏi ChatGPT chỉ xác nhận trang mở và câu hỏi chuẩn bị đúng, không xác nhận đã gửi hay có phản hồi.",parent=w)
+        if answer is not None:
+            finish(("OWNER_OBSERVED: " if answer else "OWNER_FAILED: ")+awaiting[0],answer)
+
+    observe_btn=ttk.Button(buttons,text="Xác nhận kết quả",command=lambda:guard(observe),state="disabled")
+    observe_btn.pack(side="left",padx=3)
     skillbar=ttk.Frame(frame)
     skillbar.pack(fill="x",pady=4)
     skillpath=Path(data_path).with_name("r27-skills.db")
@@ -241,6 +286,8 @@ def open_panel(parent, data_path, initial=""):
         return simpledialog.askstring(title,"Tên chính xác:\n"+"\n".join(names),parent=w)
 
     def load_skill():
+        if awaiting[0] is not None:
+            raise ValueError("OBSERVATION_PENDING")
         name=select_skill("Chọn kỹ năng")
         if name is None:
             return
@@ -254,10 +301,14 @@ def open_panel(parent, data_path, initial=""):
             replay=book.replay(name,value)
         editor.delete("1.0","end")
         editor.insert("1.0",replay.text)
-        prepare()
+        plan[0]=replay
+        clear()
+        render()
         summary.set("Kỹ năng đã nạp; kiểm tra và xác nhận từng bước như nhiệm vụ mới.")
 
     def revoke_skill():
+        if awaiting[0] is not None:
+            raise ValueError("OBSERVATION_PENDING")
         name=select_skill("Thu hồi kỹ năng")
         if name is not None and messagebox.askyesno("Thu hồi","Ngừng nạp lại kỹ năng "+name+"? Lịch sử vẫn còn.",parent=w):
             with SkillBook(skillpath) as book:
@@ -273,6 +324,34 @@ def open_panel(parent, data_path, initial=""):
     load_skill_btn.pack(side="left",padx=3)
     revoke_skill_btn=ttk.Button(skillbar,text="Thu hồi kỹ năng",command=lambda:guard(revoke_skill))
     revoke_skill_btn.pack(side="left",padx=3)
+    def compose_skills():
+        if awaiting[0] is not None:
+            raise ValueError("OBSERVATION_PENDING")
+        bindings=[]
+        for index in range(3):
+            name=select_skill("Kỹ năng "+str(index+1)+" (Hủy sau 2 mục để ghép)")
+            if name is None:
+                if len(bindings)>=2:
+                    break
+                return
+            with SkillBook(skillpath) as book:
+                row=book.get(name)
+            value=""
+            if row["sample"]:
+                value=simpledialog.askstring("Tham số",name+" — mẫu: "+row["sample"],parent=w)
+                if value is None:
+                    return
+            bindings.append((name,value))
+        with SkillBook(skillpath) as book:
+            combined=book.compose(bindings)
+        editor.delete("1.0","end")
+        editor.insert("1.0",combined.text)
+        plan[0]=combined
+        clear()
+        render()
+        summary.set("Đã ghép kỹ năng; kiểm tra hiệu lực trước mỗi bước. Không tự lưu thành kỹ năng độc lập.")
+    compose_btn=ttk.Button(skillbar,text="Ghép kỹ năng",command=lambda:guard(compose_skills))
+    compose_btn.pack(side="left",padx=3)
     ttk.Button(frame,text="Mở nguồn / copy đường dẫn file đã chọn",command=lambda:guard(open_selected)).pack(anchor="w")
     def close():
         closed[0]=True

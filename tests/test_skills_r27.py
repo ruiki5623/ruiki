@@ -77,3 +77,27 @@ class SkillsTests(TestCase):
             b.save("a",p,observed=True)
             with mock.patch("ruiki.skills_r27.MAX_SKILLS",1),self.assertRaisesRegex(ValueError,"SKILL_QUOTA"):
                 b.save("b",p,observed=True)
+
+    def test_compose_pins_and_revoke(self):
+        with TemporaryDirectory() as tmp, SkillBook(Path(tmp)/"skills.db") as b:
+            b.save("a",completed("tìm file ESP32"),sample="ESP32",observed=True)
+            b.save("b",completed("tra wikipedia PWM"),sample="PWM",observed=True)
+            run=b.compose([("a","Arduino"),("b","UART")])
+            self.assertEqual(run.steps,(Step("files","Arduino"),Step("wiki","UART")))
+            self.assertEqual(run.state,"READY")
+            self.assertEqual(len(run.pins),2)
+            self.assertTrue(b.check_pins(run))
+            while run.state=="READY":
+                run.begin()
+                run.finish(True,"fixture")
+            with self.assertRaisesRegex(ValueError,"PINNED_REPLAY_NOT_NEW_SKILL"):
+                b.save("c",run,observed=True)
+            b.revoke("b")
+            with self.assertRaisesRegex(ValueError,"SKILL_NOT_ACTIVE"):
+                b.check_pins(run)
+
+    def test_compose_bounded(self):
+        with TemporaryDirectory() as tmp, SkillBook(Path(tmp)/"skills.db") as b:
+            b.save("a",completed("\n".join(["mở youtube"]*4)),observed=True)
+            with self.assertRaises(ValueError):
+                b.compose([("a",""),("a","")])
