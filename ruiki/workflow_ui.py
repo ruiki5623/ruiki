@@ -2,7 +2,7 @@
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import webbrowser
-from .workflow import PlanRun, find_files, read_library, suggest_plan
+from .workflow import PlanRun, find_files, read_library, deterministic_proposal, model_proposal
 from .desktop import open_browser, CHATGPT
 from .personal import wikipedia,youtube
 from .skills_r27 import SkillBook
@@ -131,16 +131,23 @@ def open_panel(parent, data_path, initial=""):
         if awaiting[0] is not None:
             raise ValueError("OBSERVATION_PENDING")
         task=editor.get("1.0","end-1c")
-        if not messagebox.askokcancel("Local model","Gửi yêu cầu này tới model local ở 127.0.0.1:8080 để đề xuất kế hoạch? Không thực thi.",parent=w):
+        def done(proposal):
+            editor.delete("1.0","end")
+            editor.insert("1.0",proposal.text)
+            prepare()
+            usage=proposal.usage or {}
+            tokens=" / ".join(str(usage.get(k,"UNKNOWN")) for k in ("prompt_tokens","completion_tokens","total_tokens"))
+            summary.set(f"{proposal.route} · {proposal.model_requests} lượt model · {proposal.elapsed_seconds:.3f}s · token in/out/total: {tokens}. Kiểm tra trước khi thực hiện.")
+        direct=deterministic_proposal(task)
+        if direct is not None:
+            done(direct)
+            return
+        if not messagebox.askokcancel("Local model","Không khớp lệnh chuẩn. Gửi yêu cầu tới model local 127.0.0.1:8080 để đề xuất kế hoạch? Không thực thi.",parent=w):
             return
         plan[0]=None
         clear()
-        def done(text):
-            editor.delete("1.0","end")
-            editor.insert("1.0",text)
-            prepare()
-            summary.set("AI đã đề xuất. Kiểm tra kỹ từng bước trước khi thực hiện.")
-        async_run(lambda:suggest_plan(task),done,lambda e:output("Không lập được kế hoạch: "+str(e)))
+        render()
+        async_run(lambda:model_proposal(task),done,lambda e:output("Không lập được kế hoạch: "+type(e).__name__))
 
     def finish(text,success=True,code=None):
         awaiting[0]=None
@@ -217,7 +224,7 @@ def open_panel(parent, data_path, initial=""):
                         finish(check.label+": "+check.detail,False,check.label)
                         return
                     text=show_rows([{"title":x,"summary":"Đường dẫn file","path":x} for x in value["paths"]])
-                    finish(f"{check.label}: {check.detail}\nĐã xem {value['scanned']} mục; lỗi={value['errors']}; complete={value['complete']}\n\n"+text)
+                    finish(f"{check.label}: {check.detail}\nĐã xem {value['scanned']} mục; entry.stat={value['entry_metadata_checks']}; lỗi={value['errors']}; complete={value['complete']}\n\n"+text)
                 async_run(lambda:find_files(directory,s.value),files_done,failed)
             elif s.kind in ("wiki","videos"):
                 def web_done(items):
@@ -257,7 +264,7 @@ def open_panel(parent, data_path, initial=""):
 
     preview=ttk.Button(buttons,text="Lập kế hoạch",command=lambda:guard(prepare))
     preview.pack(side="left",padx=3)
-    ai=ttk.Button(buttons,text="AI đề xuất",command=lambda:guard(proposal))
+    ai=ttk.Button(buttons,text="Tự chọn cách lập kế hoạch",command=lambda:guard(proposal))
     ai.pack(side="left",padx=3)
     nextbtn=ttk.Button(buttons,text="Thực hiện bước tiếp",command=lambda:guard(run_next),state="disabled")
     nextbtn.pack(side="left",padx=3)

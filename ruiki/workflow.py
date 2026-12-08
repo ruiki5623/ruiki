@@ -6,11 +6,12 @@ import os
 from pathlib import Path
 import re
 import stat
+import sqlite3
 from time import monotonic
 from uuid import uuid4
 from .adapter import strict_json, MAX_REQUEST, MAX_RESPONSE
 from .desktop import parse_command
-from .personal import bounded, key_name, Library
+from .personal import bounded, key_name, Library, current_note, search_notes
 
 MAX_STEPS = 6
 MAX_RECOVERIES = 2
@@ -135,7 +136,8 @@ def find_files(root, query, *, max_entries=MAX_ENTRIES, max_seconds=MAX_SCAN_SEC
     root = root.resolve(strict=True)
     queue = [root]
     hits = []
-    scanned = errors = 0
+    scanned = errors = metadata_checks = 0
+    needle = query.casefold()
     limited = False
     deadline = monotonic()+max_seconds
     while queue and not limited:
@@ -151,13 +153,20 @@ def find_files(root, query, *, max_entries=MAX_ENTRIES, max_seconds=MAX_SCAN_SEC
                         break
                     scanned += 1
                     try:
+                        # Only stat possible traversal targets and name matches.
+                        # Retain reparse checks before descending or returning hits.
+                        possible_dir = entry.is_dir(follow_symlinks=False)
+                        matches = needle in entry.name.casefold()
+                        if not possible_dir and not matches:
+                            continue
+                        metadata_checks += 1
                         info = entry.stat(follow_symlinks=False)
                         if _reparse(info):
                             continue
                         path = Path(entry.path)
                         if stat.S_ISDIR(info.st_mode):
                             queue.append(path)
-                        elif stat.S_ISREG(info.st_mode) and query.casefold() in entry.name.casefold():
+                        elif stat.S_ISREG(info.st_mode) and matches:
                             hits.append(str(path))
                             if len(hits) >= MAX_HITS:
                                 limited = True
@@ -169,21 +178,26 @@ def find_files(root, query, *, max_entries=MAX_ENTRIES, max_seconds=MAX_SCAN_SEC
         if monotonic() >= deadline:
             limited = True
     return {"paths":sorted(hits,key=str.casefold),"scanned":scanned,
-            "errors":errors,"complete":not limited and not errors,"root":str(root)}
+            "errors":errors,"complete":not limited and not errors,"root":str(root),
+            "entry_metadata_checks":metadata_checks}
 
 
 def read_library(path, step):
     path=Path(path)
-    path.parent.mkdir(parents=True,exist_ok=True)
-    lib=Library(path)
-    try:
-        if step.kind == "note":
-            return lib.get(step.value)
-        if step.kind == "notes":
-            return lib.search(step.value)
+    if step.kind not in ("note","notes"):
         raise ValueError("NOT_LIBRARY_STEP")
-    finally:
+    # Preserve first-use behavior; existing libraries bypass schema setup.
+    if not path.exists():
+        path.parent.mkdir(parents=True,exist_ok=True)
+        lib=Library(path)
         lib.close()
+    db=sqlite3.connect(path.resolve(strict=True).as_uri()+"?mode=ro",uri=True,timeout=3)
+    db.row_factory=sqlite3.Row
+    try:
+        db.execute("PRAGMA query_only=ON")
+        return current_note(db,step.value) if step.kind=="note" else search_notes(db,step.value)
+    finally:
+        db.close()
 
 
 def parse_suggestion(text):
@@ -199,8 +213,34 @@ def parse_suggestion(text):
     return result
 
 
+@dataclass(frozen=True)
+class PlanProposal:
+    text: str
+    route: str
+    elapsed_seconds: float
+    model_requests: int
+    usage: dict | None
+
+
+def deterministic_proposal(task):
+    """A valid canonical plan needs no model; unsupported input is not executed."""
+    start=monotonic()
+    try:
+        compile_plan(task)
+    except ValueError:
+        return None
+    return PlanProposal(task.strip(),"deterministic",max(0.0,monotonic()-start),0,
+                        {"prompt_tokens":0,"completion_tokens":0,"total_tokens":0})
+
+
 def suggest_plan(task):
+    """Compatibility wrapper: explicitly request a model proposal."""
+    return model_proposal(task).text
+
+
+def model_proposal(task):
     """Loopback model proposes canonical commands. No note/file/clipboard disclosure."""
+    started=monotonic()
     bounded(task, 2048)
     prompt = ('Convert the user request into ONLY JSON {"steps":["command", ...]} of 1 to 6 lines. '
               'Allowed commands: mở youtube; mở nhạc TITLE; mở video YOUTUBE_URL_OR_ID; '
@@ -239,4 +279,6 @@ def suggest_plan(task):
         bounded(content,MAX_PLAN*2)
     except (KeyError,TypeError,AttributeError):
         raise ValueError("MODEL_RESPONSE") from None
-    return parse_suggestion(content)
+    from .chat import usage
+    text=parse_suggestion(content)
+    return PlanProposal(text,"local_model",max(0.0,monotonic()-started),1,usage(doc))

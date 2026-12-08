@@ -56,6 +56,20 @@ def current_note(db,key):
     return dict(row) if row else None
 
 
+def search_notes(db, query):
+    query = bounded(query, 512)
+    # Quote literal terms, do not pass FTS operators from user input.
+    terms = re.findall(r"\w+", query, re.UNICODE)[:12]
+    if not terms:
+        raise ValueError("SEARCH_TERMS_REQUIRED")
+    match = " AND ".join('"' + t + '"' for t in terms)
+    return [dict(r) for r in db.execute(
+        "SELECT r.id,r.key,r.source,r.digest,r.recorded,substr(r.body,1,320) AS preview FROM idx "
+        "JOIN current c ON idx.key=c.key JOIN revisions r ON r.id=c.revision "
+        "WHERE idx MATCH ? AND r.revoked=0 ORDER BY bm25(idx),r.id LIMIT 20",(match,))]
+
+
+
 class Library:
     """Append-only revisions, one active revision per exact key, local plaintext."""
     def __init__(self, path):
@@ -121,16 +135,7 @@ class Library:
         return [dict(r) for r in self.db.execute("SELECT * FROM revisions WHERE key=? ORDER BY id DESC LIMIT 50", (key_name(key),))]
 
     def search(self, query):
-        query = bounded(query, 512)
-        # Quote literal terms, do not pass FTS operators from user input.
-        terms = re.findall(r"\w+", query, re.UNICODE)[:12]
-        if not terms:
-            raise ValueError("SEARCH_TERMS_REQUIRED")
-        match = " AND ".join('"' + t + '"' for t in terms)
-        return [dict(r) for r in self.db.execute(
-            "SELECT r.id,r.key,r.source,r.digest,r.recorded,substr(r.body,1,320) AS preview FROM idx "
-            "JOIN current c ON idx.key=c.key JOIN revisions r ON r.id=c.revision "
-            "WHERE idx MATCH ? AND r.revoked=0 ORDER BY bm25(idx),r.id LIMIT 20",(match,))]
+        return search_notes(self.db,query)
 
 
 class _Plain(HTMLParser):
