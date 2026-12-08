@@ -163,8 +163,10 @@ def _get_json(host, path, params):
         if not isinstance(obj,dict):
             raise ValueError("PROVIDER_SCHEMA")
         return obj
-    except (OSError,http.client.HTTPException,json.JSONDecodeError,UnicodeError) as exc:
-        raise ValueError("PROVIDER_TRANSPORT_OR_JSON") from None
+    except (OSError,http.client.HTTPException):
+        raise ValueError("PROVIDER_TRANSPORT") from None
+    except (json.JSONDecodeError,UnicodeError,RecursionError):
+        raise ValueError("PROVIDER_JSON") from None
     finally:
         conn.close()
 

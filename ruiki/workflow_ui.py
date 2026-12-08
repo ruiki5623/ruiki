@@ -7,6 +7,7 @@ from .desktop import open_browser, CHATGPT
 from .personal import wikipedia,youtube
 from .skills_r27 import SkillBook
 from .result_check import check_result
+from .recovery import exception_code
 
 
 def open_panel(parent, data_path, initial=""):
@@ -59,13 +60,15 @@ def open_panel(parent, data_path, initial=""):
             nextbtn.configure(state="disabled")
             save_skill_btn.configure(state="disabled")
             observe_btn.configure(state="disabled")
+            recover_btn.configure(state="disabled")
             return
         for i,s in enumerate(p.steps):
             tag="OK" if i<p.cursor else "NEXT" if i==p.cursor and p.state=="READY" else "—"
             planlist.insert("end",f"{i+1}. [{tag}] {s.kind}: {s.value}")
         summary.set(f"Trạng thái: {p.state} · {p.cursor}/{len(p.steps)} bước đã báo hoàn tất · {p.elapsed_seconds:.2f}s xử lý")
         nextbtn.configure(state="normal" if p.state=="READY" and pending[0] is None else "disabled")
-        save_skill_btn.configure(state="normal" if p.state=="DONE" and not p.pins and pending[0] is None else "disabled")
+        save_skill_btn.configure(state="normal" if p.state=="DONE" and not p.pins and not p.recovered and pending[0] is None else "disabled")
+        recover_btn.configure(state="normal" if pending[0] is None and p.recovery_advice() is not None else "disabled")
         observe_btn.configure(state="normal" if awaiting[0] is not None and p.state=="RUNNING" else "disabled")
 
     def guard(fn):
@@ -75,7 +78,7 @@ def open_panel(parent, data_path, initial=""):
             messagebox.showerror("Ruiki",str(exc),parent=w)
 
     def busy(value):
-        for b in (preview,ai,stopbtn,load_skill_btn,revoke_skill_btn,compose_btn):
+        for b in (preview,ai,stopbtn,load_skill_btn,revoke_skill_btn,compose_btn,recover_btn):
             b.configure(state="disabled" if value else "normal")
         nextbtn.configure(state="disabled")
         save_skill_btn.configure(state="disabled")
@@ -128,11 +131,18 @@ def open_panel(parent, data_path, initial=""):
             summary.set("AI đã đề xuất. Kiểm tra kỹ từng bước trước khi thực hiện.")
         async_run(lambda:suggest_plan(task),done,lambda e:output("Không lập được kế hoạch: "+str(e)))
 
-    def finish(text,success=True):
+    def finish(text,success=True,code=None):
         awaiting[0]=None
-        plan[0].finish(success,text)
-        output(text)
+        p=plan[0]
+        p.finish(success,text,failure_code=code)
+        recommendation=p.recovery_advice()
+        output(text+("\n\nKhắc phục: "+recommendation.instruction if recommendation else ""))
         render()
+
+    def failed(exc):
+        # Do not put provider exception messages or API keys in diagnostic output.
+        code=exception_code(exc)
+        finish("Lỗi: "+code,False,code)
 
     def show_rows(items):
         rows.extend(items)
@@ -179,7 +189,7 @@ def open_panel(parent, data_path, initial=""):
                 def memory_done(value):
                     check=check_result(s,value)
                     if not check.ok:
-                        finish(check.label+": "+check.detail,False)
+                        finish(check.label+": "+check.detail,False,check.label)
                         return
                     if s.kind=="note":
                         if value is None:
@@ -188,29 +198,29 @@ def open_panel(parent, data_path, initial=""):
                             finish(value["body"]+"\n\nNguồn: "+value["source"]+"\nSHA-256: "+value["digest"]+"\nGhi nhận: "+value["recorded"])
                     else:
                         finish("\n\n".join(r["key"]+" — "+r["preview"]+"\nNguồn: "+r["source"] for r in value) or "Không có kết quả.")
-                async_run(lambda:read_library(data_path,s),memory_done,lambda e:finish("Lỗi: "+str(e),False))
+                async_run(lambda:read_library(data_path,s),memory_done,failed)
             elif s.kind=="files":
                 def files_done(value):
                     check=check_result(s,value,root=directory)
                     if not check.ok:
-                        finish(check.label+": "+check.detail,False)
+                        finish(check.label+": "+check.detail,False,check.label)
                         return
                     text=show_rows([{"title":x,"summary":"Đường dẫn file","path":x} for x in value["paths"]])
                     finish(f"{check.label}: {check.detail}\nĐã xem {value['scanned']} mục; lỗi={value['errors']}; complete={value['complete']}\n\n"+text)
-                async_run(lambda:find_files(directory,s.value),files_done,lambda e:finish("Lỗi: "+str(e),False))
+                async_run(lambda:find_files(directory,s.value),files_done,failed)
             elif s.kind in ("wiki","videos"):
                 def web_done(items):
                     check=check_result(s,items)
                     if not check.ok:
-                        finish(check.label+": "+check.detail,False)
+                        finish(check.label+": "+check.detail,False,check.label)
                         return
                     finish(check.label+": "+check.detail+"\n\n"+show_rows(items))
-                async_run(lambda:wikipedia(s.value) if s.kind=="wiki" else youtube(s.value),web_done,lambda e:finish("Lỗi: "+str(e),False))
+                async_run(lambda:wikipedia(s.value) if s.kind=="wiki" else youtube(s.value),web_done,failed)
             else:
                 raise ValueError("UNKNOWN_STEP")
         except Exception as exc:
             if p.state=="RUNNING":
-                finish("Lỗi: "+str(exc),False)
+                failed(exc)
             else:
                 raise
 
@@ -352,6 +362,33 @@ def open_panel(parent, data_path, initial=""):
         summary.set("Đã ghép kỹ năng; kiểm tra hiệu lực trước mỗi bước. Không tự lưu thành kỹ năng độc lập.")
     compose_btn=ttk.Button(skillbar,text="Ghép kỹ năng",command=lambda:guard(compose_skills))
     compose_btn.pack(side="left",padx=3)
+    def recover():
+        p=plan[0]
+        if p is None or pending[0] is not None:
+            return
+        recommendation=p.recovery_advice()
+        if recommendation is None:
+            raise ValueError("RECOVERY_DENIED")
+        if not messagebox.askyesno("Khắc phục",recommendation.instruction+"\n\nCho phép chuẩn bị lại đúng bước lỗi? Bước vẫn cần xác nhận riêng; các bước thành công không chạy lại.",parent=w):
+            return
+        if p.pins:
+            with SkillBook(skillpath) as book:
+                book.check_pins(p)
+        p.recover(approved=True)
+        render()
+        output("Đã chuẩn bị thử lại bước lỗi. Bấm Thực hiện bước tiếp. Lịch sử lần thử trước được giữ trong phiên.")
+    recover_btn=ttk.Button(skillbar,text="Khắc phục lỗi",command=lambda:guard(recover),state="disabled")
+    recover_btn.pack(side="left",padx=3)
+    def show_attempts():
+        p=plan[0]
+        if p is None:
+            return
+        details=["Bước / loại / kết quả / mã lỗi / thời gian xử lý"]
+        for index,kind,ok,code,elapsed in p.attempt_log:
+            details.append(f"{index+1} · {kind} · {'OK' if ok else 'FAIL'} · {code or '—'} · {elapsed:.2f}s")
+        details.append(f"Đã dùng {len(p.recovered)}/2 lần phục hồi; thời gian xử lý gồm cả thời gian chờ quan sát.")
+        messagebox.showinfo("Lịch sử lần thử", "\n".join(details),parent=w)
+    ttk.Button(skillbar,text="Lịch sử thử",command=lambda:guard(show_attempts)).pack(side="left",padx=3)
     ttk.Button(frame,text="Mở nguồn / copy đường dẫn file đã chọn",command=lambda:guard(open_selected)).pack(anchor="w")
     def close():
         closed[0]=True

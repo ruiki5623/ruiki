@@ -12,6 +12,7 @@ from .desktop import parse_command
 from .personal import bounded, key_name, Library
 
 MAX_STEPS = 6
+MAX_RECOVERIES = 2
 MAX_PLAN = 4096
 MAX_ENTRIES = 10000
 MAX_HITS = 50
@@ -65,6 +66,9 @@ class PlanRun:
         self.state = "READY"
         self.outcomes = []
         self.pins = ()
+        self.failure_code = None
+        self.recovered = set()
+        self.attempt_log = []
         self.started = None
         self.elapsed_seconds = 0.0
 
@@ -75,21 +79,40 @@ class PlanRun:
         self.started = monotonic()
         return self.steps[self.cursor]
 
-    def finish(self, success, summary):
+    def finish(self, success, summary, *, failure_code=None):
         if self.state != "RUNNING" or type(success) is not bool:
             raise ValueError("PLAN_NOT_RUNNING")
-        self.elapsed_seconds += max(0.0, monotonic() - self.started)
+        elapsed = max(0.0, monotonic() - self.started)
+        self.elapsed_seconds += elapsed
         self.started = None
+        self.failure_code = None if success else failure_code
         self.outcomes.append((self.cursor, success, str(summary)[:512]))
+        self.attempt_log.append((self.cursor, self.steps[self.cursor].kind, success, self.failure_code, elapsed))
         if success:
             self.cursor += 1
             self.state = "DONE" if self.cursor == len(self.steps) else "READY"
         else:
             self.state = "STOPPED"
 
+    def recovery_advice(self):
+        if self.state!="STOPPED" or self.cursor>=len(self.steps) or self.cursor in self.recovered or len(self.recovered)>=MAX_RECOVERIES:
+            return None
+        if not self.outcomes or self.outcomes[-1][0]!=self.cursor or self.outcomes[-1][1] is not False:
+            return None
+        from .recovery import advice
+        return advice(self.steps[self.cursor].kind,self.failure_code)
+
+    def recover(self, *, approved=False):
+        if approved is not True or self.recovery_advice() is None:
+            raise ValueError("RECOVERY_DENIED")
+        self.recovered.add(self.cursor)
+        self.failure_code=None
+        self.state="READY"
+
     def stop(self):
         if self.state not in ("READY", "STOPPED", "DONE"):
             raise ValueError("PLAN_BUSY")
+        self.failure_code=None
         self.state = "STOPPED"
 
 

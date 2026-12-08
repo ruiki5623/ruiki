@@ -18,11 +18,15 @@ def check_result(step, result, *, root=None):
         raise ValueError("STEP_REQUIRED")
     if step.kind == "files":
         try:
-            if not isinstance(result,dict) or not isinstance(result.get("paths"),list) or not 1<=len(result["paths"])<=50 or root is None:
-                return Check(False,"NOT_FOUND","Không có file khớp được báo cáo.")
+            if not isinstance(result,dict) or not isinstance(result.get("paths"),list) or len(result["paths"])>50 or root is None:
+                return Check(False,"FILE_UNVERIFIED","Kết quả tìm file không hợp lệ.")
             directory=Path(root).resolve(strict=True)
             if Path(result["root"]).resolve(strict=True)!=directory:
                 return Check(False,"SCOPE_MISMATCH","Phạm vi tìm kiếm không khớp.")
+            if not result["paths"]:
+                if result.get("complete") is True:
+                    return Check(False,"NOT_FOUND","Không tìm thấy file khớp trong phạm vi đã quét.")
+                return Check(False,"SCAN_INCOMPLETE","Chưa quét hết hoặc gặp lỗi; chưa thể kết luận không có file.")
             for value in result["paths"]:
                 path=Path(value)
                 info=path.lstat()
