@@ -11,7 +11,7 @@ import platform
 import subprocess
 import sys
 from ruiki.chat import Router
-from ruiki.desktop import SERVER_SHA
+from ruiki.desktop import SERVER_SHA, GIB, require_resources, stop_owned
 from ruiki.distill_live_d01 import evaluate
 from ruiki.goal_review_r27 import write_latest
 from scripts.diagnose_r25 import verified_install, StartupLog, Sampler
@@ -21,7 +21,6 @@ from scripts.verify import fingerprint, source_identity
 
 ROOT=Path(__file__).resolve().parents[1]
 PORT=18080
-GIB=1024**3
 REPORT_NAME="live-controlled-latest.json"
 EXPERIMENT="D01-controlled-owner-development"
 MAX_REPORT_BYTES=2*1024*1024
@@ -54,24 +53,6 @@ def launch_args(model,server,layers):
     return [str(server),"-m",str(model),"--host","127.0.0.1","--port",str(PORT),
             "-c","2048","-ngl","99","-np","1","--alias","local",
             "--jinja","--reasoning-budget","0"]
-
-
-def require_resources(res):
-    if type(res.get("available_ram_bytes")) is not int or res["available_ram_bytes"]<10*GIB:
-        raise ValueError("LOW_AVAILABLE_RAM")
-    if type(res.get("free_vram_bytes")) is not int or res["free_vram_bytes"]<5*GIB:
-        raise ValueError("LOW_FREE_VRAM")
-
-
-def stop_owned(process):
-    """Only terminate the process object this runner created."""
-    if process.poll() is None:
-        process.terminate()
-        try:
-            process.wait(timeout=10)
-        except subprocess.TimeoutExpired:
-            process.kill()
-            process.wait(timeout=10)
 
 
 def run(baseline, directory, repeats=2):

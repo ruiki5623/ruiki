@@ -5,14 +5,13 @@ import os
 from pathlib import Path
 import platform
 import shutil
-import socket
 import sqlite3
 import sys
 from tempfile import TemporaryDirectory
-from .desktop import ROOT, SERVER_SHA, chrome_path
+from .desktop import ROOT, SERVER_SHA, chrome_path, port_available, require_resources
 
 
-def preflight(baseline, *, verify_baseline=False, gui_smoke=False):
+def preflight(baseline, *, verify_baseline=False, gui_smoke=False, check_resources=False):
     checks={}
     def check(name,fn,required=True):
         try:
@@ -69,10 +68,8 @@ def preflight(baseline, *, verify_baseline=False, gui_smoke=False):
                 "server_sha256":receipt["server_sha256"],"requested_layers":layers,
                 "actual_layers":None,"model_bytes":model.stat().st_size}
     def port():
-        with socket.socket() as probe:
-            if os.name=="nt" and hasattr(socket,"SO_EXCLUSIVEADDRUSE"):
-                probe.setsockopt(socket.SOL_SOCKET,socket.SO_EXCLUSIVEADDRUSE,1)
-            probe.bind(("127.0.0.1",8080))
+        if not port_available(8080):
+            raise ValueError("PORT_BUSY")
         return "Free at probe time only"
     check("python_313",python_check)
     check("tkinter_import",tk_import)
@@ -87,6 +84,22 @@ def preflight(baseline, *, verify_baseline=False, gui_smoke=False):
     else:
         skipped("baseline_hashes","Use --verify-baseline; no model started.")
     check("loopback_8080",port,required=False)
+    if check_resources:
+        try:
+            from scripts.install import resources
+            res=resources()
+            detail={k:res.get(k) if type(res.get(k)) is int and res[k]>=0 else None
+                    for k in ("available_ram_bytes","free_vram_bytes")}
+            try:
+                require_resources(res)
+                checks["gpu_headroom"]={"status":"PASS","required":False,"detail":detail}
+            except ValueError as exc:
+                detail["reason"]=str(exc)
+                checks["gpu_headroom"]={"status":"FAIL","required":False,"detail":detail}
+        except Exception:
+            checks["gpu_headroom"]={"status":"FAIL","required":False,"detail":"RESOURCE_PROBE_FAILED"}
+    else:
+        skipped("gpu_headroom","Use --check-resources; no model started.")
     checks["chrome"]={"status":"PASS" if chrome_path() else "NOT_FOUND","required":False,
                       "detail":"Chrome detection only; default browser fallback not tested."}
     checks["uia_optional"]={"status":"DETECTED" if importlib.util.find_spec("pywinauto") else "NOT_FOUND",

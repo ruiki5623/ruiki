@@ -115,19 +115,66 @@ def save_new_sketch(path, text):
     return path
 
 
+GIB = 1024**3
+
+
+def require_resources(res):
+    """Minimum observed headroom for the existing pinned GPU configuration."""
+    if type(res.get("available_ram_bytes")) is not int or res["available_ram_bytes"]<10*GIB:
+        raise ValueError("LOW_AVAILABLE_RAM")
+    if type(res.get("free_vram_bytes")) is not int or res["free_vram_bytes"]<5*GIB:
+        raise ValueError("LOW_FREE_VRAM")
+
+
+def port_available(port):
+    """Advisory loopback bind probe; not a reservation or endpoint identity."""
+    with socket.socket() as sock:
+        if os.name=="nt" and hasattr(socket,"SO_EXCLUSIVEADDRUSE"):
+            sock.setsockopt(socket.SOL_SOCKET,socket.SO_EXCLUSIVEADDRUSE,1)
+        try:
+            sock.bind(("127.0.0.1",port))
+        except OSError:
+            return False
+    return True
+
+
+def stop_owned(process):
+    """Only terminate the process object this runner created."""
+    if process.poll() is None:
+        process.terminate()
+        try:
+            process.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait(timeout=10)
+
+
 def start_model(baseline):
     """Reuse pinned installation, without modifying it or downloading anything."""
     from scripts.diagnose_r25 import verified_install
+    from scripts.install import resources
+    from scripts.setup_windows import wait_ready
     model, server, layers, receipt = verified_install(Path(baseline).resolve(strict=True))
     if receipt.get("server_sha256") != SERVER_SHA or layers != 99:
         raise ValueError("BASELINE_RUNTIME_MISMATCH")
-    with socket.socket() as probe:
-        probe.bind(("127.0.0.1", 8080))
+    require_resources(resources())
+    if not port_available(8080):
+        raise ValueError("PORT_BUSY")
     args = [str(server), "-m", str(model), "--host", "127.0.0.1", "--port", "8080",
             "-c", "2048", "-ngl", "99", "-np", "1", "--alias", "local",
             "--jinja", "--reasoning-budget", "0"]
-    print("Starting verified baseline runtime; requested GPU layers=99. Close this console to stop.", flush=True)
-    return subprocess.run(args, cwd=server.parent, shell=False).returncode
+    print("Starting verified baseline files; requested GPU layers=99. Waiting for health check.", flush=True)
+    process = subprocess.Popen(args, cwd=server.parent, shell=False)
+    try:
+        wait_ready(process,8080)
+        if process.poll() is not None:
+            raise ValueError("SERVER_EXIT")
+        print("Loopback health check passed; model quality and actual offload not verified. Ctrl+C to stop.", flush=True)
+        return process.wait()
+    except KeyboardInterrupt:
+        return 130
+    finally:
+        stop_owned(process)
 
 
 def console(args):
@@ -346,13 +393,14 @@ def main():
     group.add_argument("--preflight", action="store_true")
     p.add_argument("--verify-baseline", action="store_true", help="read and verify existing model/runtime hashes during preflight")
     p.add_argument("--gui-smoke", action="store_true", help="construct a Tk root during preflight")
+    p.add_argument("--check-resources", action="store_true", help="observe RAM/VRAM headroom without starting the model")
     a = p.parse_args()
-    if (a.verify_baseline or a.gui_smoke) and not a.preflight:
-        p.error("--verify-baseline and --gui-smoke require --preflight")
+    if (a.verify_baseline or a.gui_smoke or a.check_resources) and not a.preflight:
+        p.error("preflight options require --preflight")
     try:
         if a.preflight:
             from .preflight_r27 import report
-            return report(a.baseline,verify_baseline=a.verify_baseline,gui_smoke=a.gui_smoke)
+            return report(a.baseline,verify_baseline=a.verify_baseline,gui_smoke=a.gui_smoke,check_resources=a.check_resources)
         if a.start_model:
             return start_model(a.baseline)
         if a.command is not None:
