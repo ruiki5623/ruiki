@@ -21,3 +21,7 @@ python -B -m ruiki.goal_review_r27 --profile --samples 40 --output reports/disti
 Run without --output for stdout only. Review exit code and FAIL status. Test command: python -B -m unittest discover -s tests -v.
 
 Next gate: representative owner PC latency and actual Qwen model paired quality/token measurements, including recovery cost; secure live storage still blocked. No release merge, holdout access or automatic promotion.
+
+## Follow-up decision
+
+See [evidence-driven rollback and local probe](distillation-decision.md): measured CI latency did not justify choosing batch snapshot as default; sequential context preparation restored on development branch.

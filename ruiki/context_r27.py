@@ -4,7 +4,7 @@ from hashlib import sha256
 from pathlib import Path
 from .memory import envelope, encode
 from .personal import bounded
-from .snapshot_r27 import eligible,batch_snapshot
+from .snapshot_r27 import eligible,snapshot_notes
 from .skills_r27 import SkillBook
 from .chat import Router,adaptive_reply
 from .planner_budget import model_slot
@@ -42,7 +42,7 @@ def prepare(path,skillpath,run,query):
     if not 1<=len(keys)<=MAX_KEYS:
         raise ValueError("CONTEXT_KEY_LIMIT")
     check_pins(skillpath,run)
-    data=batch_snapshot(path,run)
+    data=snapshot_notes(path,run)
     if data["status"]!="PASS" or data["missing"]:
         raise ValueError("CONTEXT_MISSING_OR_REVOKED")
     notes=[]
@@ -66,7 +66,7 @@ def prepare(path,skillpath,run,query):
     check_pins(skillpath,run)
     return ContextPack(query,keys,memory,sha256(memory).hexdigest(),
                        len(run.steps),data["actual_reads"],duplicate_bytes,
-                       tuple(run.pins),data["sql_selects"])
+                       tuple(run.pins),data["actual_reads"])
 
 
 def ask(path,skillpath,run,pack,*,approved=False):

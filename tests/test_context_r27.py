@@ -33,20 +33,22 @@ class ContextTests(TestCase):
         self.assertEqual(data["notes"][0]["body"],"OMEGA-52; 12 V; chỉ khi nguồn ổn định")
         self.assertEqual(data["notes"][0]["source"],"user")
         self.assertNotIn(b"not selected",pack.memory)
-    def test_batch_context_parity_and_count(self):
+    def test_default_context_parity_and_count(self):
         from ruiki.memory import envelope
         from ruiki.snapshot_r27 import snapshot_notes
         self.put("second","thử nghiệm 42 °C")
         run=PlanRun("đọc ghi chú device\nđọc ghi chú second\nđọc ghi chú device\nđọc ghi chú second")
         before=self.notes.read_bytes()
         old=snapshot_notes(self.notes,run)
-        pack=c.prepare(self.notes,self.skills,run,"question")
+        with mock.patch.object(c,"snapshot_notes",wraps=snapshot_notes) as selected:
+            pack=c.prepare(self.notes,self.skills,run,"question")
+            selected.assert_called_once_with(self.notes,run)
         notes=[{"key":k,"revision":r["id"],"body":r["body"],"source":r["source"],
                 "source_digest":r["digest"],"recorded":r["recorded"]}
                for k,r in old["rows"].items()]
         self.assertEqual(pack.memory,envelope(notes))
         self.assertEqual(pack.duplicate_bytes,len(envelope(notes+notes))-len(envelope(notes)))
-        self.assertEqual((pack.requested_reads,pack.actual_reads,pack.sql_selects),(4,2,1))
+        self.assertEqual((pack.requested_reads,pack.actual_reads,pack.sql_selects),(4,2,2))
         self.assertEqual(self.notes.read_bytes(),before)
         with mock.patch.object(c,"Router") as router:
             router.return_value.route.return_value={"reply":{"kind":"answer","text":"fixture"}}
