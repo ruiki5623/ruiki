@@ -455,7 +455,7 @@ def execute_confirmed(runtime,doc,confirmed):
     return runtime.task(goal,goal,values,{GUARD[goal]:True})
 
 
-def shell(router=None, stdin=None, stdout=None, *, session=None, memory_context=None, grounded_calculations=False, on_input=None):
+def shell(router=None, stdin=None, stdout=None, *, session=None, memory_context=None, grounded_calculations=False, on_input=None, product_plan=None):
     if type(grounded_calculations) is not bool or (grounded_calculations and router is None):
         raise ValueError('GROUNDING_MODE')
     if memory_context is not None and (not isinstance(memory_context,MemoryContext) or not getattr(router,'adaptive',False)): raise ValueError('MEMORY_CONTEXT')
@@ -495,6 +495,11 @@ def shell(router=None, stdin=None, stdout=None, *, session=None, memory_context=
                 task=line.strip()
                 if not task: continue
                 try:
+                    if product_plan is not None:
+                        if task=='/reset':
+                            product_plan.clear()
+                        if product_plan.command(task,lambda data:say(json.dumps(data,ensure_ascii=False)),read):
+                            continue
                     if task.startswith('/recall '):
                         if memory_context is None: raise ValueError('MEMORY_DISABLED')
                         query=task.split(maxsplit=1)[1]

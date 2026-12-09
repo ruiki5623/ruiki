@@ -68,3 +68,24 @@ ciphertext. No secure erasure or audit of OS swap/server logs. Live SQLite
 security, key lifecycle, desktop checkpoint UI and real model gates remain
 blocked. Cryptographic tests run only if the existing optional backend is
 available; do not infer crypto validation from a skipped CI test.
+
+## Candidate 04 — bounded product planning
+
+Both CLI and desktop share the same PlanRun through ProductPlan. Explicit
+commands: /plan tìm file NAME | tìm file OTHER (canonical steps); /plan-ai
+TASK uses the existing deterministic planner first, then bounded model
+planner at the configured default 8080/local only. Model proposals outside
+file-name lookup are rejected before approval. /plan-scope ABSOLUTE_PATH
+chooses a directory after preview; /plan-next previews and confirms each
+step. /plan-status, /plan-pause, /plan-resume, /plan-stop, /plan-recover use
+existing state machine and fixed recovery advice. File lookup checks scope,
+name and existence, not contents. Partial results are not completion.
+Optional /plan-goal SUBJECT pins the existing numeric criterion revisions
+before the first attempt, and requires MET_REPORTED for each next/resume/
+recover command. Missing/violated criteria or revision changes block the
+step; no sensor or semantic goal verification. This is a conservative
+prerequisite gate, not an automatic planner of goal-achieving actions.
+No model access to local paths/results, no network actions, note DB, shell
+execution, or automatic retries. File scan has existing limits and TOCTOU
+limitations; user selects a trusted synthetic directory. Paths are displayed
+only in current session; plans are not persisted. /reset clears plan.
