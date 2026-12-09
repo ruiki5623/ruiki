@@ -26,3 +26,7 @@ jobs:
         if: github.ref_name == 'r27/goal-optimization'
       - run: python -B -m ruiki.distill_d01
         if: github.ref_name == 'r27/goal-optimization'
+      - run: python -B -m ruiki.distill_d02
+        if: github.ref_name == 'r27/goal-optimization'
+      - run: python -B -m ruiki.feedback_d06
+        if: github.ref_name == 'r27/goal-optimization'
