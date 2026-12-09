@@ -1,4 +1,4 @@
-# Ruiki — Research lead pool (253 candidates)
+# Ruiki — Research lead pool (254 candidates)
 
 > **2026-12-06 research reset:** Priority labels and prior source-verification counts below are historical, not a current selection decision. See [Research reset v2](research-reset-v2.md) for problem-first evidence and experiment ordering. No entries are approved dependencies. Original IDs are preserved for provenance.
 
@@ -409,3 +409,12 @@ R26c-C00/C01/C02 vẫn là đường găng. Không thay Core, baseline, runtime,
 | R253 | [microsoft/FreeHand](https://github.com/microsoft/FreeHand) | Minimal ReAct harness, model-managed context, resource meter; đối chứng mức hỗ trợ phù hợp theo năng lực model | STUDY-P0 | Chủ dự án; [paper](https://arxiv.org/abs/2612.02442) và upstream README | E1 sơ bộ; chưa pin/audit/reproduce |
 
 Freehand báo cáo lợi ích với frontier models, trong khi workflow định sẵn có thể giúp model yếu. Không chuyển kết quả sang Qwen3.5-4B hoặc suy ra shell toàn quyền là an toàn. R27 áp dụng ý tưởng vòng lặp ngắn và đồng hồ thời gian xử lý từng bước; không sao chép upstream, không đưa Bash tự do hoặc quyền tự sửa context/policy vào host. Đối chứng đề xuất (NOT RUN): command deterministic vs typed planner vs minimal harness giới hạn quyền, cùng model/fixture/budget; đo task success, sai mục tiêu, số tool call, latency, token, peak RAM/VRAM và quyền hạn. Chỉ thử shell nếu có môi trường cách ly được phê duyệt; không dùng dữ liệu thật/holdout. Không chặn triển khai R27 đang thực hiện.
+
+
+## 20 — Unified operating environment (2026-12-09)
+
+| ID | Repository | Vai trò cần nghiên cứu | Ưu tiên đề xuất | Nguồn | Trạng thái |
+|---|---|---|---|---|---|
+| R254 | [Bennettxai/FounderOS](https://github.com/Bennettxai/FounderOS) | Explicit specialist routing, progressive catalog, evidence-labelled knowledge index, scoped workflow recovery, demo/real isolation | STUDY-P0 | Người dùng cung cấp; [pinned source](https://github.com/Bennettxai/FounderOS/tree/e26392ca2558eca8287b09a48bd04060b4003fb5) | E2 một phần: đọc chọn lọc source và MIT LICENSE; chưa reproduce/audit dependency |
+
+Đối chiếu lib/agents/conductor.ts, lib/agents/runtime.ts, lib/agents/chat.ts, lib/skills-catalog.ts, lib/knowledge-index.ts, lib/paths.ts, lib/demo-mode.ts và lib/creative-engine/workflow-run.ts tại commit e26392ca2558eca8287b09a48bd04060b4003fb5. Không sao chép fallback chọn agent đầu tiên hay broadcast song song. R27 triển khai độc lập Python, explicit profiles và catalog theo phạm vi đề xuất tại commit e6af800654206d84c74167820cbbdcd70c717775; không thêm dependency. Scope đề xuất không phải ACL; graph, DAG và scheduler chưa tích hợp. Thử nghiệm tiếp theo: kiểm tra độ đúng, token thực tế và tỷ lệ từ chối sai phạm vi trên cùng model; chưa chạy live, chưa holdout. Không suy ra cải thiện chất lượng chỉ từ prompt ngắn hơn.
