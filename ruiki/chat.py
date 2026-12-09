@@ -122,6 +122,22 @@ def grounded_fields(task, candidate):
     raise ValueError('GROUNDING_UNSUPPORTED')
 
 
+def preview_calculation(task):
+    """Recognize only explicit supported commands; other input is read-only chat."""
+    for goal, pattern in _GROUNDED:
+        if match := pattern.fullmatch(task):
+            inputs = {name: float(match[name]) for name in FIELDS[goal]}
+            candidate = proposal({'goal':goal,'inputs':inputs})
+            grounded_fields(task,candidate)
+            return {'kind':'calculation','proposal':candidate}
+    # Narrow, whole-turn missing-data patterns, not arbitrary number mining.
+    if re.fullmatch(r'(?:tính rpm|calculate rpm)\.?\s*',task,re.I):
+        return {'kind':'clarify','goal':'rpm','missing':['frequency','pulses']}
+    if re.fullmatch(r'(?:tính rpm với|calculate rpm with)\s+'+_NUMBER+r'\s*hz\.?',task,re.I):
+        return {'kind':'clarify','goal':'rpm','missing':['pulses']}
+    return None
+
+
 def usage(doc):
     u = doc.get('usage')
     if type(u) is not dict: return None
@@ -175,7 +191,9 @@ def nonexecution_text(reply):
     return None
 
 
-def request_route(port, model, task, adaptive=False, history=None, emotion="off", mood="calm", memory=None):
+def request_route(port, model, task, adaptive=False, history=None, emotion="off", mood="calm", memory=None, plain_chat=False):
+    if type(plain_chat) is not bool or (plain_chat and (not adaptive or memory is not None)):
+        raise ValueError('CHAT_MODE')
     if type(adaptive) is not bool:
         raise ValueError('ADAPTIVE_MODE')
     LocalModel(port, model, timeout=30)
@@ -200,6 +218,14 @@ def request_route(port, model, task, adaptive=False, history=None, emotion="off"
                   'For answer text, obey the requested exact format: no added label, explanation or punctuation when the user requests only a value. '
                   'For unknown information, state what is unavailable without claiming retrieval or verification. '
                   'Do not claim to access files, memory, tools or the internet.')
+    if plain_chat:
+        prompt = ('You are Ruiki, a local AI assistant in a read-only conversation preview. '
+                  'Reply naturally in the user language, as plain text, not JSON. '
+                  'Do not claim to execute commands, access devices, files or internet, or perform unverified actions. '
+                  'Use the latest explicit user statement for conversational facts; earlier assistant replies may be wrong. '
+                  'Preserve exact identifiers and requested answer format. If information is missing, say so; never invent it. '
+                  'If asked to perform a supported calculation, prefer the explicit rpm or scale command; '
+                  'do not present an unverified calculation as an executed result.')
     if emotion not in EMOTIONS or mood not in MOODS or (not adaptive and (history is not None or emotion != 'off' or mood != 'calm')):
         raise ValueError('SESSION_MODE')
     if adaptive:
@@ -240,6 +266,10 @@ def request_route(port, model, task, adaptive=False, history=None, emotion="off"
         if choice.get('finish_reason')!='stop' or msg.get('tool_calls') or msg.get('function_call') or type(content) is not str or len(content)>(12288 if adaptive else 512):
             raise ValueError('RESPONSE_SCHEMA')
     except (TypeError,AttributeError,KeyError) as exc: raise ValueError('RESPONSE_SCHEMA') from exc
+    if plain_chat:
+        # Host wraps plain text as a non-executable answer. Never interpret
+        # embedded JSON or command-looking text as a proposal.
+        return {'reply':adaptive_reply({'kind':'answer','text':content}), 'usage':usage(doc)}
     parsed = strict_json(content)
     if adaptive:
         reply = adaptive_reply(parsed)
@@ -274,7 +304,10 @@ def worker_result(doc, *, adaptive, recall=False):
 
 
 class Router:
-    def __init__(self,port,model='local',deadline=20,*,adaptive=False):
+    def __init__(self,port,model='local',deadline=20,*,adaptive=False,conversation_preview=False):
+        if type(conversation_preview) is not bool or (conversation_preview and adaptive is not True):
+            raise ValueError('CHAT_MODE')
+        self.conversation_preview=conversation_preview
         LocalModel(port,model)
         if type(deadline) not in (int,float) or not 0.1 <= deadline <= 120: raise ValueError('DEADLINE')
         if type(adaptive) is not bool: raise ValueError('ADAPTIVE_MODE')
@@ -289,13 +322,19 @@ class Router:
         if memory is not None:
             if not self.adaptive: raise ValueError('MEMORY_CONTEXT')
             request['memory'] = memory
+        plain_chat=self.conversation_preview and memory is None
+        if plain_chat:
+            request['plain_chat']=True
         encoded = json.dumps(request, ensure_ascii=False)
         if len(encoded.encode('utf-8')) > MAX_REQUEST: raise ValueError('REQUEST_SIZE')
         try:
             p=subprocess.run([sys.executable,'-m','ruiki.chat','--worker'],input=encoded,text=True,encoding='utf-8',capture_output=True,timeout=self.deadline)
         except subprocess.TimeoutExpired as exc: raise ValueError('MODEL_DEADLINE') from exc
         if p.returncode or len(p.stdout.encode('utf-8'))>(16384 if self.adaptive else 4096): raise ValueError('WORKER')
-        return worker_result(strict_json(p.stdout), adaptive=self.adaptive, recall=memory is not None)
+        result=worker_result(strict_json(p.stdout), adaptive=self.adaptive, recall=memory is not None)
+        if plain_chat and result['reply']['kind']!='answer':
+            raise ValueError('CHAT_OUTPUT')
+        return result
 
 
 def worker():
@@ -304,10 +343,10 @@ def worker():
         if len(raw)>MAX_REQUEST: raise ValueError('REQUEST_SIZE')
         d=strict_json(raw)
         required={'port','model','task'}
-        allowed=required | {'adaptive','history','emotion','mood','memory'}
+        allowed=required | {'adaptive','history','emotion','mood','memory','plain_chat'}
         if type(d) is not dict or not required <= set(d) <= allowed:
             raise ValueError('WORKER_SCHEMA')
-        result=request_route(d['port'],d['model'],d['task'],d.get('adaptive',False),d.get('history'),d.get('emotion','off'),d.get('mood','calm'),d.get('memory'))
+        result=request_route(d['port'],d['model'],d['task'],d.get('adaptive',False),d.get('history'),d.get('emotion','off'),d.get('mood','calm'),d.get('memory'),d.get('plain_chat',False))
     except ValueError as exc:
         code=str(exc)
         result={'error':code if re.fullmatch(r'[A-Z][A-Z0-9_]{0,63}',code) else 'WORKER_INPUT'}
@@ -343,6 +382,9 @@ def shell(router=None, stdin=None, stdout=None, *, session=None, memory_context=
         raise ValueError('GROUNDING_MODE')
     if memory_context is not None and (not isinstance(memory_context,MemoryContext) or not getattr(router,'adaptive',False)): raise ValueError('MEMORY_CONTEXT')
     if session is not None and (not isinstance(session,Session) or not getattr(router,'adaptive',False)): raise ValueError('SESSION_MODE')
+    conversation_preview=getattr(router,'conversation_preview',False) is True
+    if conversation_preview and (not grounded_calculations or not getattr(router,'adaptive',False)):
+        raise ValueError('CHAT_MODE')
     stdin=sys.stdin if stdin is None else stdin
     stdout=sys.stdout if stdout is None else stdout
     def say(s): print(s,file=stdout,flush=True)
@@ -357,6 +399,7 @@ def shell(router=None, stdin=None, stdout=None, *, session=None, memory_context=
             say('Ruiki synthetic sandbox. scale LENGTH_MM FACTOR | rpm FREQUENCY_HZ PULSES_PER_REV | quit')
             say('Adaptive local chat and calculation routing enabled.' if getattr(router,'adaptive',False) else 'Local LLM routing enabled.' if router else 'Command mode; no model or network.')
             if grounded_calculations: say('Experimental grounded calculations: current-turn explicit grammar only; use canonical rpm or scale commands for other inputs.')
+            if conversation_preview: say('Conversation preview: read-only plain text; explicit supported calculations use the deterministic kernel.')
             if session is not None: say('Session enabled. /emotion off|semi|on; /mood calm|focused|cheerful|concerned; /reset. History is temporary.')
             if memory_context is not None: say('Explicit recall enabled: /recall QUERY. Preview and confirm before sending notes to local model.')
             while True:
@@ -400,7 +443,19 @@ def shell(router=None, stdin=None, stdout=None, *, session=None, memory_context=
                     start=perf_counter(); doc=explicit(task); u=None; mode='command' 
                     if doc is None:
                         if router is None: say('Unsupported command'); continue
-                        mode='loopback_endpoint'; routed=router.route(task,session=session) if session is not None else router.route(task); u=routed['usage']
+                        local=preview_calculation(task) if conversation_preview else None
+                        if local is not None:
+                            mode='grounded_command'
+                            routed={'reply':local,'usage':None}
+                        else:
+                            mode='loopback_endpoint'
+                            try:
+                                routed=router.route(task,session=session) if session is not None else router.route(task)
+                            except ValueError:
+                                if conversation_preview and session is not None:
+                                    session.remember(task,'[No valid assistant response; user statement remains unverified.]')
+                                raise
+                        u=routed['usage']
                         if getattr(router,'adaptive',False):
                             reply=adaptive_reply(routed['reply'])
                             if reply['kind']=='answer':
@@ -416,7 +471,7 @@ def shell(router=None, stdin=None, stdout=None, *, session=None, memory_context=
                     elapsed=round((perf_counter()-start)*1000,3)
                     if doc['goal'] is None: say('Abstained'); continue
                     preview={'proposal':doc,'mode':mode,'routing_ms':elapsed,'server_reported_usage':u}
-                    if grounded_calculations and mode=='loopback_endpoint':
+                    if grounded_calculations and mode in ('loopback_endpoint','grounded_command'):
                         try:
                             preview['source_fields']=grounded_fields(task,doc)
                         except ValueError as exc:
