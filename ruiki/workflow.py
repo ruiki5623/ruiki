@@ -62,9 +62,13 @@ def compile_plan(text):
 
 class PlanRun:
     """Sequential immutable plan, fail-stop, explicitly resumed one step at a time."""
-    def __init__(self, text):
+    def __init__(self, text, *, profile="general", proposal_route="manual"):
+        if proposal_route not in ("manual", "deterministic", "local_model"):
+            raise ValueError("PLAN_ROUTE")
         self.steps = compile_plan(text)
         self.text = text
+        self._binding = (profile, proposal_route, text, self.steps)
+        self.check_binding()
         self.cursor = 0
         self.state = "READY"
         self.outcomes = []
@@ -77,9 +81,40 @@ class PlanRun:
         self.started = None
         self.elapsed_seconds = 0.0
 
+    @property
+    def profile(self):
+        return self._binding[0]
+
+    @property
+    def proposal_route(self):
+        return self._binding[1]
+
+    @classmethod
+    def from_task(cls, text):
+        # Unprefixed manual plans retain their existing 4096-character limit.
+        bounded(text, MAX_PLAN)
+        profile, request = route(text.strip()) if text.lstrip().startswith("@") else ("general", text)
+        return cls(request, profile=profile)
+
+    @classmethod
+    def from_proposal(cls, proposal, profile):
+        if not isinstance(proposal, PlanProposal) or proposal.route not in ("deterministic", "local_model"):
+            raise ValueError("PLAN_ROUTE")
+        return cls(proposal.text, profile=profile, proposal_route=proposal.route)
+
+    def check_binding(self):
+        profile, source, text, steps = self._binding
+        if self.text != text or type(self.steps) is not tuple or self.steps != steps:
+            raise ValueError("PLAN_CHANGED")
+        if source == "local_model":
+            enforce_configuration(profile, steps)
+        else:
+            enforce(profile, steps)
+
     def begin(self):
         if self.state != "READY" or self.cursor >= len(self.steps):
             raise ValueError("PLAN_NOT_READY")
+        self.check_binding()
         self.state = "RUNNING"
         self.started = monotonic()
         return self.steps[self.cursor]

@@ -4,7 +4,7 @@ from pathlib import Path
 import webbrowser
 from .workflow import PlanRun, find_files, read_library, deterministic_proposal
 from .planner_budget import bounded_proposal
-from .conductor_r27 import route, readiness, enforce, enforce_configuration
+from .conductor_r27 import route, readiness
 from .desktop import open_browser, CHATGPT
 from .personal import wikipedia,youtube
 from .skills_r27 import SkillBook
@@ -76,7 +76,7 @@ def open_panel(parent, data_path, initial=""):
         for i,s in enumerate(p.steps):
             tag="OK" if i<p.cursor else "NEXT" if i==p.cursor and p.state=="READY" else "—"
             planlist.insert("end",f"{i+1}. [{tag}] {s.kind}: {s.value}")
-        summary.set(f"Trạng thái: {p.state} · {p.cursor}/{len(p.steps)} bước đã báo hoàn tất · {p.elapsed_seconds:.2f}s xử lý")
+        summary.set(f"{p.profile} · {p.proposal_route} · {p.state} · {p.cursor}/{len(p.steps)} bước đã báo hoàn tất · {p.elapsed_seconds:.2f}s xử lý")
         nextbtn.configure(state="normal" if p.state=="READY" and pending[0] is None else "disabled")
         save_skill_btn.configure(state="normal" if p.state=="DONE" and not p.pins and not p.recovered and pending[0] is None else "disabled")
         recover_btn.configure(state="normal" if pending[0] is None and p.recovery_advice() is not None else "disabled")
@@ -132,7 +132,7 @@ def open_panel(parent, data_path, initial=""):
         plan[0]=None
         clear()
         render()
-        plan[0]=PlanRun(editor.get("1.0","end-1c"))
+        plan[0]=PlanRun.from_task(editor.get("1.0","end-1c"))
         render()
 
     def proposal():
@@ -145,14 +145,12 @@ def open_panel(parent, data_path, initial=""):
         render()
         profile,_=route(task)
         def done(proposal):
-            steps=PlanRun(proposal.text).steps
-            if proposal.route=="local_model":
-                enforce_configuration(profile,steps)
-            else:
-                enforce(profile,steps)
+            prepared=PlanRun.from_proposal(proposal,profile)
             editor.delete("1.0","end")
-            editor.insert("1.0",proposal.text)
-            prepare()
+            editor.insert("1.0",("@" + profile + " " if profile != "general" else "") + proposal.text)
+            plan[0]=prepared
+            clear()
+            render()
             usage=proposal.usage or {}
             tokens=" / ".join(str(usage.get(k,"UNKNOWN")) for k in ("prompt_tokens","completion_tokens","total_tokens"))
             summary.set(f"{profile} · {proposal.route} · {proposal.model_requests} lượt model · {proposal.elapsed_seconds:.3f}s · token in/out/total: {tokens}. Kiểm tra trước khi thực hiện.")
@@ -192,9 +190,11 @@ def open_panel(parent, data_path, initial=""):
 
     def run_next():
         p=plan[0]
-        if p is None or p.state!="READY":
+        if p is None or p.state!="READY" or pending[0] is not None:
             return
-        s=p.steps[p.cursor]
+        p.check_binding()
+        cursor=p.cursor
+        s=p.steps[cursor]
         directory=None
         if s.kind=="files":
             directory=filedialog.askdirectory(parent=w,title="Chọn thư mục tìm tên file (không đọc nội dung)")
@@ -202,6 +202,9 @@ def open_panel(parent, data_path, initial=""):
                 return
         if not messagebox.askokcancel("Xác nhận bước",s.kind+": "+s.value+("\nThư mục: "+directory if directory else ""),parent=w):
             return
+        if plan[0] is not p or p.state!="READY" or p.cursor!=cursor or pending[0] is not None:
+            raise ValueError("PLAN_CHANGED")
+        p.check_binding()
         if p.pins:
             try:
                 with SkillBook(skillpath) as book:
@@ -210,7 +213,8 @@ def open_panel(parent, data_path, initial=""):
                 p.stop()
                 render()
                 raise
-        p.begin()
+        if p.begin()!=s:
+            raise ValueError("PLAN_CHANGED")
         clear()
         render()
         try:
