@@ -1,7 +1,7 @@
 name: R27 desktop preview offline checks
 on:
   push:
-    branches: [r27/desktop-preview, r27/goal-optimization]
+    branches: [r27/desktop-preview, r27/goal-optimization, r27/contextual-emotion]
   workflow_dispatch:
 permissions:
   contents: read

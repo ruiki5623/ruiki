@@ -34,12 +34,14 @@ if __name__=='__main__':
     p.add_argument('--adaptive',action='store_true',help='enable general local chat and calculation routing')
     p.add_argument('--session',action='store_true',help='enable bounded volatile conversation history')
     p.add_argument('--emotion',choices=['off','semi','on'],default='off')
+    p.add_argument('--contextual-emotion',action='store_true',help='experimental turn-local tone moderation; requires adaptive chat')
     p.add_argument('--memory-workspace',type=Path,help='existing non-sensitive fixture workspace')
     p.add_argument('--allow-note',action='append',default=[],help='exact note key for explicit recall')
     p.add_argument('--model',default='local')
     p.add_argument('--deadline',type=float,default=20)
     args=p.parse_args()
     if args.adaptive and (args.command!='shell' or args.model_port is None): p.error('--adaptive requires shell and --model-port')
+    if args.contextual_emotion and not args.adaptive: p.error('--contextual-emotion requires --adaptive')
     if (args.session or args.emotion!='off') and not args.adaptive: p.error('--session and emotion modes require --adaptive')
     if args.memory_workspace is not None and (not args.adaptive or not args.allow_note): p.error('--memory-workspace requires --adaptive and --allow-note')
     if args.allow_note and args.memory_workspace is None: p.error('--allow-note requires --memory-workspace')
@@ -48,7 +50,7 @@ if __name__=='__main__':
         print(json.dumps(demo(),ensure_ascii=False,indent=2))
     else:
         from .chat import Router, Session, shell
-        router=None if args.model_port is None else Router(args.model_port,args.model,args.deadline,adaptive=args.adaptive)
+        router=None if args.model_port is None else Router(args.model_port,args.model,args.deadline,adaptive=args.adaptive,contextual_emotion=args.contextual_emotion)
         session=Session(args.emotion) if args.session or args.emotion!='off' else None
         if args.memory_workspace is None: shell(router,session=session)
         else:
