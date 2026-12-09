@@ -81,7 +81,7 @@ def open_panel(parent, data_path, initial=""):
         nextbtn.configure(state="normal" if p.state=="READY" and pending[0] is None else "disabled")
         pausebtn.configure(text="Tiếp tục" if p.state=="PAUSED" else "Tạm dừng",
                            state="normal" if p.state in ("READY","PAUSED") and pending[0] is None else "disabled")
-        save_skill_btn.configure(state="normal" if p.state=="DONE" and not p.pins and not p.recovered and pending[0] is None else "disabled")
+        save_skill_btn.configure(state="normal" if p.state=="DONE" and p.profile=="general" and not p.pins and not p.recovered and pending[0] is None else "disabled")
         recover_btn.configure(state="normal" if pending[0] is None and p.recovery_advice() is not None else "disabled")
         observe_btn.configure(state="normal" if awaiting[0] is not None and p.state=="RUNNING" else "disabled")
         review_btn.configure(state="normal" if len(p.pins)==1 and p.state in ("DONE","STOPPED") and pending[0] is None else "disabled")
@@ -361,6 +361,8 @@ def open_panel(parent, data_path, initial=""):
         p=plan[0]
         if p is None or p.state!="DONE" or pending[0] is not None:
             raise ValueError("PLAN_NOT_COMPLETE")
+        if p.profile!="general":
+            raise ValueError("SKILL_PROFILE_NOT_PERSISTED")
         if not messagebox.askyesno("Xác nhận kết quả","Ông đã quan sát kết quả thực tế của TẤT CẢ bước, gồm trang/video hoặc dữ liệu cần tìm? Chỉ lưu khi đạt mục tiêu. Quy trình và tham số mẫu lưu plaintext; không lưu bí mật. Đây là xác nhận người dùng, không phải chứng minh độc lập.",parent=w):
             return
         name=simpledialog.askstring("Tên kỹ năng","Tên mới (không ghi đè)",parent=w)
@@ -369,6 +371,8 @@ def open_panel(parent, data_path, initial=""):
         sample=simpledialog.askstring("Tham số","Nhập toàn bộ đối số mẫu của bước tìm file/ghi chú/Wikipedia/video cần thay thế. Để trống nếu quy trình cố định.",parent=w)
         if sample is None:
             return
+        if plan[0] is not p or pending[0] is not None:
+            raise ValueError("PLAN_CHANGED")
         with SkillBook(skillpath) as book:
             digest=book.save(name,p,sample=sample,observed=True)
         summary.set("Đã lưu kỹ năng xác nhận bởi người dùng · "+digest[:12])

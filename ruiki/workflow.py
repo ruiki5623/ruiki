@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 import http.client
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -73,6 +74,7 @@ class PlanRun:
         self.state = "READY"
         self.outcomes = []
         self.pins = ()
+        self._trial_binding = None
         self.run_id = uuid4().hex
         self.variant = 'baseline'
         self.failure_code = None
@@ -171,6 +173,50 @@ class PlanRun:
             raise ValueError("PLAN_BUSY")
         self.failure_code=None
         self.state = "STOPPED"
+
+    def check_history(self):
+        """Validate bounded completed/failed attempt history, not semantic truth."""
+        self.check_binding()
+        if (self.state not in ("DONE","STOPPED") or self.started is not None
+                or type(self.cursor) is not int or not 0<=self.cursor<=len(self.steps)
+                or type(self.attempt_log) is not list or type(self.outcomes) is not list
+                or len(self.attempt_log)!=len(self.outcomes)
+                or len(self.attempt_log)>len(self.steps)+MAX_RECOVERIES
+                or type(self.recovered) is not set or len(self.recovered)>MAX_RECOVERIES
+                or any(type(i) is not int or not 0<=i<len(self.steps) for i in self.recovered)):
+            raise ValueError("RUN_HISTORY")
+        cursor=0
+        failed=set()
+        retried=set()
+        total=0.0
+        for attempt,outcome in zip(self.attempt_log,self.outcomes):
+            if (type(attempt) is not tuple or len(attempt)!=5 or type(outcome) is not tuple
+                    or len(outcome)!=3):
+                raise ValueError("RUN_HISTORY")
+            index,kind,ok,code,elapsed=attempt
+            if (type(index) is not int or index!=cursor or cursor>=len(self.steps)
+                    or kind!=self.steps[cursor].kind or type(ok) is not bool
+                    or type(outcome[0]) is not int or outcome[0]!=index or outcome[1] is not ok
+                    or type(outcome[2]) is not str or len(outcome[2])>512
+                    or (ok and code is not None) or (code is not None and type(code) is not str)
+                    or type(elapsed) not in (int,float) or not math.isfinite(elapsed) or elapsed<0):
+                raise ValueError("RUN_HISTORY")
+            if index in failed:
+                if index not in self.recovered or index in retried:
+                    raise ValueError("RUN_HISTORY")
+                retried.add(index)
+            if ok:
+                cursor+=1
+            else:
+                failed.add(index)
+            total+=elapsed
+        if (cursor!=self.cursor or (self.state=="DONE")!=(cursor==len(self.steps))
+                or not retried<=self.recovered<=failed
+                or any(i!=cursor for i in self.recovered-retried)
+                or type(self.elapsed_seconds) not in (int,float)
+                or not math.isfinite(self.elapsed_seconds)
+                or not math.isclose(total,self.elapsed_seconds,rel_tol=1e-12,abs_tol=1e-12)):
+            raise ValueError("RUN_HISTORY")
 
     def progress(self):
         """Bounded session-only metadata; not a claim of semantic goal success."""

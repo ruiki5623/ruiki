@@ -35,6 +35,9 @@ def candidate_for(run):
     candidate=PlanRun("\n".join(kept))
     candidate.pins=run.pins
     candidate.variant="candidate"
+    if run._trial_binding is not None:
+        candidate._trial_binding=(candidate.pins,candidate.run_id,candidate.text,
+                                  "candidate",run.run_id)
     return candidate
 
 
@@ -74,7 +77,14 @@ class EvolutionBook:
             raise ValueError("TRIAL_TIME")
         if compile_plan(run.text)!=run.steps:
             raise ValueError("PLAN_CHANGED")
+        run.check_history()
         name,digest=run.pins[0]
+        binding=run._trial_binding
+        if (type(binding) is not tuple or len(binding)!=5
+                or binding[:4]!=(run.pins,run.run_id,run.text,run.variant)
+                or (run.variant=="baseline" and binding[4] is not None)
+                or (run.variant=="candidate" and type(binding[4]) is not str)):
+            raise ValueError("TRIAL_ORIGIN_REQUIRED")
         codes=[r[3] for r in run.attempt_log if r[2] is False]
         last= codes[-1] if codes else None
         if last is not None and last not in CODES:
@@ -86,6 +96,11 @@ class EvolutionBook:
         try:
             self.db.execute("BEGIN IMMEDIATE")
             self.book.check_pins(run)
+            if run.variant=="candidate":
+                origin=self.db.execute("SELECT name,digest,variant,state,judgment FROM skill_trials WHERE run_id=?",
+                                       (binding[4],)).fetchone()
+                if origin is None or tuple(origin)!=(name,digest,"baseline","DONE","PASS"):
+                    raise ValueError("BASELINE_OWNER_PASS_REQUIRED")
             if self.db.execute("SELECT count(*) FROM skill_trials").fetchone()[0]>=MAX_RECORDS:
                 raise ValueError("TRIAL_QUOTA")
             if self.db.execute("SELECT 1 FROM skill_trials WHERE run_id=?",(run.run_id,)).fetchone():
@@ -129,6 +144,9 @@ class EvolutionBook:
                 or row["recoveries"]!=len(baseline.recovered)
                 or row["failures"]!=sum(r[2] is False for r in baseline.attempt_log)
                 or row["elapsed"]!=baseline.elapsed_seconds):
+                raise ValueError("TRIAL_BINDING_CHANGED")
+            baseline.check_history()
+            if baseline._trial_binding!=(baseline.pins,baseline.run_id,baseline.text,"baseline",None):
                 raise ValueError("TRIAL_BINDING_CHANGED")
             return candidate_for(baseline)
         finally:

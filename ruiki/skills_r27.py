@@ -95,6 +95,10 @@ class SkillBook:
             raise ValueError("PINNED_REPLAY_NOT_NEW_SKILL")
         if compile_plan(run.text)!=run.steps:
             raise ValueError("PLAN_CHANGED")
+        run.check_history()
+        # Current registry has no profile field. Never silently widen scope.
+        if run.profile!="general":
+            raise ValueError("SKILL_PROFILE_NOT_PERSISTED")
         template,kinds=derive(run.text,sample)
         if compile_plan(instantiate(template,kinds,sample))!=run.steps:
             raise ValueError("TEMPLATE_MISMATCH")
@@ -171,6 +175,7 @@ class SkillBook:
         row=self.get(name)
         run=PlanRun(instantiate(row["template"],row["kinds"],value))
         run.pins=((row["name"],row["digest"]),)
+        run._trial_binding=(run.pins,run.run_id,run.text,"baseline",None)
         return run
 
     def check_pins(self,run):
