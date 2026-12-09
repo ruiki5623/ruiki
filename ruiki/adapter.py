@@ -1,6 +1,7 @@
 """R7: bounded loopback selection; the model never supplies guards or executes tools."""
 import http.client
 import json
+import math
 
 MAX_REQUEST = 16384
 MAX_RESPONSE = 32768
@@ -16,8 +17,31 @@ def strict_json(data):
         return result
     def constant(_):
         raise ValueError('NONFINITE')
+    def finite_float(value):
+        number = float(value)
+        if not math.isfinite(number):
+            raise ValueError('NONFINITE')
+        return number
     try:
-        return json.loads(data, object_pairs_hook=pairs, parse_constant=constant)
+        if type(data) in (bytes, bytearray):
+            data = data.decode('utf-8', errors='strict')
+        if type(data) is not str:
+            raise ValueError('JSON_TYPE')
+        doc = json.loads(data, object_pairs_hook=pairs, parse_constant=constant,
+                         parse_float=finite_float)
+        # Escaped lone surrogates are accepted by Python's JSON decoder but
+        # cannot cross a UTF-8 boundary. Validate keys as well as values.
+        pending = [doc]
+        while pending:
+            value = pending.pop()
+            if type(value) is str:
+                value.encode('utf-8', errors='strict')
+            elif type(value) is dict:
+                pending.extend(value.keys())
+                pending.extend(value.values())
+            elif type(value) is list:
+                pending.extend(value)
+        return doc
     except (UnicodeError, RecursionError, ValueError) as exc:
         raise ValueError('JSON') from exc
 

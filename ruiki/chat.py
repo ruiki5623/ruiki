@@ -1,6 +1,7 @@
 """Interactive synthetic sandbox: explicit commands or optional local LLM proposals."""
 import http.client
 import json
+import re
 import subprocess
 import sys
 from dataclasses import asdict
@@ -134,6 +135,8 @@ def nonexecution_text(reply):
 
 
 def request_route(port, model, task, adaptive=False, history=None, emotion="off", mood="calm", memory=None):
+    if type(adaptive) is not bool:
+        raise ValueError('ADAPTIVE_MODE')
     LocalModel(port, model, timeout=30)
     if type(task) is not str or not 1 <= len(task) <= MAX_TASK: raise ValueError('TASK')
     prompt = ('Extract ONLY explicitly given values for the requested calculation. '
@@ -197,8 +200,36 @@ def request_route(port, model, task, adaptive=False, history=None, emotion="off"
             raise ValueError('RESPONSE_SCHEMA')
     except (TypeError,AttributeError,KeyError) as exc: raise ValueError('RESPONSE_SCHEMA') from exc
     parsed = strict_json(content)
-    if memory is not None and adaptive_reply(parsed)['kind'] not in ('answer','abstain'): raise ValueError('MEMORY_ACTION')
-    return {'reply':adaptive_reply(parsed), 'usage':usage(doc)} if adaptive else {'proposal':proposal(parsed), 'usage':usage(doc)}
+    if adaptive:
+        reply = adaptive_reply(parsed)
+        if memory is not None and reply['kind'] not in ('answer','abstain'):
+            raise ValueError('MEMORY_ACTION')
+        return {'reply':reply, 'usage':usage(doc)}
+    return {'proposal':proposal(parsed), 'usage':usage(doc)}
+
+
+def worker_result(doc, *, adaptive, recall=False):
+    """Validate the worker envelope again at the parent authority boundary."""
+    if type(doc) is not dict:
+        raise ValueError('WORKER_SCHEMA')
+    if set(doc) == {'error'}:
+        code = doc['error']
+        if type(code) is not str or not re.fullmatch(r'[A-Z][A-Z0-9_]{0,63}', code):
+            raise ValueError('WORKER_SCHEMA')
+        raise ValueError(code)
+    field = 'reply' if adaptive else 'proposal'
+    if set(doc) != {field, 'usage'}:
+        raise ValueError('WORKER_SCHEMA')
+    meter = doc['usage']
+    if meter is not None and (type(meter) is not dict or not meter
+            or usage({'usage':meter}) != meter):
+        raise ValueError('WORKER_SCHEMA')
+    if adaptive:
+        reply = adaptive_reply(doc[field])
+        if recall and reply['kind'] not in ('answer','abstain'):
+            raise ValueError('MEMORY_ACTION')
+        return {'reply':reply, 'usage':meter}
+    return {'proposal':proposal(doc[field]), 'usage':meter}
 
 
 class Router:
@@ -214,25 +245,32 @@ class Router:
         if session is not None:
             if not self.adaptive or not isinstance(session, Session): raise ValueError('SESSION_MODE')
             request.update(history=bounded_history(session.history), emotion=session.emotion, mood=session.mood)
-        if memory is not None: request['memory'] = memory
+        if memory is not None:
+            if not self.adaptive: raise ValueError('MEMORY_CONTEXT')
+            request['memory'] = memory
         encoded = json.dumps(request, ensure_ascii=False)
         if len(encoded.encode('utf-8')) > MAX_REQUEST: raise ValueError('REQUEST_SIZE')
         try:
             p=subprocess.run([sys.executable,'-m','ruiki.chat','--worker'],input=encoded,text=True,encoding='utf-8',capture_output=True,timeout=self.deadline)
         except subprocess.TimeoutExpired as exc: raise ValueError('MODEL_DEADLINE') from exc
-        if p.returncode or len(p.stdout)>(16384 if self.adaptive else 4096): raise ValueError('WORKER')
-        doc=strict_json(p.stdout)
-        if 'error' in doc: raise ValueError(doc['error'])
-        if self.adaptive: return {'reply':adaptive_reply(doc['reply']), 'usage':doc['usage']}
-        return {'proposal':proposal(doc['proposal']), 'usage':doc['usage']}
+        if p.returncode or len(p.stdout.encode('utf-8'))>(16384 if self.adaptive else 4096): raise ValueError('WORKER')
+        return worker_result(strict_json(p.stdout), adaptive=self.adaptive, recall=memory is not None)
 
 
 def worker():
     try:
-        d=strict_json(sys.stdin.buffer.read(MAX_REQUEST+1))
+        raw = sys.stdin.buffer.read(MAX_REQUEST+1)
+        if len(raw)>MAX_REQUEST: raise ValueError('REQUEST_SIZE')
+        d=strict_json(raw)
+        required={'port','model','task'}
+        allowed=required | {'adaptive','history','emotion','mood','memory'}
+        if type(d) is not dict or not required <= set(d) <= allowed:
+            raise ValueError('WORKER_SCHEMA')
         result=request_route(d['port'],d['model'],d['task'],d.get('adaptive',False),d.get('history'),d.get('emotion','off'),d.get('mood','calm'),d.get('memory'))
-    except ValueError as exc: result={'error':str(exc)[:160]}
-    sys.stdout.buffer.write(json.dumps(result,ensure_ascii=False).encode('utf-8')+b'\n')
+    except ValueError as exc:
+        code=str(exc)
+        result={'error':code if re.fullmatch(r'[A-Z][A-Z0-9_]{0,63}',code) else 'WORKER_INPUT'}
+    sys.stdout.buffer.write(json.dumps(result,ensure_ascii=False,allow_nan=False).encode('utf-8')+b'\n')
 
 
 class ExactSelector:
