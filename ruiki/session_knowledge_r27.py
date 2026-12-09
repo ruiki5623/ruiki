@@ -42,6 +42,27 @@ def learn_request(source, keys):
     return {'source':source,'existing_keys':keys}
 
 
+def _word_char(char):
+    return bool(char) and (char.isalnum() or unicodedata.category(char)[0]=='M' or char=='_')
+
+
+def _whole_value(source,start,end):
+    """Conservative token boundaries; not a semantic entailment check."""
+    left=source[start-1] if start else ''
+    right=source[end] if end<len(source) else ''
+    if _word_char(left) or _word_char(right):
+        return False
+    # Signs, hyphens and slash can change the value or identifier.
+    if left and left in '+-−/.' or right and right in '+-−/':
+        return False
+    # Reject decimal punctuation inside a larger numeric/identifier token.
+    if left==',' and start>=2 and _word_char(source[start-2]):
+        return False
+    if right in ('.',',') and end+1<len(source) and _word_char(source[end+1]):
+        return False
+    return True
+
+
 def fact_candidates(source, doc):
     """Lexical provenance only; the owner must review semantic attribution."""
     learn_request(source,[])
@@ -56,7 +77,8 @@ def fact_candidates(source, doc):
         key=fact_key(row['key'])
         value=fact_value(row['value'])
         start=source.find(value)
-        if key in seen or start<0 or source.find(value,start+1)>=0:
+        if (key in seen or start<0 or source.find(value,start+1)>=0
+                or not _whole_value(source,start,start+len(value))):
             raise ValueError('LEARN_UNBOUND')
         seen.add(key)
         result.append({'key':key,'value':value,'span':[start,start+len(value)]})
