@@ -9,6 +9,7 @@ EVENT_BYTES = 8192
 MAX_FACTS = 8  # Includes tombstones, so revision history cannot grow unbounded.
 FACT_BYTES = 1024
 CONTEXT_BYTES = 1536
+ADAPTIVE_HISTORY_BYTES = 2048
 MAX_RETRIEVED = 3
 MAX_LEARN_FACTS = 4
 MAX_LEARN_BYTES = 1024
@@ -91,11 +92,23 @@ def turn_id(n):
 
 
 def validate_context(data):
-    if (type(data) is not dict or set(data)!={'trust','facts','user_turns'}
+    base={'trust','facts','user_turns'}
+    if (type(data) is not dict or set(data) not in (base,base|{'focus','omitted_facts'})
             or data['trust']!='unverified_session_data'
             or type(data['facts']) is not list or len(data['facts'])>MAX_FACTS
             or type(data['user_turns']) is not list or len(data['user_turns'])>MAX_RETRIEVED):
         raise ValueError('SESSION_CONTEXT')
+    if 'focus' in data:
+        if data['focus'] is not None:
+            fact_key(data['focus'])
+        if (type(data['omitted_facts']) is not int or data['omitted_facts']<0
+                or len(data['facts'])+data['omitted_facts']>MAX_FACTS):
+            raise ValueError('SESSION_CONTEXT')
+        if data['focus'] is not None and any(
+                type(r) is not dict or type(r.get('key')) is not str
+                or not (r['key']==data['focus'] or r['key'].startswith(data['focus']+'.'))
+                for r in data['facts']):
+            raise ValueError('SESSION_CONTEXT')
     keys=set()
     turns=set()
     for row in data['facts']:
@@ -249,7 +262,21 @@ class SessionKnowledge:
     def facts(self):
         return [dict(self._facts[k]) for k in sorted(self._facts) if self._facts[k]['value'] is not None]
 
-    def select(self,query,history):
+    def adaptive_select(self,query,history,focus=None):
+        if focus is not None:
+            fact_key(focus)
+        # Keep an intact recent suffix, never clip identifier or statement text.
+        recent=list(history)
+        while recent and len(encode(recent))>ADAPTIVE_HISTORY_BYTES:
+            recent.pop(0)
+        # The old user-only archive can recover relevant removed user turns.
+        return recent,self.select(query,recent,adaptive=True,focus=focus)
+
+    def select(self,query,history,*,adaptive=False,focus=None):
+        if type(adaptive) is not bool or (not adaptive and focus is not None):
+            raise ValueError('CONTEXT_POLICY')
+        if focus is not None:
+            fact_key(focus)
         # Exclude texts already in the recent window, including repeated text.
         recent={pair[0] for pair in history}
         q=terms(query)-STOP
@@ -261,7 +288,23 @@ class SessionKnowledge:
             if overlap:
                 ranked.append((-overlap,-row['turn'],row))
         ranked.sort(key=lambda r:r[:2])
-        data={'trust':'unverified_session_data','facts':self.facts(),'user_turns':[]}
+        facts=self.facts()
+        selected=facts
+        if adaptive:
+            if focus is not None:
+                selected=[r for r in facts if r['key']==focus or r['key'].startswith(focus+'.')]
+            else:
+                # Only prune when exactly one namespace matches. Preserve its
+                # sibling attributes and goal/constraint slots in that namespace.
+                # Ambiguous/no-match queries get all facts, not a silent guess.
+                roots={r['key'].split('.')[0] for r in facts
+                       if q & (terms(r['key']+' '+r['value'])-STOP)}
+                if len(roots)==1:
+                    root=next(iter(roots))
+                    selected=[r for r in facts if r['key'].split('.')[0]==root]
+        data={'trust':'unverified_session_data','facts':selected,'user_turns':[]}
+        if adaptive:
+            data.update(focus=focus,omitted_facts=len(facts)-len(selected))
         picked=[]
         seen=set()
         for _,_,row in ranked:

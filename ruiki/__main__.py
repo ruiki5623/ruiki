@@ -36,6 +36,7 @@ if __name__=='__main__':
     p.add_argument('--session',action='store_true',help='enable bounded volatile conversation history')
     p.add_argument('--conversation-preview',action='store_true',help='experimental read-only plain chat with separate explicit calculation routing')
     p.add_argument('--structured-session',action='store_true',help='bounded volatile explicit fact slots and user-turn retrieval')
+    p.add_argument('--adaptive-context',action='store_true',help='experimental bounded history and relevant fact selection; /focus PREFIX or off')
     p.add_argument('--emotion',choices=['off','semi','on'],default='off')
     p.add_argument('--memory-workspace',type=Path,help='existing non-sensitive fixture workspace')
     p.add_argument('--allow-note',action='append',default=[],help='exact note key for explicit recall')
@@ -46,6 +47,7 @@ if __name__=='__main__':
     if args.grounded_calculations and (args.command!='shell' or args.model_port is None): p.error('--grounded-calculations requires shell and --model-port')
     if args.conversation_preview and not (args.adaptive and args.grounded_calculations): p.error('--conversation-preview requires --adaptive and --grounded-calculations')
     if args.structured_session and not (args.conversation_preview and args.session): p.error('--structured-session requires --conversation-preview and --session')
+    if args.adaptive_context and not args.structured_session: p.error('--adaptive-context requires --structured-session')
     if (args.session or args.emotion!='off') and not args.adaptive: p.error('--session and emotion modes require --adaptive')
     if args.memory_workspace is not None and (not args.adaptive or not args.allow_note): p.error('--memory-workspace requires --adaptive and --allow-note')
     if args.allow_note and args.memory_workspace is None: p.error('--allow-note requires --memory-workspace')
@@ -55,7 +57,7 @@ if __name__=='__main__':
     else:
         from .chat import Router, Session, shell
         router=None if args.model_port is None else Router(args.model_port,args.model,args.deadline,adaptive=args.adaptive,conversation_preview=args.conversation_preview)
-        session=Session(args.emotion,structured=args.structured_session) if args.session or args.emotion!='off' else None
+        session=Session(args.emotion,structured=args.structured_session,adaptive_context=args.adaptive_context) if args.session or args.emotion!='off' else None
         if args.memory_workspace is None: shell(router,session=session,grounded_calculations=args.grounded_calculations)
         else:
             from .workspace import Workspace
