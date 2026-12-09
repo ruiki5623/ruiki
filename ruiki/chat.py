@@ -5,6 +5,7 @@ import re
 import subprocess
 import sys
 from dataclasses import asdict
+from decimal import Decimal
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from time import perf_counter
@@ -79,6 +80,46 @@ def explicit(text):
     if not parts or parts[0] not in FIELDS: return None
     if len(parts) != 3: raise ValueError('COMMAND: scale LENGTH_MM FACTOR or rpm FREQUENCY_HZ PULSES_PER_REV')
     return proposal({'goal': parts[0], 'inputs': dict(zip(FIELDS[parts[0]], map(float, parts[1:])))})
+
+
+# A deliberately small grammar of complete, explicit current-turn requests.
+# No number mining, unit conversion, pronoun resolution or implicit assumptions.
+_NUMBER = r'[0-9]{1,13}(?:\.[0-9]{1,12})?'
+_GROUNDED = (
+    ('rpm', re.compile(r'(?:tính rpm với|calculate rpm with)\s+'
+                       r'(?P<frequency>'+_NUMBER+r')\s*hz\s*,\s*'
+                       r'(?P<pulses>'+_NUMBER+r')\s*(?:xung/vòng|pulses/rev)', re.I)),
+    ('scale', re.compile(r'(?:tính chiều dài sau khi nhân tỷ lệ:|calculate scaled length from)\s*'
+                         r'(?P<length>'+_NUMBER+r')\s*mm\s*,\s*(?:hệ số|factor)\s+'
+                         r'(?P<factor>'+_NUMBER+r')', re.I)),
+)
+
+
+def grounded_fields(task, candidate):
+    """Bind a typed proposal to exact labeled literals in a narrow grammar.
+
+    Offsets are Python string indices, not UTF-8 byte offsets. A binding is
+    lexical provenance only; it cannot attest sensor readings or user intent.
+    """
+    candidate = proposal(candidate)
+    if type(task) is not str or not 1 <= len(task) <= MAX_TASK:
+        raise ValueError('TASK')
+    for goal, pattern in _GROUNDED:
+        match = pattern.fullmatch(task)
+        if match is None:
+            continue
+        if candidate['goal'] != goal:
+            raise ValueError('GROUNDING_GOAL_MISMATCH')
+        result = []
+        for name, unit in FIELDS[goal].items():
+            text = match[name]
+            if Decimal(text) != Decimal(str(candidate['inputs'][name])):
+                raise ValueError('GROUNDING_VALUE_MISMATCH')
+            start, end = match.span(name)
+            result.append({'field': name, 'unit': unit, 'literal': text,
+                           'span': [start, end]})
+        return result
+    raise ValueError('GROUNDING_UNSUPPORTED')
 
 
 def usage(doc):
@@ -297,7 +338,9 @@ def execute_confirmed(runtime,doc,confirmed):
     return runtime.task(goal,goal,values,{GUARD[goal]:True})
 
 
-def shell(router=None, stdin=None, stdout=None, *, session=None, memory_context=None):
+def shell(router=None, stdin=None, stdout=None, *, session=None, memory_context=None, grounded_calculations=False):
+    if type(grounded_calculations) is not bool or (grounded_calculations and router is None):
+        raise ValueError('GROUNDING_MODE')
     if memory_context is not None and (not isinstance(memory_context,MemoryContext) or not getattr(router,'adaptive',False)): raise ValueError('MEMORY_CONTEXT')
     if session is not None and (not isinstance(session,Session) or not getattr(router,'adaptive',False)): raise ValueError('SESSION_MODE')
     stdin=sys.stdin if stdin is None else stdin
@@ -313,6 +356,7 @@ def shell(router=None, stdin=None, stdout=None, *, session=None, memory_context=
             seed(r)
             say('Ruiki synthetic sandbox. scale LENGTH_MM FACTOR | rpm FREQUENCY_HZ PULSES_PER_REV | quit')
             say('Adaptive local chat and calculation routing enabled.' if getattr(router,'adaptive',False) else 'Local LLM routing enabled.' if router else 'Command mode; no model or network.')
+            if grounded_calculations: say('Experimental grounded calculations: current-turn explicit grammar only; use canonical rpm or scale commands for other inputs.')
             if session is not None: say('Session enabled. /emotion off|semi|on; /mood calm|focused|cheerful|concerned; /reset. History is temporary.')
             if memory_context is not None: say('Explicit recall enabled: /recall QUERY. Preview and confirm before sending notes to local model.')
             while True:
@@ -371,7 +415,14 @@ def shell(router=None, stdin=None, stdout=None, *, session=None, memory_context=
                         else: doc=proposal(routed['proposal'])
                     elapsed=round((perf_counter()-start)*1000,3)
                     if doc['goal'] is None: say('Abstained'); continue
-                    say(json.dumps({'proposal':doc,'mode':mode,'routing_ms':elapsed,'server_reported_usage':u},ensure_ascii=False))
+                    preview={'proposal':doc,'mode':mode,'routing_ms':elapsed,'server_reported_usage':u}
+                    if grounded_calculations and mode=='loopback_endpoint':
+                        try:
+                            preview['source_fields']=grounded_fields(task,doc)
+                        except ValueError as exc:
+                            say(str(exc)+'. Không xác nhận được tham số từ câu hiện tại. Nhập lại toàn bộ theo rpm FREQUENCY_HZ PULSES_PER_REV hoặc scale LENGTH_MM FACTOR.')
+                            continue
+                    say(json.dumps(preview,ensure_ascii=False))
                     say('Type yes to confirm values AND '+GUARD_TEXT[doc['goal']]+':')
                     answer=read()
                     if not answer: break
