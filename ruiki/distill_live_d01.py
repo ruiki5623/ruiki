@@ -5,6 +5,7 @@ automatic retries, model startup, production promotion, or R26 holdout.
 """
 import argparse
 import json
+from hashlib import sha256
 from statistics import median
 from time import perf_counter_ns
 from pathlib import Path
@@ -56,6 +57,8 @@ def valid_usage(usage):
 
 
 def arm(router,case,variant):
+    if variant not in ("raw","projected"):
+        raise ValueError("PROBE_VARIANT")
     row,raw,packed,question=build(case)
     payload=raw if variant=="raw" else packed
     calls=[]
@@ -77,7 +80,7 @@ def arm(router,case,variant):
                 if reply["kind"]!="answer":
                     result["status"]="FAIL"
                     break
-                text=reply["text"].strip()
+                text=reply["text"]
                 # Synthetic response only, bounded by the existing Router validator.
                 event["text"]=text
                 if text=="RECOVER" and variant=="projected" and i==0:
@@ -102,13 +105,26 @@ def arm(router,case,variant):
 def evaluate(router, repeats=2):
     if type(repeats) is not int or not 1<=repeats<=3:
         raise ValueError("PROBE_REPEATS")
-    warmups=[arm(router,WARMUP,v) for v in ("raw","projected")]
-    # Preserve warmup failures separately; do not treat them as timed samples.
+    stopped=False
+    def collect(case,variant):
+        nonlocal stopped
+        if stopped:
+            return {"variant":variant,"status":"NOT_RUN","reason":"PRIOR_TECHNICAL_ERROR",
+                    "recovered":False,"calls":[],"model_calls_attempted":0,
+                    "elapsed_ns":None,"usage":None}
+        r=arm(router,case,variant)
+        if r["status"]=="ERROR":
+            # A client timeout does not prove server cancellation. Do not send
+            # further requests after an uncertain technical failure.
+            stopped=True
+        return r
+    warmups=[collect(WARMUP,v) for v in ("raw","projected")]
+    # Preserve all planned slots, even after a technical stop.
     pairs=[]
     for repeat in range(repeats):
         for i,case in enumerate(CASES):
             order=("raw","projected") if (i+repeat)%2==0 else ("projected","raw")
-            arms={v:arm(router,case,v) for v in order}
+            arms={v:collect(case,v) for v in order}
             pairs.append({"case":case[0],"repeat":repeat+1,"order":list(order),
                           "requires_recovery":case[5],"arms":arms})
     summary={}
@@ -118,16 +134,19 @@ def evaluate(router, repeats=2):
         summary[v]={"pass":sum(r["status"]=="PASS" for r in rows),
                     "fail":sum(r["status"]=="FAIL" for r in rows),
                     "error":sum(r["status"]=="ERROR" for r in rows),
+                    "not_run":sum(r["status"]=="NOT_RUN" for r in rows),
                     "usage_coverage":coverage,"model_calls_attempted":sum(r["model_calls_attempted"] for r in rows),
                     "recoveries":sum(r["recovered"] for r in rows),
                     "usage":({k:sum(r["usage"][k] for r in rows) for k in TOKEN_KEYS}
                              if coverage==len(rows) else None)}
     comparable=[p for p in pairs if all(p["arms"][v]["status"]=="PASS" and
                 p["arms"][v]["usage"] is not None for v in ("raw","projected"))]
-    complete=(len(comparable)==len(pairs) and all(w["status"]=="PASS" for w in warmups))
+    complete=(len(comparable)==len(pairs) and all(w["status"]=="PASS" and w["usage"] is not None for w in warmups))
     timing=median((p["arms"]["projected"]["elapsed_ns"]/p["arms"]["raw"]["elapsed_ns"]-1)*100
                   for p in comparable) if complete else None
-    return {"experiment":"D01-local-development","status":"COLLECTED_COMPLETE" if complete else "INCOMPLETE_OR_FAILED",
+    return {"experiment":"D01-local-development","protocol":2,
+            "fixture_sha256":sha256(json.dumps([PREFIX,WARMUP,CASES],ensure_ascii=True,separators=(",",":")).encode("utf-8")).hexdigest(),
+            "technical_stop":stopped,"status":"COLLECTED_COMPLETE" if complete else "INCOMPLETE_OR_FAILED",
             "warmups":warmups,"pairs":pairs,"summary":summary,"comparable_pairs":len(comparable),
             "median_paired_elapsed_change_percent":timing,"model_identity":"UNVERIFIED_LOOPBACK_ENDPOINT",
             "cache_control":"UNCONTROLLED","acceptance":"NOT_ASSESSED","holdout":"NOT_ACCESSED",

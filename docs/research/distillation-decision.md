@@ -19,3 +19,15 @@ Owner run from this development checkout with Python 3.13 and intended local lla
 python -B -m ruiki.distill_live_d01 --run-local --repeats 2 --output reports/distillation/live-latest.json
 ```
 Use a dedicated report path. No live probe has been run by CI or this review. Results from an unverified endpoint cannot establish Qwen performance; record actual model/runtime/host configuration separately before claiming reproducibility. Existing R25/R26 protocol and release untouched.
+
+## Controlled owner probe, protocol 2
+
+Parent `4076ede78d9292055ede02b9241341de2abe41e3` CI [48248675581](https://github.com/ruiki5623/ruiki/actions/runs/48248675581) passed both OSs: 325 tests each, 305 passed and 20 skipped. No live inference occurred. Before any owner run, protocol 2 tightens exact text comparison (no whitespace normalization), requires complete warmup usage for a complete report, records fixture digest, and stops after the first technical error while retaining NOT_RUN slots. Semantic FAIL alone does not trigger a technical stop.
+
+New controlled wrapper reuses existing R25 verification, resource probe, health check, startup log and sampling helpers; does not use an arbitrary already-running endpoint. Windows Python 3.13, pinned Qwen GGUF / llama-server executable, GPU layers 99, context 2048, one slot, private loopback port 18080 (must be free), same preflight floors of 10 GiB available RAM and 5 GiB free VRAM. Starts and stops only the child it owns. Reuses local files without download or installation. Baseline files and source fingerprint checked again after execution. Reports actual offload only if parsed from startup logs; memory samples are not true peak or per-process GPU allocation. Port check has a race; file hashes and child lifecycle do not attest a hostile endpoint or runtime DLLs. Server may write its own runtime files; wrapper does not deliberately write into baseline. No claim of complete sandbox or security.
+
+Use from this checkout, with other model processes stopped:
+```powershell
+python -B -m scripts.run_distillation_d01 --run-local --baseline "L:\Ruiki\R25" --report-dir "L:\Ruiki\R27-reports\distillation" --repeats 2
+```
+Fixed replaceable file live-controlled-latest.json outside baseline and source. Reject existing unrelated files. Output is synthetic development evidence only; unit tests use mocks and do not launch real inference. Existing R25/R26 gates and holdout untouched. No acceptance or promotion from a complete report.

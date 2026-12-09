@@ -55,6 +55,32 @@ class LiveProbeTests(TestCase):
         self.assertEqual(r["status"],"FAIL")
         self.assertEqual(r["model_calls_attempted"],1)
 
+    def test_technical_error_stops_without_losing_planned_slots(self):
+        class Broken:
+            def __init__(self):
+                self.calls=0
+            def route(self,*a,**kw):
+                self.calls+=1
+                raise TimeoutError("fixture timeout")
+        router=Broken()
+        r=e.evaluate(router,2)
+        self.assertEqual(router.calls,1)
+        self.assertTrue(r["technical_stop"])
+        self.assertEqual(r["warmups"][0]["status"],"ERROR")
+        self.assertEqual(r["warmups"][1]["status"],"NOT_RUN")
+        self.assertEqual(len(r["pairs"]),16)
+        self.assertEqual(r["summary"]["raw"]["not_run"],16)
+        self.assertEqual(r["summary"]["projected"]["not_run"],16)
+        self.assertIsNone(r["median_paired_elapsed_change_percent"])
+
+    def test_exact_answer_and_bad_variant(self):
+        class ExtraSpace:
+            def route(self,*a,**kw):
+                return {"reply":{"kind":"answer","text":"375 "},"usage":None}
+        self.assertEqual(e.arm(ExtraSpace(),e.CASES[0],"raw")["status"],"FAIL")
+        with self.assertRaisesRegex(ValueError,"PROBE_VARIANT"):
+            e.arm(ExtraSpace(),e.CASES[0],"unexpected")
+
     def test_fixture_size_and_bounded_repeats(self):
         for case in e.CASES+(e.WARMUP,):
             row,raw,packed,q=e.build(case)
