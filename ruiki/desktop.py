@@ -1,5 +1,6 @@
 """R27 desktop preview: deterministic, user-initiated browser and code handoff."""
 import argparse
+from contextlib import contextmanager
 import os
 from pathlib import Path
 import re
@@ -149,8 +150,9 @@ def stop_owned(process):
             process.wait(timeout=10)
 
 
-def start_model(baseline):
-    """Reuse pinned installation, without modifying it or downloading anything."""
+@contextmanager
+def owned_model(baseline):
+    """Own only the verified child process; reuse the existing pinned setup."""
     from scripts.diagnose_r25 import verified_install
     from scripts.install import resources
     from scripts.setup_windows import wait_ready
@@ -169,12 +171,19 @@ def start_model(baseline):
         wait_ready(process,8080)
         if process.poll() is not None:
             raise ValueError("SERVER_EXIT")
-        print("Loopback health check passed; model quality and actual offload not verified. Ctrl+C to stop.", flush=True)
-        return process.wait()
-    except KeyboardInterrupt:
-        return 130
+        print("Loopback health check passed; model quality and actual offload not verified.", flush=True)
+        yield process
     finally:
         stop_owned(process)
+
+
+def start_model(baseline):
+    try:
+        with owned_model(baseline) as process:
+            print("Ctrl+C to stop the owned model.", flush=True)
+            return process.wait()
+    except KeyboardInterrupt:
+        return 130
 
 
 def console(args):

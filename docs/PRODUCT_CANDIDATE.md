@@ -33,3 +33,19 @@ remain unaccepted. No automatic planning or tool execution from chat.
 Existing workflow/desktop research utilities remain separate; no plaintext
 personal library exposed by this product entrypoint. Rollback by closing
 candidate and running previous pinned checkout; no baseline migration.
+
+## Candidate 02 — lifecycle and package gate
+
+Use `Start-Ruiki.ps1 -Python <existing-python> -Check` to observe the local
+health endpoint; no inference or server identity attested. Default attaches
+only if health reports ready; does not terminate that server. If stopped,
+explicitly use `-StartModel -Baseline <existing-R25>`: shared pinned launcher
+verifies baseline files, resource floors, fixed port and alias; starts only
+its own child and cleans it up on session exit or startup failure. Port probe
+is advisory, not authenticated ownership of the HTTP endpoint. No automatic
+restart, downloads or process-tree guarantee. Closing during an inference
+waits for worker completion; does not cancel server computation. Desktop
+reset clears visible transcript when the reset command is submitted; not
+secure erasure. GUI display not tested here. Package job now depends on both
+platform tests; manifest includes commit and archive SHA256, explicitly
+NOT_ASSESSED / NOT_RUN. Source ZIP is not a signed installer or a release.

@@ -13,6 +13,7 @@ def run_desktop(runtime):
     root.minsize(700,500)
     bridge=InputBridge()
     pending=None
+    closing=False
     panel=ttk.Frame(root,padding=16)
     panel.pack(fill='both',expand=True)
     ttk.Label(panel,text='RUIKI',font=('Segoe UI',22,'bold')).pack(anchor='w')
@@ -38,8 +39,8 @@ def run_desktop(runtime):
         transcript.configure(state='disabled')
 
     def controls():
-        command=pending is not None and pending[1]=='command'
-        confirm=pending is not None and pending[1]=='confirm'
+        command=not closing and pending is not None and pending[1]=='command'
+        confirm=not closing and pending is not None and pending[1]=='confirm'
         entry.configure(state='normal' if command else 'disabled')
         send.configure(state='normal' if command else 'disabled')
         yes.configure(state='normal' if confirm else 'disabled')
@@ -49,13 +50,17 @@ def run_desktop(runtime):
 
     def submit(text,kind):
         nonlocal pending
-        if pending is None or pending[1]!=kind:
+        if closing or pending is None or pending[1]!=kind:
             return
         try:
             bridge.submit(pending,text)
         except ValueError as exc:
             messagebox.showwarning('Ruiki',str(exc),parent=root)
             return
+        if kind=='command' and text.strip()=='/reset':
+            transcript.configure(state='normal')
+            transcript.delete('1.0','end')
+            transcript.configure(state='disabled')
         append('\nBạn: '+text+'\n')
         pending=None
         line.set('')
@@ -97,7 +102,7 @@ def run_desktop(runtime):
                 kind,value=bridge.events.get_nowait()
                 if kind=='output':
                     append(value)
-                elif kind=='input':
+                elif kind=='input' and not closing:
                     pending=value
                     status.set('Sẵn sàng' if value[1]=='command' else 'Kiểm tra nội dung trên trước khi xác nhận')
                     controls()
@@ -110,7 +115,10 @@ def run_desktop(runtime):
         root.after(50,poll)
 
     def close():
-        nonlocal pending
+        nonlocal pending,closing
+        if closing:
+            return
+        closing=True
         bridge.close()
         pending=None
         controls()

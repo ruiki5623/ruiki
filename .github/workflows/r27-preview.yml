@@ -25,13 +25,35 @@ jobs:
       - run: python -B -m ruiki.goal_review_r27 --profile --samples 20
         if: github.ref_name == 'r27/goal-optimization' || github.ref_name == 'r27/product-integration'
       - run: python -B -m ruiki.product --help
-      - name: Package source candidate
-        if: runner.os == 'Windows' && github.ref_name == 'r27/product-integration'
-        run: git archive --format=zip --output=Ruiki-product-candidate.zip HEAD
+  package:
+    needs: tests
+    if: github.ref_name == 'r27/product-integration'
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Package tested source candidate
+        shell: pwsh
+        run: |
+          git archive --format=zip --output=Ruiki-product-candidate.zip HEAD
+          if ($LASTEXITCODE -ne 0) { throw 'git archive failed' }
+          $hash = (Get-FileHash -Algorithm SHA256 Ruiki-product-candidate.zip).Hash.ToLowerInvariant()
+          $commit = (git rev-parse HEAD).Trim()
+          @{
+            commit = $commit
+            sha256 = $hash
+            file = 'Ruiki-product-candidate.zip'
+            acceptance = 'NOT_ASSESSED'
+            model_inference = 'NOT_RUN'
+            packaging = 'SOURCE_ONLY'
+          } | ConvertTo-Json | Set-Content -Encoding utf8 manifest.json
       - uses: actions/upload-artifact@v4
-        if: runner.os == 'Windows' && github.ref_name == 'r27/product-integration'
         with:
           name: Ruiki-product-candidate
-          path: Ruiki-product-candidate.zip
+          path: |
+            Ruiki-product-candidate.zip
+            manifest.json
           if-no-files-found: error
           retention-days: 14
