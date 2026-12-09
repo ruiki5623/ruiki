@@ -64,6 +64,7 @@ def run_desktop(runtime, *, smoke=False):
 
     bridge=InputBridge()
     pending=None
+    review_preview=None
     closing=False
     last_view={}
     linebuf=''
@@ -128,8 +129,7 @@ def run_desktop(runtime, *, smoke=False):
     approval_text=tk.StringVar(value='Không có yêu cầu xác nhận.')
     tk.Label(approval,textvariable=approval_text,bg=PANEL,fg=WARN,anchor='w',
              wraplength=390,justify='left').pack(fill='x')
-    approval_buttons=ttk.Frame(approval,style='Panel.TFrame')
-    approval_buttons.pack(anchor='e',pady=(5,0))
+    # The actual decision controls live beside the host preview in the inspector.
 
     compose=ttk.Frame(left)
     compose.pack(fill='x',pady=(8,0))
@@ -143,16 +143,24 @@ def run_desktop(runtime, *, smoke=False):
         for widget in controls_list:
             widget.configure(state='normal' if command else 'disabled')
         entry.configure(state='normal' if command else 'disabled')
-        yes.configure(state='normal' if confirm else 'disabled')
+        yes.configure(state='normal' if confirm and review_preview is not None else 'disabled')
         no.configure(state='normal' if confirm else 'disabled')
-        approval_text.set('Đọc toàn bộ đề xuất trong hội thoại trước khi quyết định.' if confirm
+        approval_text.set('Đang chờ quyết định — xem nội dung đầy đủ ở bảng duyệt bên phải.' if confirm
                           else 'Không có yêu cầu xác nhận.')
+        if confirm:
+            tabs.pack_forget()
+            review_panel.pack(fill='both',expand=True)
+        else:
+            review_panel.pack_forget()
+            tabs.pack(fill='both',expand=True)
         if command:
             entry.focus_set()
 
     def submit(text,kind='command'):
-        nonlocal pending
+        nonlocal pending,review_preview
         if closing or pending is None or pending[1]!=kind:
+            return False
+        if kind=='confirm' and text=='yes' and review_preview is None:
             return False
         try:
             bridge.submit(pending,text)
@@ -165,6 +173,8 @@ def run_desktop(runtime, *, smoke=False):
             transcript.configure(state='disabled')
         append(('Bạn: ' if kind=='command' else 'Quyết định: ')+text+'\n','user')
         pending=None
+        review_preview=None
+        set_review(None)
         entry.configure(state='normal')
         entry.delete('1.0','end')
         status.set('Đang xử lý…')
@@ -184,14 +194,47 @@ def run_desktop(runtime, *, smoke=False):
     entry.bind('<Return>',lambda _:send_text())
     entry.bind('<Shift-Return>',lambda _:'break')
     ttk.Label(left,text='Enter để gửi · Một dòng/lượt · Không nhập thông tin bí mật',style='Muted.TLabel').pack(anchor='w',pady=(4,0))
-    yes=ttk.Button(approval_buttons,text='Xác nhận',style='Accent.TButton',command=lambda:submit('yes','confirm'))
-    yes.pack(side='left',padx=4)
-    no=ttk.Button(approval_buttons,text='Từ chối',command=lambda:submit('no','confirm'))
-    no.pack(side='left')
+    ttk.Label(right,text='TRUNG TÂM ĐIỀU HÀNH',font=('Segoe UI',12,'bold')).pack(anchor='w',pady=(0,8))
+    pulse=ttk.Frame(right)
+    pulse.pack(fill='x',pady=(0,10))
+    pulse_vars={}
+    for index,(key,label) in enumerate((('facts','Dữ kiện'),('goals','Tiêu chí đạt'),('plan','Bước hoàn tất'))):
+        cell=ttk.Frame(pulse,padding=(9,8),style='Panel.TFrame')
+        cell.grid(row=0,column=index,sticky='nsew',padx=(0,4))
+        pulse.columnconfigure(index,weight=1)
+        v=tk.StringVar(value='—')
+        pulse_vars[key]=v
+        tk.Label(cell,textvariable=v,bg=PANEL,fg=ACCENT,font=('Segoe UI',18,'bold')).pack(anchor='w')
+        tk.Label(cell,text=label,bg=PANEL,fg=MUTED,font=('Segoe UI',9)).pack(anchor='w')
 
-    ttk.Label(right,text='TRẠNG THÁI PHIÊN',font=('Segoe UI',12,'bold')).pack(anchor='w',pady=(0,8))
     tabs=ttk.Notebook(right)
     tabs.pack(fill='both',expand=True)
+    review_panel=ttk.Frame(right,padding=10,style='Panel.TFrame')
+    tk.Label(review_panel,text='CẦN BẠN QUYẾT ĐỊNH',bg=PANEL,fg=WARN,font=('Segoe UI',12,'bold')).pack(anchor='w')
+    tk.Label(review_panel,text='Đề xuất từ host · chưa cấp quyền thực thi',bg=PANEL,fg=MUTED,
+             wraplength=330,justify='left').pack(anchor='w',pady=(3,8))
+    review_box=ttk.Frame(review_panel,style='Panel.TFrame')
+    review_box.pack(fill='both',expand=True)
+    review_text=tk.Text(review_box,wrap='word',state='disabled',bg=FIELD,fg=TEXT,
+                        padx=10,pady=10,relief='flat',width=28,height=12,font=('Segoe UI',10))
+    review_scroll=ttk.Scrollbar(review_box,orient='vertical',command=review_text.yview)
+    review_text.configure(yscrollcommand=review_scroll.set)
+    review_scroll.pack(side='right',fill='y')
+    review_text.pack(side='left',fill='both',expand=True)
+    approval_buttons=ttk.Frame(review_panel,style='Panel.TFrame')
+    approval_buttons.pack(fill='x',pady=(8,0))
+    no=ttk.Button(approval_buttons,text='Từ chối',command=lambda:submit('no','confirm'))
+    no.pack(side='left')
+    yes=ttk.Button(approval_buttons,text='Xác nhận',style='Accent.TButton',command=lambda:submit('yes','confirm'))
+    yes.pack(side='right')
+
+    def set_review(preview):
+        review_text.configure(state='normal')
+        review_text.delete('1.0','end')
+        if preview is not None:
+            # Entire bounded host payload, not a summary invented by the model.
+            review_text.insert('1.0',json.dumps(preview,ensure_ascii=False,indent=2))
+        review_text.configure(state='disabled')
 
     def tab(name):
         p=ttk.Frame(tabs,padding=8)
@@ -333,6 +376,10 @@ def run_desktop(runtime, *, smoke=False):
         p=view['plan']
         done=p.get('completed',0)
         total=p.get('steps',0)
+        pulse_vars['facts'].set(f"{view['slot_count']}/{view['slot_limit']}")
+        groups=view['goals']['groups']
+        pulse_vars['goals'].set(f"{sum(g['matched'] for g in groups)}/{sum(g['total'] for g in groups)}")
+        pulse_vars['plan'].set(f'{done}/{total}')
         progress.configure(maximum=max(1,total),value=done)
         plan_title.set(f"{p['state']} · {done}/{total} bước · {p.get('attempts',0)} lượt thử")
         scope_title.set(p.get('scope') or 'Chưa chọn thư mục')
@@ -351,7 +398,8 @@ def run_desktop(runtime, *, smoke=False):
 
     def worker():
         try:
-            runtime.run(bridge,bridge,on_input=boundary)
+            runtime.run(bridge,bridge,on_input=boundary,
+                        on_approval=lambda data:bridge.events.put(('approval',data)))
         except Exception:
             bridge.events.put(('error','Phiên bị lỗi. Kiểm tra model hoặc cấu hình. Không tự lưu nội dung lỗi.'))
         finally:
@@ -359,7 +407,7 @@ def run_desktop(runtime, *, smoke=False):
             bridge.events.put(('done',None))
 
     def poll():
-        nonlocal pending,failed,smoke_stage,smoke_error
+        nonlocal pending,review_preview,failed,smoke_stage,smoke_error
         try:
             while True:
                 kind,value=bridge.events.get_nowait()
@@ -367,11 +415,24 @@ def run_desktop(runtime, *, smoke=False):
                     output(value)
                 elif kind=='snapshot' and not closing:
                     render(value)
+                elif kind=='approval' and not closing:
+                    review_preview=value
+                    set_review(value)
                 elif kind=='input' and not closing:
                     pending=value
+                    if value[1]=='command':
+                        review_preview=None
+                        set_review(None)
                     status.set('Sẵn sàng' if value[1]=='command' else 'Chờ quyết định của người dùng')
                     controls()
-                    if smoke and value[1]=='command':
+                    if smoke and value[1]=='confirm':
+                        if smoke_stage!=2 or not review_preview or review_preview.get('kind')!='calculation':
+                            smoke_error='missing host approval preview'
+                            close()
+                        else:
+                            smoke_stage=3
+                            submit('no','confirm')
+                    elif smoke and value[1]=='command':
                         if smoke_stage==0:
                             smoke_stage=1
                             submit('/fact ui.fixture = NOVA-7')
@@ -381,11 +442,14 @@ def run_desktop(runtime, *, smoke=False):
                                 close()
                             else:
                                 smoke_stage=2
-                                submit('/reset')
-                        elif smoke_stage==2:
+                                submit('rpm 10 2')
+                        elif smoke_stage==3:
+                            smoke_stage=4
+                            submit('/reset')
+                        elif smoke_stage==4:
                             if last_view['facts']:
                                 smoke_error='reset did not clear snapshot'
-                            smoke_stage=3
+                            smoke_stage=5
                             close()
                 elif kind=='error':
                     failed=True
@@ -435,5 +499,5 @@ def run_desktop(runtime, *, smoke=False):
     finally:
         bridge.close()
         thread.join()
-    if smoke and (smoke_error or failed or smoke_stage!=3):
+    if smoke and (smoke_error or failed or smoke_stage!=5):
         raise RuntimeError(smoke_error or 'DESKTOP_SMOKE_FAILED')

@@ -30,13 +30,13 @@ class ProductRuntime:
                 'port':self.router.port,'model_alias':self.router.model,
                 'trust':'UNVERIFIED_SESSION_DATA','storage':'RAM_ONLY'}
 
-    def run(self, stdin=None, stdout=None, *, on_input=None, on_complete=None):
+    def run(self, stdin=None, stdout=None, *, on_input=None, on_complete=None, on_approval=None):
         if self._used:
             raise ValueError('PRODUCT_SESSION_ALREADY_USED')
         self._used=True
         try:
             result=shell(self.router,stdin,stdout,session=self.session,
-                         grounded_calculations=True,on_input=on_input,product_plan=self.plan)
+                         grounded_calculations=True,on_input=on_input,product_plan=self.plan,on_approval=on_approval)
             if on_complete is not None:
                 on_complete(self.session.knowledge)
             return result

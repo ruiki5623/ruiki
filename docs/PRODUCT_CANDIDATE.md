@@ -137,3 +137,7 @@ Windows CI includes actual Tk smoke creating a synthetic fact, observing
 host snapshot and resetting the session, with no model requests. This
 checks widget/event integration, not visual polish on owner hardware.
 Encrypted checkpoint remains CLI-only; no new persistent state.
+
+## UI reference distillation — FounderOS command center
+
+Reviewed source: https://github.com/Bennettxai/FounderOS/tree/e26392ca2558eca8287b09a48bd04060b4003fb5 (MIT), in particular founderos/components/NeedsYouList.tsx, TaskReviewPanel.tsx, slab.tsx, ConductorComposer.tsx and app/globals.css. Retain concepts only, no copied source/assets or web stack. NeedsYouList shares deliverables payload rather than creating a second source of truth; TaskReviewPanel puts full preview beside decision; slab uses reusable semantic surfaces and data-fed stats. Ruiki adapts these to a compact pulse row and a dedicated host approval inspector. Explicit host preview callback is emitted before confirmation input boundary; model answer text is never used as permission. Existing CLI transcript and input contracts stay intact. UI disables accept when preview absent, retains reject. Three displayed counters derive from worker snapshots, not simulated metrics. Tk smoke now includes a real rejected calculation preview before reset. No claim of measured UX gains; no browser speech recognition, network attachments, animation or React/Electron dependency. Multiline editor and resource dashboard remain separate future work; no fake operational counters.

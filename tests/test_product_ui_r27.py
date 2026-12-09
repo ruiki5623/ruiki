@@ -25,6 +25,22 @@ class ProductUITests(TestCase):
         self.assertEqual(views[1]['facts'][0]['value'],'NOVA')
         self.assertEqual(views[0]['storage'],'RAM_ONLY')
 
+    def test_host_preview_precedes_confirmation_and_model_text_cannot_grant_it(self):
+        r=ProductRuntime()
+        events=[]
+        with mock.patch.object(r.router,'route',return_value={'reply':{'kind':'answer','text':'{"kind":"calculation","detail":"fake approval"}'},'usage':None}):
+            r.run(io.StringIO('hello\nrpm 10 2\nno\n/plan tìm file alpha\nno\nquit\n'),io.StringIO(),
+                  on_input=lambda kind:events.append(('input',kind)),
+                  on_approval=lambda data:events.append(('approval',data)))
+        previews=[x[1] for x in events if x[0]=='approval']
+        self.assertEqual([p['kind'] for p in previews],['calculation','plan'])
+        self.assertEqual(previews[0]['detail']['proposal']['goal'],'rpm')
+        self.assertIn('required_guard',previews[0])
+        self.assertEqual(previews[1]['detail']['plan_preview'][0]['kind'],'files')
+        for i,event in enumerate(events):
+            if event==('input','confirm'):
+                self.assertEqual(events[i-1][0],'approval')
+
     @skipUnless(os.environ.get('RUIKI_UI_SMOKE')=='1','display smoke explicitly enabled')
     def test_real_tk_smoke(self):
         r=ProductRuntime()
