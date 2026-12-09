@@ -1,4 +1,5 @@
 """Bounded volatile user statements and explicit fact slots, not verified truth."""
+from dataclasses import dataclass
 import re
 import unicodedata
 from .memory import encode, terms
@@ -119,6 +120,27 @@ def validate_context(data):
     return data
 
 
+@dataclass(frozen=True, slots=True)
+class LearningPreview:
+    """Immutable transient ticket, accepted only by its issuing instance."""
+    source: str
+    turn: int
+    rows: tuple
+
+    def public(self):
+        return [{'key':key,'value':value,'span':[start,end],
+                 'previous':previous,'revision':revision}
+                for key,value,start,end,previous,revision in self.rows]
+
+
+def reserved_fact_size(facts):
+    # Reserve space to withdraw even a one-character value at the quota.
+    return 2+max(0,len(facts)-1)+sum(
+        max(len(encode(row)),
+            len(encode({**row,'value':None,'turn':MAX_TURN,'revision':MAX_TURN})))
+        for row in facts.values())
+
+
 class SessionKnowledge:
     """Host-only writes; no automatic semantic extraction or disk storage."""
     def __init__(self):
@@ -128,6 +150,7 @@ class SessionKnowledge:
         self._turn=0
         self._facts={}
         self._events=[]
+        self._pending=None
 
     def _next(self):
         if self._turn>=MAX_TURN:
@@ -143,6 +166,7 @@ class SessionKnowledge:
             events.pop(0)
         self._events=events
         self._turn=turn
+        self._pending=None
 
     def _prepare_facts(self, pairs):
         if type(pairs) is not list or not 1<=len(pairs)<=MAX_LEARN_FACTS:
@@ -170,28 +194,43 @@ class SessionKnowledge:
             row={'key':key,'value':value,'revision':old['revision']+1 if old else 1,'turn':turn}
             candidate[key]=row
             result.append(dict(row))
-        if len(candidate)>MAX_FACTS or len(encode(list(candidate.values())))>FACT_BYTES:
+        if len(candidate)>MAX_FACTS or reserved_fact_size(candidate)>FACT_BYTES:
             raise ValueError('FACT_QUOTA')
         return candidate,turn,result
 
     def set_fact(self,key,value):
         return self.set_facts([(key,value)])[0]
 
-    def set_facts(self,pairs,*,expected_turn=None):
-        if expected_turn is not None and (type(expected_turn) is not int or self._turn!=expected_turn):
-            raise ValueError('FACT_STALE')
+    def set_facts(self,pairs):
         candidate,turn,rows=self._prepare_facts(pairs)
         self._facts=candidate
         self._turn=turn
+        self._pending=None
         return rows
 
     def preview_learning(self,source,doc):
+        self._pending=None
         rows=fact_candidates(source,doc)
         if not rows:
-            return self._turn,[]
+            return None
         _,_,planned=self._prepare_facts([(r['key'],r['value']) for r in rows])
-        return self._turn,[{**r,'previous':self._facts.get(r['key'],{}).get('value'),
-                            'revision':p['revision']} for r,p in zip(rows,planned)]
+        ticket=LearningPreview(source,self._turn,tuple(
+            (r['key'],r['value'],*r['span'],self._facts.get(r['key'],{}).get('value'),p['revision'])
+            for r,p in zip(rows,planned)))
+        self._pending=ticket
+        return ticket
+
+    def cancel_learning(self,ticket):
+        if ticket is self._pending:
+            self._pending=None
+
+    def commit_learning(self,ticket):
+        if (type(ticket) is not LearningPreview or ticket is not self._pending
+                or ticket.turn!=self._turn):
+            raise ValueError('FACT_STALE')
+        self._pending=None
+        # No caller-supplied replacement pairs: apply the reviewed immutable rows.
+        return self.set_facts([(r[0],r[1]) for r in ticket.rows])
 
     def get_fact(self,key):
         row=self._facts.get(fact_key(key))
@@ -205,6 +244,7 @@ class SessionKnowledge:
         turn=self._next()
         self._facts[key]={**old,'value':None,'revision':old['revision']+1,'turn':turn}
         self._turn=turn
+        self._pending=None
 
     def facts(self):
         return [dict(self._facts[k]) for k in sorted(self._facts) if self._facts[k]['value'] is not None]

@@ -30,19 +30,19 @@ class SessionLearningTests(TestCase):
         with self.assertRaisesRegex(ValueError,'FACT_QUOTA'):
             k.preview_learning(SOURCE,DOC)
         self.assertEqual(k.facts(),old)
-        epoch,rows=k.preview_learning('y',{'facts':[{'key':'k0','value':'y'}]})
+        ticket=k.preview_learning('y',{'facts':[{'key':'k0','value':'y'}]})
         k.set_fact('k1','z')
         with self.assertRaisesRegex(ValueError,'FACT_STALE'):
-            k.set_facts([(rows[0]['key'],rows[0]['value'])],expected_turn=epoch)
+            k.commit_learning(ticket)
         self.assertEqual(k.get_fact('k0')['value'],'x')
 
     def test_revision_preview_and_exact_lookup(self):
         k=SessionKnowledge()
         k.set_fact('project.mcu','OLD-1')
-        epoch,rows=k.preview_learning(SOURCE,DOC)
-        self.assertEqual(rows[0]['previous'],'OLD-1')
+        ticket=k.preview_learning(SOURCE,DOC)
+        self.assertEqual(ticket.public()[0]['previous'],'OLD-1')
         self.assertEqual(k.get_fact('project.mcu')['value'],'OLD-1')
-        k.set_facts([(r['key'],r['value']) for r in rows],expected_turn=epoch)
+        k.commit_learning(ticket)
         self.assertEqual(k.get_fact('project.mcu')['revision'],2)
         self.assertEqual(k.get_fact('project.power')['value'],'24V')
 

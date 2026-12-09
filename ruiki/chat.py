@@ -504,20 +504,23 @@ def shell(router=None, stdin=None, stdout=None, *, session=None, memory_context=
                             keys=[row['key'] for row in knowledge.facts()]
                             learn_request(source,keys)
                             routed=router.propose_facts(source,keys)
-                            epoch,rows=knowledge.preview_learning(source,routed['document'])
-                            if not rows:
+                            ticket=knowledge.preview_learning(source,routed['document'])
+                            if ticket is None:
                                 say('No grounded fact candidates; nothing saved.')
                                 continue
-                            say(json.dumps({'mode':'session_learning_preview','source':source,
-                                            'candidates':rows,'verified':False,'server_reported_usage':routed['usage']},ensure_ascii=False))
-                            say('Type yes to accept ALL proposed meanings and values as unverified session facts:')
-                            answer=read()
-                            if not answer: break
-                            if answer.strip()!='yes':
-                                say('Learning cancelled; nothing saved.')
-                                continue
-                            saved=knowledge.set_facts([(row['key'],row['value']) for row in rows],expected_turn=epoch)
-                            say(json.dumps({'mode':'session_learning','verified':False,'facts':saved},ensure_ascii=False))
+                            try:
+                                say(json.dumps({'mode':'session_learning_preview','source':ticket.source,
+                                                'candidates':ticket.public(),'verified':False,'server_reported_usage':routed['usage']},ensure_ascii=False))
+                                say('Type yes to accept ALL proposed meanings and values as unverified session facts:')
+                                answer=read()
+                                if not answer: break
+                                if answer.strip()!='yes':
+                                    say('Learning cancelled; nothing saved.')
+                                    continue
+                                saved=knowledge.commit_learning(ticket)
+                                say(json.dumps({'mode':'session_learning','verified':False,'facts':saved},ensure_ascii=False))
+                            finally:
+                                knowledge.cancel_learning(ticket)
                             continue
                         if task=='/get' or task.startswith('/get '):
                             row=knowledge.get_fact(task[len('/get'):].strip())
