@@ -12,6 +12,7 @@ from .result_check import check_result
 from .recovery import exception_code
 from .evolution_r27 import EvolutionBook
 from .snapshot_r27 import snapshot_notes, eligible
+from .knowledge_links_r27 import read_link_snapshot
 from .context_r27 import prepare as prepare_context, ask as ask_context
 
 
@@ -505,7 +506,8 @@ def open_panel(parent, data_path, initial=""):
         if p.pins:
             with SkillBook(skillpath) as book:
                 book.check_pins(p)
-        def done(data):
+        def done(bundle):
+            data,graph=bundle
             if p.pins:
                 with SkillBook(skillpath) as book:
                     book.check_pins(p)
@@ -521,8 +523,13 @@ def open_panel(parent, data_path, initial=""):
             box.pack(side="left",fill="both",expand=True,padx=8,pady=5)
             for key,row in data["rows"].items():
                 box.insert("end",key+"\n"+("UNKNOWN" if row is None else row["body"]+"\nNguồn: "+row["source"]+"\nSHA-256: "+row["digest"])+"\n\n")
+            box.insert("end","\n=== Liên kết ghi chú tại thời điểm snapshot ===\n")
+            box.insert("end",f"{len(graph['nodes'])} bản ghi · {len(graph['edges'])} liên kết · {graph['unresolved_occurrences']} lượt tham chiếu chưa giải quyết trong phạm vi.\n")
+            box.insert("end","Chỉ là ký hiệu [[khóa]] trong văn bản, không chứng minh sự thật hay phụ thuộc. Không đọc ngoài các khóa đã chọn.\n")
+            for edge in graph["edges"]:
+                box.insert("end",f"{edge['from']} (r{edge['from_revision']}) → {edge['to']} (r{edge['to_revision']}) · {edge['evidence']} · span={edge['span']}\nSHA-256 nội dung nguồn: {edge['source_body_sha256']}\n")
             box.configure(state="disabled")
-        async_run(lambda:snapshot_notes(data_path,p),done,lambda e:output("Snapshot không hoàn tất: "+type(e).__name__))
+        async_run(lambda:read_link_snapshot(data_path,p),done,lambda e:output("Snapshot không hoàn tất: "+type(e).__name__))
     snapshot_btn=ttk.Button(evolutionbar,text="Đọc snapshot local",command=lambda:guard(read_snapshot),state="disabled")
     snapshot_btn.pack(side="left",padx=3)
 
