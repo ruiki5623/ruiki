@@ -1,0 +1,35 @@
+# Ruiki Product Candidate 01 — integrated session
+
+Base efc66f4 passed Windows/Ubuntu CI. Separate r27/product-integration branch.
+The Deep Research report proposed an overlay; its ZIP is not available in this
+execution environment. This is a new integration directly on the verified
+repository, not a claim to have imported that overlay. Use existing Session,
+SessionKnowledge, GoalTracker, Router, confirmation and deterministic kernel.
+No duplicate state DB, no extra dependency, no model change. The same shell
+engine serves both CLI and desktop. Model output is text, never an input
+ticket. Host explicitly marks command vs confirmation reads; UI submits
+one line against the current ticket, no queued future commands. Closing UI
+declines unconsumed approvals and waits for the current bounded worker to
+finish (does not claim server cancellation). Desktop transcript bounded
+to 40k displayed characters; underlying context unchanged. RAM only,
+synthetic data only. No durable user state, key management or verified
+sensor data; OS paging and existing model logging not audited.
+
+## Launch (Windows)
+Keep an existing verified llama-server on 127.0.0.1:8080, alias local.
+If stopped, use existing pinned baseline launcher in a separate console:
+`python -B -m ruiki.desktop --start-model --baseline "L:\Ruiki\R25"`.
+Use existing Python 3.13 environment. From extracted checkout:
+`powershell -File .\Start-Ruiki.ps1 -Python "L:\Ruiki\R25\.venv\Scripts\python.exe"`
+or `python -B -m ruiki.product`. Add --cli for CLI. No automatic downloads,
+admin, PATH changes, startup task or killing an external server.
+
+## Gates
+Six integration/bridge tests, full existing CI on Windows/Ubuntu, source ZIP
+packaged after Windows tests. No actual desktop display or Qwen inference in
+CI, not a signed installer. Real language DEV-01, separate adaptive-context
+evaluation, hardware/resource/GUI smoke, durable storage security and heldout
+remain unaccepted. No automatic planning or tool execution from chat.
+Existing workflow/desktop research utilities remain separate; no plaintext
+personal library exposed by this product entrypoint. Rollback by closing
+candidate and running previous pinned checkout; no baseline migration.

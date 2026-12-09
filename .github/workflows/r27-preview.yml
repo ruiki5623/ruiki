@@ -1,7 +1,7 @@
 name: R27 desktop preview offline checks
 on:
   push:
-    branches: [r27/desktop-preview, r27/goal-optimization]
+    branches: [r27/desktop-preview, r27/goal-optimization, r27/product-integration]
   workflow_dispatch:
 permissions:
   contents: read
@@ -23,4 +23,15 @@ jobs:
       - run: python -B -m unittest discover -s tests -v
       - run: python -B -m ruiki.desktop --help
       - run: python -B -m ruiki.goal_review_r27 --profile --samples 20
-        if: github.ref_name == 'r27/goal-optimization'
+        if: github.ref_name == 'r27/goal-optimization' || github.ref_name == 'r27/product-integration'
+      - run: python -B -m ruiki.product --help
+      - name: Package source candidate
+        if: runner.os == 'Windows' && github.ref_name == 'r27/product-integration'
+        run: git archive --format=zip --output=Ruiki-product-candidate.zip HEAD
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'Windows' && github.ref_name == 'r27/product-integration'
+        with:
+          name: Ruiki-product-candidate
+          path: Ruiki-product-candidate.zip
+          if-no-files-found: error
+          retention-days: 14

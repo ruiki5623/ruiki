@@ -455,7 +455,7 @@ def execute_confirmed(runtime,doc,confirmed):
     return runtime.task(goal,goal,values,{GUARD[goal]:True})
 
 
-def shell(router=None, stdin=None, stdout=None, *, session=None, memory_context=None, grounded_calculations=False):
+def shell(router=None, stdin=None, stdout=None, *, session=None, memory_context=None, grounded_calculations=False, on_input=None):
     if type(grounded_calculations) is not bool or (grounded_calculations and router is None):
         raise ValueError('GROUNDING_MODE')
     if memory_context is not None and (not isinstance(memory_context,MemoryContext) or not getattr(router,'adaptive',False)): raise ValueError('MEMORY_CONTEXT')
@@ -469,7 +469,9 @@ def shell(router=None, stdin=None, stdout=None, *, session=None, memory_context=
     stdin=sys.stdin if stdin is None else stdin
     stdout=sys.stdout if stdout is None else stdout
     def say(s): print(s,file=stdout,flush=True)
-    def read():
+    def read(kind='command'):
+        if on_input is not None:
+            on_input(kind)
         line=stdin.readline(MAX_TASK+2)
         if len(line.rstrip('\r\n'))>MAX_TASK: raise ValueError('LINE_SIZE')
         return line
@@ -501,7 +503,7 @@ def shell(router=None, stdin=None, stdout=None, *, session=None, memory_context=
                         if not selection.pins: say('No matching allowed notes'); continue
                         say('Local model disclosure preview: '+preview.decode('utf-8'))
                         say('Type yes to send these notes for this recall only:')
-                        answer=read()
+                        answer=read('confirm')
                         if not answer: break
                         if answer.strip()!='yes': say('Recall cancelled'); continue
                         data=memory_context.materialize(selection)
@@ -549,7 +551,7 @@ def shell(router=None, stdin=None, stdout=None, *, session=None, memory_context=
                                 say(json.dumps({'mode':'session_learning_preview','source':ticket.source,
                                                 'candidates':ticket.public(),'verified':False,'server_reported_usage':routed['usage']},ensure_ascii=False))
                                 say('Type yes to accept ALL proposed meanings and values as unverified session facts:')
-                                answer=read()
+                                answer=read('confirm')
                                 if not answer: break
                                 if answer.strip()!='yes':
                                     say('Learning cancelled; nothing saved.')
@@ -624,7 +626,7 @@ def shell(router=None, stdin=None, stdout=None, *, session=None, memory_context=
                             continue
                     say(json.dumps(preview,ensure_ascii=False))
                     say('Type yes to confirm values AND '+GUARD_TEXT[doc['goal']]+':')
-                    answer=read()
+                    answer=read('confirm')
                     if not answer: break
                     result=execute_confirmed(r,doc,answer.strip()=='yes')
                     say(json.dumps({'result':None if result is None else {k:asdict(v) for k,v in result.items()}}))
