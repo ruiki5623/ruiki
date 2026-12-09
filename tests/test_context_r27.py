@@ -61,8 +61,12 @@ class ContextTests(TestCase):
         import sqlite3
         from ruiki.snapshot_r27 import snapshot_notes,batch_snapshot
         self.put("second","unrelated")
-        with sqlite3.connect(self.notes) as db:
-            db.execute("UPDATE current SET revision=(SELECT revision FROM current WHERE key='second') WHERE key='device'")
+        db=sqlite3.connect(self.notes)
+        try:
+            with db:
+                db.execute("UPDATE current SET revision=(SELECT revision FROM current WHERE key='second') WHERE key='device'")
+        finally:
+            db.close()
         run=PlanRun("đọc ghi chú device\nđọc ghi chú second")
         old=snapshot_notes(self.notes,run)
         new=batch_snapshot(self.notes,run)

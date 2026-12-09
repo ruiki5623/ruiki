@@ -72,6 +72,12 @@ def batch_experiment():
 def review():
     transfer = run_validation()
     batch = batch_experiment()
+    from .distill_d01 import experiment as d01
+    from .distill_d02 import experiment as d02
+    from .epistemic_d05 import experiment as d05
+    from .feedback_d06 import experiment as d06
+    distillation={name:fn() for name,fn in (("D01",d01),("D02",d02),("D05",d05),("D06",d06))}
+    all_distillation_ok=all(r["status"]=="PASS" for r in distillation.values())
     def measured(name, report, metric):
         return {"id": name, "status": "PASS_SYNTHETIC" if report["status"] == "PASS" else "FAIL",
                 "evidence": "current synthetic development execution", "metric": metric}
@@ -94,9 +100,9 @@ def review():
          "evidence":"Requires independent transfer, retention and negative tests beyond public fixtures."},
     ]
     return {"schema": 1, "reference_commit": REFERENCE,
-            "status": "PASS_SYNTHETIC_ONLY" if transfer["status"] == batch["status"] == "PASS" else "FAIL",
+            "status": "PASS_SYNTHETIC_ONLY" if transfer["status"] == batch["status"] == "PASS" and all_distillation_ok else "FAIL",
             "acceptance": "NOT_ASSESSED", "holdout": "NOT_ACCESSED",
-            "promotion": "NOT_AUTHORIZED", "goals": goals, "batch": batch,
+            "promotion": "NOT_AUTHORIZED", "goals": goals, "batch": batch, "distillation": distillation,
             "limits": "No live inference, latency claims, real data, or automatic deployment."}
 
 

@@ -63,6 +63,26 @@ class EvolutionTests(TestCase):
                 with self.assertRaises(ValueError):
                     book.review_candidate(run)
 
+    def test_review_bound_to_recorded_plan_and_pin(self):
+        with TemporaryDirectory() as tmp:
+            path=Path(tmp)/"skills.db"
+            with SkillBook(path) as b:
+                b.save("a",complete(PlanRun("đọc ghi chú a\nđọc ghi chú a")),observed=True)
+                b.save("b",complete(PlanRun("đọc ghi chú b\nđọc ghi chú b")),observed=True)
+                original=complete(b.replay("a"))
+                substitute=complete(b.replay("b"))
+            with EvolutionBook(path) as b:
+                b.record(original,"PASS")
+                substitute.run_id=original.run_id
+                with self.assertRaisesRegex(ValueError,"TRIAL_BINDING_CHANGED"):
+                    b.review_candidate(substitute)
+                changed=complete(PlanRun("đọc ghi chú other\nđọc ghi chú other"))
+                changed.pins=original.pins
+                changed.run_id=original.run_id
+                with self.assertRaisesRegex(ValueError,"TRIAL_BINDING_CHANGED"):
+                    b.review_candidate(changed)
+                self.assertIsNotNone(b.review_candidate(original))
+
     def test_quota(self):
         with TemporaryDirectory() as tmp:
             path=Path(tmp)/"skills.db"

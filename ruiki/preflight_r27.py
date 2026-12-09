@@ -97,6 +97,8 @@ def preflight(baseline, *, verify_baseline=False, gui_smoke=False):
             "source_volume_free_bytes":shutil.disk_usage(ROOT).free,"checks":checks,
             "model_status":"HASH_VERIFIED_NOT_STARTED" if checks["baseline_hashes"]["status"]=="PASS" else "NOT_VERIFIED",
             "acceptance":"NOT_ASSESSED","holdout":"NOT_ACCESSED",
+            "live_data_security":{"status":"BLOCKED","reason":"PLAINTEXT_LIVE_DATABASE",
+                                  "encrypted_backup_is_not_live_encryption":True},
             "limitations":"No actual app workflows, inference, playback, external APIs, GPU measurement or UIA tested."}
 
 

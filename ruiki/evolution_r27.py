@@ -72,7 +72,8 @@ class EvolutionBook:
             raise ValueError("TRIAL_BOUNDS")
         if not math.isfinite(run.elapsed_seconds) or run.elapsed_seconds<0:
             raise ValueError("TRIAL_TIME")
-        self.book.check_pins(run)
+        if compile_plan(run.text)!=run.steps:
+            raise ValueError("PLAN_CHANGED")
         name,digest=run.pins[0]
         codes=[r[3] for r in run.attempt_log if r[2] is False]
         last= codes[-1] if codes else None
@@ -84,6 +85,7 @@ class EvolutionBook:
              datetime.now(timezone.utc).isoformat())
         try:
             self.db.execute("BEGIN IMMEDIATE")
+            self.book.check_pins(run)
             if self.db.execute("SELECT count(*) FROM skill_trials").fetchone()[0]>=MAX_RECORDS:
                 raise ValueError("TRIAL_QUOTA")
             if self.db.execute("SELECT 1 FROM skill_trials WHERE run_id=?",(run.run_id,)).fetchone():
@@ -111,8 +113,23 @@ class EvolutionBook:
         return result
 
     def review_candidate(self,baseline):
-        self.book.check_pins(baseline)
-        row=self.db.execute("SELECT judgment,variant FROM skill_trials WHERE run_id=?",(baseline.run_id,)).fetchone()
-        if row is None or row["judgment"]!="PASS" or row["variant"]!="baseline":
-            raise ValueError("BASELINE_OWNER_PASS_REQUIRED")
-        return candidate_for(baseline)
+        if not isinstance(baseline,PlanRun) or len(baseline.pins)!=1 or baseline.state!="DONE" or baseline.variant!="baseline":
+            raise ValueError("COMPLETED_SINGLE_SKILL_REQUIRED")
+        self.db.execute("BEGIN")
+        try:
+            self.book.check_pins(baseline)
+            name,digest=baseline.pins[0]
+            row=self.db.execute("SELECT * FROM skill_trials WHERE run_id=?",(baseline.run_id,)).fetchone()
+            if row is None or row["judgment"]!="PASS" or row["variant"]!="baseline":
+                raise ValueError("BASELINE_OWNER_PASS_REQUIRED")
+            if (row["name"]!=name or row["digest"]!=digest or row["state"]!="DONE"
+                or row["plan_digest"]!=sha256(baseline.text.encode("utf-8")).hexdigest()
+                or row["steps"]!=len(baseline.steps) or row["completed"]!=baseline.cursor
+                or row["attempts"]!=len(baseline.attempt_log)
+                or row["recoveries"]!=len(baseline.recovered)
+                or row["failures"]!=sum(r[2] is False for r in baseline.attempt_log)
+                or row["elapsed"]!=baseline.elapsed_seconds):
+                raise ValueError("TRIAL_BINDING_CHANGED")
+            return candidate_for(baseline)
+        finally:
+            self.db.rollback()

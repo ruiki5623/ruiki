@@ -14,6 +14,8 @@ class PreflightTests(TestCase):
         self.assertEqual(report["model_status"],"NOT_VERIFIED")
         self.assertEqual(report["acceptance"],"NOT_ASSESSED")
         self.assertEqual(report["holdout"],"NOT_ACCESSED")
+        self.assertEqual(report["live_data_security"]["status"],"BLOCKED")
+        self.assertTrue(report["live_data_security"]["encrypted_backup_is_not_live_encryption"])
         self.assertEqual(report["checks"]["synthetic_transfer"]["detail"]["reads"],{"baseline":12,"candidate":6})
     def test_baseline_failure_separate_from_offline(self):
         report=p.preflight(Path("nonexistent-baseline"),verify_baseline=True)
