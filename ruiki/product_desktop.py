@@ -77,9 +77,9 @@ def run_desktop(runtime):
     quick=ttk.Frame(panel)
     quick.pack(fill='x')
     shortcuts=[]
-    for title,command in [('Dữ kiện','/facts'),('Mục tiêu','/goals'),('Phạm vi','/focus'),('Kế hoạch','/plan-status'),('Bước tiếp','/plan-next'),('Làm mới','/reset')]:
+    for title,command in [('Dữ kiện','/facts'),('Mục tiêu','/goals'),('Phạm vi','/focus'),('Kế hoạch','/plan-status'),('Bước tiếp','/plan-next'),('Đánh giá','/plan-reflect'),('Kỹ năng','/skills'),('Làm mới','/reset')]:
         def action(cmd=command):
-            if cmd!='/reset' or messagebox.askyesno('Reset','Xóa hội thoại, dữ kiện và mục tiêu trong RAM?',parent=root):
+            if cmd!='/reset' or messagebox.askyesno('Reset','Xóa hội thoại, dữ kiện, mục tiêu, kế hoạch và kỹ năng phiên trong RAM?',parent=root):
                 submit(cmd,'command')
         b=ttk.Button(quick,text=title,command=action)
         b.pack(side='left',padx=(0,5))

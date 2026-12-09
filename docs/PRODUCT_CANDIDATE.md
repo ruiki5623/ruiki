@@ -89,3 +89,21 @@ No model access to local paths/results, no network actions, note DB, shell
 execution, or automatic retries. File scan has existing limits and TOCTOU
 limitations; user selects a trusted synthetic directory. Paths are displayed
 only in current session; plans are not persisted. /reset clears plan.
+
+## Candidate 05 — supervised reflection and experimental skills
+
+/plan-reflect reports checked terminal run history and recovery advice.
+/plan-review PASS|FAIL|UNKNOWN previews an explicit owner judgment; PASS
+requires DONE and is never semantic verification. /skill-save NAME | SAMPLE
+optionally abstracts an entire exact argument using the existing derive and
+SkillBook validation. Requires reviewed PASS, general profile, no goal
+binding, no pinned replay, and an unrecovered successful run. /skills,
+/skill-replay NAME | VALUE, /skill-stats NAME, /skill-revoke NAME reuse the
+existing registry and EvolutionBook; the product opens SQLite :memory:
+only. Each replay requires new plan and scope/step approvals and checks
+skill pins before execution. Owner reviews of replays populate existing
+bounded telemetry. No inferred equivalence, auto-promotion or dynamic file
+scan deduplication. Timing is descriptive, not a controlled benchmark.
+Templates and trial metadata are cleared on /reset and exit, never included
+in checkpoint. No new dependency or autonomous action. Persistent skills
+and independently verified skill transfer remain unaccepted.

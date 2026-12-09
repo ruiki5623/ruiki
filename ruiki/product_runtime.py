@@ -26,5 +26,5 @@ class ProductRuntime:
                 on_complete(self.session.knowledge)
             return result
         finally:
-            self.plan.clear()
+            self.plan.reset()
             self.session.reset()

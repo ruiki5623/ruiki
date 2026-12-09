@@ -61,11 +61,15 @@ def fingerprint(name, source, sample, template, kinds):
 class SkillBook:
     """Bounded local plaintext registry. Every invocation is a new unapproved plan."""
     def __init__(self, path):
-        path = Path(path)
-        path.parent.mkdir(parents=True, exist_ok=True)
-        self.db = sqlite3.connect(path, timeout=3)
+        # None is explicit session-only storage, never a fallback for disk errors.
+        if path is not None:
+            path = Path(path)
+            path.parent.mkdir(parents=True, exist_ok=True)
+        self.db = sqlite3.connect(":memory:" if path is None else path, timeout=3)
         self.db.row_factory = sqlite3.Row
         try:
+            if path is None:
+                self.db.execute("PRAGMA temp_store=MEMORY")
             self.db.execute("""CREATE TABLE IF NOT EXISTS skills(
                 name TEXT PRIMARY KEY, source TEXT NOT NULL, sample TEXT NOT NULL,
                 template TEXT NOT NULL, kinds TEXT NOT NULL, digest TEXT NOT NULL,

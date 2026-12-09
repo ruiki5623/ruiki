@@ -497,7 +497,7 @@ def shell(router=None, stdin=None, stdout=None, *, session=None, memory_context=
                 try:
                     if product_plan is not None:
                         if task=='/reset':
-                            product_plan.clear()
+                            product_plan.reset()
                         if product_plan.command(task,lambda data:say(json.dumps(data,ensure_ascii=False)),read):
                             continue
                     if task.startswith('/recall '):
