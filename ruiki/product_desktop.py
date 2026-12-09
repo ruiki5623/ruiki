@@ -32,7 +32,7 @@ def run_desktop(runtime):
         transcript.configure(state='normal')
         transcript.insert('end',text)
         # Retain at most 40k displayed characters, independently of core history.
-        count=int(transcript.count('1.0','end-1c','chars')[0])
+        count=int((transcript.count('1.0','end-1c','chars') or (0,))[0])
         if count>40000:
             transcript.delete('1.0',f'1.0+{count-40000}c')
         transcript.see('end')

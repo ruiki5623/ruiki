@@ -592,6 +592,8 @@ def shell(router=None, stdin=None, stdout=None, *, session=None, memory_context=
                             mood=task.split(maxsplit=1)[1]
                             if session.emotion!='on' or mood not in MOODS: raise ValueError('MOOD')
                             session.mood=mood; say('Simulated mood: '+mood); continue
+                    if product_plan is not None and task.startswith('/'):
+                        raise ValueError('UNKNOWN_PRODUCT_COMMAND')
                     start=perf_counter(); doc=explicit(task); u=None; mode='command' 
                     if doc is None:
                         if router is None: say('Unsupported command'); continue

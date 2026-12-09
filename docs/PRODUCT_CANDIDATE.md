@@ -107,3 +107,19 @@ scan deduplication. Timing is descriptive, not a controlled benchmark.
 Templates and trial metadata are cleared on /reset and exit, never included
 in checkpoint. No new dependency or autonomous action. Persistent skills
 and independently verified skill transfer remain unaccepted.
+
+## Consolidation 01 — correctness and resource audit
+
+Candidate 05 Windows/Ubuntu tests and packaging succeeded (run 48293004240).
+Targeted audit fixes: invalid directory errors no longer abort session;
+reject UNC/device and remote Windows drive types before lookup; recheck
+canonical directory and device/inode at approval, immediately before and
+after scan. No scope change once any step completes (new plan required).
+This is best-effort identity checking, not race-free containment; POSIX
+mount provenance and Windows filesystem TOCTOU remain unresolved. Use
+trusted local synthetic directories only. Cap returned path JSON to 16 KiB;
+excess becomes PARTIAL, not success or silent truncation. Reviewed terminal
+runs cannot recover under same run ID; use new plan or replay. Unknown
+slash commands fail closed rather than being forwarded to model. GUI handles
+empty Tk count. Existing product features and frozen evaluation remain
+unchanged. No inference or crypto backend certification from CI alone.

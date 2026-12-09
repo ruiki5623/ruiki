@@ -51,6 +51,9 @@ class ProductReflection:
                 tuple(run.attempt_log),tuple(run.outcomes),tuple(sorted(run.recovered)),
                 run.elapsed_seconds,run.pins,run.variant,run._trial_binding)
 
+    def reviewed(self,run):
+        return self._review is not None and self._review[0][0]==run.run_id
+
     def review(self,run,judgment):
         if judgment not in JUDGMENTS:
             raise ValueError('REVIEW_JUDGMENT')

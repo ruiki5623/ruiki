@@ -12,6 +12,10 @@ from .result_check import check_result
 from .session_goals_r27 import assess
 from .product_reflection import ProductReflection, reflection_report
 import stat
+import os
+from .memory import encode
+
+MAX_PATH_OUTPUT_BYTES=16384
 
 
 class ProductPlan:
@@ -25,6 +29,7 @@ class ProductPlan:
         self.reflection.clear_review()
         self.run=None
         self.scope=None
+        self.scope_identity=None
         self.goal_subject=None
         self.goal_pin=None
 
@@ -60,9 +65,39 @@ class ProductPlan:
         path=Path(text)
         if not path.is_absolute():
             raise ValueError('PLAN_ABSOLUTE_SCOPE_REQUIRED')
-        if _reparse(path.lstat()) or not stat.S_ISDIR(path.lstat().st_mode):
-            raise ValueError('DIRECTORY_REQUIRED')
-        return path.resolve(strict=True)
+        # Reject UNC/device paths and non-local Windows drive types before scan.
+        # This is a conservative drive check, not a filesystem sandbox.
+        if os.name=='nt':
+            import ctypes
+            if len(path.drive)!=2 or path.drive[1]!=':' or ctypes.windll.kernel32.GetDriveTypeW(path.anchor) not in (2,3,5,6):
+                raise ValueError('PLAN_LOCAL_DRIVE_REQUIRED')
+        try:
+            info=path.lstat()
+            if _reparse(info) or not stat.S_ISDIR(info.st_mode):
+                raise ValueError('DIRECTORY_REQUIRED')
+            resolved=path.resolve(strict=True)
+            # On Windows short-name/case normalization is allowed at initial
+            # selection; recheck canonical path and identity at every attempt.
+            return resolved
+        except (OSError,RuntimeError) as exc:
+            raise ValueError('PLAN_SCOPE_UNAVAILABLE') from exc
+
+    def _scope_identity(self,path):
+        try:
+            info=path.lstat()
+            if _reparse(info) or not stat.S_ISDIR(info.st_mode):
+                raise ValueError('DIRECTORY_REQUIRED')
+            return info.st_dev,info.st_ino
+        except OSError as exc:
+            raise ValueError('PLAN_SCOPE_UNAVAILABLE') from exc
+
+    def _check_scope(self):
+        if self.scope is None:
+            raise ValueError('PLAN_SCOPE_REQUIRED')
+        scope=self._directory(str(self.scope))
+        if scope!=self.scope or self._scope_identity(scope)!=self.scope_identity:
+            raise ValueError('PLAN_SCOPE_CHANGED')
+        return scope
 
     def command(self, task, say, read):
         """Return True if handled; EOF at confirmation always declines."""
@@ -156,10 +191,16 @@ class ProductPlan:
         if verb=='/plan-scope':
             if p.state not in ('READY','STOPPED','PAUSED'):
                 raise ValueError('PLAN_SCOPE_STATE')
+            if p.cursor:
+                raise ValueError('PLAN_SCOPE_ALREADY_USED')
             directory=self._directory(arg)
+            identity=self._scope_identity(directory)
             say({'scope_preview':str(directory),'access':'FILE_NAMES_ONLY'})
             if read('confirm').strip()=='yes':
+                if self._directory(str(directory))!=directory or self._scope_identity(directory)!=identity:
+                    raise ValueError('PLAN_SCOPE_CHANGED')
                 self.scope=directory
+                self.scope_identity=identity
         elif verb=='/plan-goal':
             if p.state!='READY' or p.attempt_log:
                 raise ValueError('PLAN_GOAL_BINDING_STATE')
@@ -176,9 +217,7 @@ class ProductPlan:
                 raise ValueError('PLAN_NOT_READY')
             p.check_binding()
             self._gate()
-            if self.scope is None:
-                raise ValueError('PLAN_SCOPE_REQUIRED')
-            scope=self._directory(str(self.scope))
+            scope=self._check_scope()
             step=p.steps[p.cursor]
             say({'step_preview':asdict(step),'scope':str(scope),'access':'FILE_NAMES_ONLY'})
             if read('confirm').strip()!='yes':
@@ -188,15 +227,22 @@ class ProductPlan:
             p.check_binding()
             if p.pins:
                 self.reflection.registry().book.check_pins(p)
+            if self._check_scope()!=scope:
+                raise ValueError('PLAN_SCOPE_CHANGED')
             if p.begin()!=step:
                 raise ValueError('PLAN_CHANGED')
             try:
                 result=find_files(scope,step.value)
                 check=check_result(step,result,root=scope)
-                # Check results before exposing paths or counting completion.
-                p.finish(check.ok,check.detail,failure_code=None if check.ok else check.label)
-                say({'check':asdict(check),'paths':result['paths'] if check.ok or check.label=='PARTIAL' else [],
-                     'content_verified':False})
+                self._check_scope()
+                paths=result['paths'] if check.ok or check.label=='PARTIAL' else []
+                if len(encode(paths))>MAX_PATH_OUTPUT_BYTES:
+                    p.finish(False,'Output exceeds display budget',failure_code='PARTIAL')
+                    say({'status':'PARTIAL','reason':'PATH_OUTPUT_BUDGET','paths':[],
+                         'matched_count':len(paths),'content_verified':False})
+                else:
+                    p.finish(check.ok,check.detail,failure_code=None if check.ok else check.label)
+                    say({'check':asdict(check),'paths':paths,'content_verified':False})
             except (OSError,ValueError,RuntimeError):
                 if p.state=='RUNNING':
                     p.finish(False,'File lookup failed',failure_code='UNCLASSIFIED')
@@ -214,6 +260,8 @@ class ProductPlan:
         elif verb=='/plan-stop' and not arg:
             p.stop()
         elif verb=='/plan-recover' and not arg:
+            if self.reflection.reviewed(p):
+                raise ValueError('REVIEWED_RUN_TERMINAL')
             advice=p.recovery_advice()
             if advice is None:
                 raise ValueError('RECOVERY_DENIED')
