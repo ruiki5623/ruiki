@@ -11,6 +11,7 @@ from .result_check import check_result
 from .recovery import exception_code
 from .evolution_r27 import EvolutionBook
 from .snapshot_r27 import snapshot_notes, eligible
+from .context_r27 import prepare as prepare_context, ask as ask_context
 
 
 def open_panel(parent, data_path, initial=""):
@@ -67,6 +68,7 @@ def open_panel(parent, data_path, initial=""):
             review_btn.configure(state="disabled")
             candidate_btn.configure(state="disabled")
             snapshot_btn.configure(state="disabled")
+            context_btn.configure(state="disabled")
             return
         for i,s in enumerate(p.steps):
             tag="OK" if i<p.cursor else "NEXT" if i==p.cursor and p.state=="READY" else "—"
@@ -79,6 +81,7 @@ def open_panel(parent, data_path, initial=""):
         review_btn.configure(state="normal" if len(p.pins)==1 and p.state in ("DONE","STOPPED") and pending[0] is None else "disabled")
         candidate_btn.configure(state="normal" if len(p.pins)==1 and p.state=="DONE" and p.variant=="baseline" and pending[0] is None else "disabled")
         snapshot_btn.configure(state="normal" if pending[0] is None and eligible(p) else "disabled")
+        context_btn.configure(state="normal" if pending[0] is None and eligible(p) else "disabled")
 
     def guard(fn):
         try:
@@ -94,6 +97,7 @@ def open_panel(parent, data_path, initial=""):
         review_btn.configure(state="disabled")
         candidate_btn.configure(state="disabled")
         snapshot_btn.configure(state="disabled")
+        context_btn.configure(state="disabled")
         if not value:
             render()
 
@@ -495,6 +499,58 @@ def open_panel(parent, data_path, initial=""):
         async_run(lambda:snapshot_notes(data_path,p),done,lambda e:output("Snapshot không hoàn tất: "+type(e).__name__))
     snapshot_btn=ttk.Button(evolutionbar,text="Đọc snapshot local",command=lambda:guard(read_snapshot),state="disabled")
     snapshot_btn.pack(side="left",padx=3)
+
+    def context_question():
+        p=plan[0]
+        if p is None or pending[0] is not None or not eligible(p):
+            raise ValueError("CONTEXT_EXACT_NOTES_ONLY")
+        query=simpledialog.askstring("Hỏi model local","Nhập câu hỏi về các khóa ghi chú trong kế hoạch. Không dùng lịch sử hội thoại.",parent=w)
+        if query is None:
+            return
+        keys=list(dict.fromkeys(s.value for s in p.steps))
+        if not messagebox.askyesno("Đọc ghi chú","Đọc các khóa này để tạo bản xem trước? Chưa gửi tới model.\n\n"+"\n".join(keys),parent=w):
+            return
+        # Small bounded read. Approval covers the exact full JSON envelope.
+        pack=prepare_context(data_path,skillpath,p,query)
+        import json
+        preview=json.dumps(json.loads(pack.memory),ensure_ascii=False,indent=2)
+        dialog=tk.Toplevel(w)
+        dialog.title("Xem trước context local")
+        dialog.geometry("760x560")
+        dialog.transient(w)
+        dialog.grab_set()
+        accepted=[False]
+        ttk.Label(dialog,text=f"{len(pack.memory)}/2048 byte context · bỏ {pack.duplicate_bytes} byte trùng · {len(pack.keys)} khóa.\nGửi toàn bộ dữ liệu dưới đây đến model loopback 127.0.0.1:8080. Không dùng internet.").pack(anchor="w",padx=8,pady=6)
+        previewbox=tk.Text(dialog,wrap="word")
+        scrollbar=ttk.Scrollbar(dialog,command=previewbox.yview)
+        previewbox.configure(yscrollcommand=scrollbar.set)
+        scrollbar.pack(side="right",fill="y")
+        previewbox.pack(fill="both",expand=True,padx=8,pady=5)
+        previewbox.insert("1.0","Câu hỏi:\n"+query+"\n\nContext (dữ liệu chưa kiểm chứng):\n"+preview)
+        previewbox.configure(state="disabled")
+        def approve():
+            accepted[0]=True
+            dialog.destroy()
+        ttk.Button(dialog,text="Xác nhận gửi tới local model",command=approve).pack(side="left",padx=8,pady=5)
+        ttk.Button(dialog,text="Hủy",command=dialog.destroy).pack(side="left",padx=8,pady=5)
+        w.wait_window(dialog)
+        if not accepted[0]:
+            return
+        if plan[0] is not p or pending[0] is not None:
+            raise ValueError("CONTEXT_PLAN_CHANGED")
+        def done(data):
+            reply=data["reply"]
+            answer=reply["text"] if reply["kind"]=="answer" else "Model từ chối trả lời."
+            usage=data["usage"] or {}
+            output("Phản hồi local — chưa kiểm chứng nội dung. Không thực thi công cụ.\n\n"+answer+
+                   "\n\nContext SHA-256: "+data["context_sha256"]+
+                   "\nToken server (in/out/total): "+ " / ".join(str(usage.get(k,"UNKNOWN")) for k in ("prompt_tokens","completion_tokens","total_tokens")))
+        def failure(exc):
+            code=str(exc) if type(exc) is ValueError and str(exc) in ("CONTEXT_STALE","CONTEXT_STALE_AFTER_INFERENCE","CONTEXT_MISSING_OR_REVOKED","CONTEXT_BUDGET_EXCEEDED","CONTEXT_ACTION_DENIED","PLANNER_BUSY","MODEL_DEADLINE") else type(exc).__name__
+            output("Không trả lời: "+code+". Không tự gửi lại.")
+        async_run(lambda:ask_context(data_path,skillpath,p,pack,approved=True),done,failure)
+    context_btn=ttk.Button(evolutionbar,text="Hỏi local từ ghi chú",command=lambda:guard(context_question),state="disabled")
+    context_btn.pack(side="left",padx=3)
     ttk.Button(frame,text="Mở nguồn / copy đường dẫn file đã chọn",command=lambda:guard(open_selected)).pack(anchor="w")
     def close():
         closed[0]=True

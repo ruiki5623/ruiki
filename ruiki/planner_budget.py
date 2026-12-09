@@ -1,5 +1,6 @@
 """Bounded GUI planner subprocess; no model/server lifecycle authority."""
 from dataclasses import asdict
+from contextlib import contextmanager
 import json
 from pathlib import Path
 import subprocess
@@ -16,16 +17,25 @@ MAX_WORKER_OUTPUT=32768
 _GATE=Lock()
 
 
+@contextmanager
+def model_slot():
+    """Shared nonblocking gate for R27 GUI model requests only."""
+    if not _GATE.acquire(blocking=False):
+        raise ValueError("PLANNER_BUSY")
+    try:
+        yield
+    finally:
+        _GATE.release()
+
+
 def bounded_proposal(task):
     """One outstanding planner worker per GUI process. Hard client wait bound.
     Timeout kills only this child; server-side cancellation is NOT guaranteed.
     Does not govern separate CLI/GUI processes or the existing model server.
     """
     task=bounded(task,2048)
-    if not _GATE.acquire(blocking=False):
-        raise ValueError("PLANNER_BUSY")
     started=monotonic()
-    try:
+    with model_slot():
         try:
             result=subprocess.run([sys.executable,"-B","-m","ruiki.planner_budget"],
                                   cwd=ROOT,input=task.encode("utf-8"),
@@ -49,8 +59,7 @@ def bounded_proposal(task):
             {"prompt_tokens","completion_tokens","total_tokens"} or any(type(v) is not int or not 0<=v<=10**9 for v in usage.values())):
             raise ValueError("PLANNER_WORKER_SCHEMA")
         return PlanProposal(text,"local_model",max(0.0,monotonic()-started),1,usage)
-    finally:
-        _GATE.release()
+
 
 
 def main():
