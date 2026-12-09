@@ -65,6 +65,7 @@ def open_panel(parent, data_path, initial=""):
         if p is None:
             summary.set("Chưa lập kế hoạch.")
             nextbtn.configure(state="disabled")
+            pausebtn.configure(state="disabled")
             save_skill_btn.configure(state="disabled")
             observe_btn.configure(state="disabled")
             recover_btn.configure(state="disabled")
@@ -78,6 +79,8 @@ def open_panel(parent, data_path, initial=""):
             planlist.insert("end",f"{i+1}. [{tag}] {s.kind}: {s.value}")
         summary.set(f"{p.profile} · {p.proposal_route} · {p.state} · {p.cursor}/{len(p.steps)} bước đã báo hoàn tất · {p.elapsed_seconds:.2f}s xử lý")
         nextbtn.configure(state="normal" if p.state=="READY" and pending[0] is None else "disabled")
+        pausebtn.configure(text="Tiếp tục" if p.state=="PAUSED" else "Tạm dừng",
+                           state="normal" if p.state in ("READY","PAUSED") and pending[0] is None else "disabled")
         save_skill_btn.configure(state="normal" if p.state=="DONE" and not p.pins and not p.recovered and pending[0] is None else "disabled")
         recover_btn.configure(state="normal" if pending[0] is None and p.recovery_advice() is not None else "disabled")
         observe_btn.configure(state="normal" if awaiting[0] is not None and p.state=="RUNNING" else "disabled")
@@ -96,6 +99,7 @@ def open_panel(parent, data_path, initial=""):
         for b in (preview,ai,stopbtn,load_skill_btn,revoke_skill_btn,compose_btn,recover_btn):
             b.configure(state="disabled" if value else "normal")
         nextbtn.configure(state="disabled")
+        pausebtn.configure(state="disabled")
         save_skill_btn.configure(state="disabled")
         review_btn.configure(state="disabled")
         candidate_btn.configure(state="disabled")
@@ -246,11 +250,13 @@ def open_panel(parent, data_path, initial=""):
             elif s.kind=="files":
                 def files_done(value):
                     check=check_result(s,value,root=directory)
-                    if not check.ok:
+                    if not check.ok and check.label!="PARTIAL":
                         finish(check.label+": "+check.detail,False,check.label)
                         return
+                    # PARTIAL has validated paths, but is not step completion.
                     text=show_rows([{"title":x,"summary":"Đường dẫn file","path":x} for x in value["paths"]])
-                    finish(f"{check.label}: {check.detail}\nĐã xem {value['scanned']} mục; entry.stat={value['entry_metadata_checks']}; lỗi={value['errors']}; complete={value['complete']}\n\n"+text)
+                    finish(f"{check.label}: {check.detail}\nĐã xem {value['scanned']} mục; entry.stat={value['entry_metadata_checks']}; lỗi={value['errors']}; complete={value['complete']}\n\n"+text,
+                           check.ok, None if check.ok else check.label)
                 async_run(lambda:find_files(directory,s.value),files_done,failed)
             elif s.kind in ("wiki","videos"):
                 def web_done(items):
@@ -307,6 +313,24 @@ def open_panel(parent, data_path, initial=""):
     ai.pack(side="left",padx=3)
     nextbtn=ttk.Button(buttons,text="Thực hiện bước tiếp",command=lambda:guard(run_next),state="disabled")
     nextbtn.pack(side="left",padx=3)
+    def toggle_pause():
+        p=plan[0]
+        if p is None or pending[0] is not None:
+            return
+        if p.state=="READY":
+            p.pause()
+        elif p.state=="PAUSED":
+            if not messagebox.askyesno("Tiếp tục","Tiếp tục kế hoạch hiện tại? Mỗi bước vẫn cần xác nhận riêng.",parent=w):
+                return
+            if plan[0] is not p or pending[0] is not None:
+                raise ValueError("PLAN_CHANGED")
+            if p.pins:
+                with SkillBook(skillpath) as book:
+                    book.check_pins(p)
+            p.resume(approved=True)
+        render()
+    pausebtn=ttk.Button(buttons,text="Tạm dừng",command=lambda:guard(toggle_pause),state="disabled")
+    pausebtn.pack(side="left",padx=3)
     def stop():
         if awaiting[0] is not None:
             finish("Đã dừng khi chưa xác nhận kết quả.",False)
@@ -319,9 +343,14 @@ def open_panel(parent, data_path, initial=""):
     def observe():
         if awaiting[0] is None or plan[0] is None or plan[0].state!="RUNNING":
             return
+        p=plan[0]
+        cursor=p.cursor
+        observation=awaiting[0]
         answer=messagebox.askyesnocancel("Kết quả thực tế","Bước vừa rồi đạt mục tiêu đã hiển thị? Với hỏi ChatGPT chỉ xác nhận trang mở và câu hỏi chuẩn bị đúng, không xác nhận đã gửi hay có phản hồi.",parent=w)
         if answer is not None:
-            finish(("OWNER_OBSERVED: " if answer else "OWNER_FAILED: ")+awaiting[0],answer)
+            if plan[0] is not p or p.state!="RUNNING" or p.cursor!=cursor or awaiting[0]!=observation:
+                raise ValueError("PLAN_CHANGED")
+            finish(("OWNER_OBSERVED: " if answer else "OWNER_FAILED: ")+observation,answer)
 
     observe_btn=ttk.Button(buttons,text="Xác nhận kết quả",command=lambda:guard(observe),state="disabled")
     observe_btn.pack(side="left",padx=3)

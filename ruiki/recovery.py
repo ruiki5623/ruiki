@@ -9,7 +9,7 @@ class Advice:
 
 def advice(kind,code):
     # Only fixed host-produced codes are actionable. Unknown failures fail closed.
-    if kind=="files" and code in ("NOT_FOUND","SCAN_INCOMPLETE"):
+    if kind=="files" and code in ("NOT_FOUND","SCAN_INCOMPLETE","PARTIAL"):
         return Advice("LOCAL_SCOPE","Chọn thư mục phù hợp hơn hoặc nhỏ hơn. Tìm lại đúng từ khóa, không tự mở rộng phạm vi.")
     if kind in ("note","notes") and code in ("UNKNOWN","NOT_FOUND"):
         return Advice("MISSING_DATA","Kiểm tra khóa và dữ liệu trong Kho tri thức. Chỉ đọc lại sau khi dữ liệu đã được bổ sung hoặc sửa đúng.")

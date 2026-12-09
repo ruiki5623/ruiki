@@ -112,9 +112,11 @@ class PlanRun:
             enforce(profile, steps)
 
     def begin(self):
-        if self.state != "READY" or self.cursor >= len(self.steps):
+        if self.state != "READY" or not 0 <= self.cursor < len(self.steps):
             raise ValueError("PLAN_NOT_READY")
         self.check_binding()
+        if len(self.attempt_log) >= len(self.steps) + MAX_RECOVERIES:
+            raise ValueError("PLAN_ATTEMPT_BUDGET")
         self.state = "RUNNING"
         self.started = monotonic()
         return self.steps[self.cursor]
@@ -149,11 +151,33 @@ class PlanRun:
         self.failure_code=None
         self.state="READY"
 
+    def pause(self):
+        """Pause only between steps; never imply cancellation of an external action."""
+        if self.state != "READY":
+            raise ValueError("PLAN_NOT_READY")
+        self.check_binding()
+        self.state = "PAUSED"
+
+    def resume(self, *, approved=False):
+        if self.state != "PAUSED" or approved is not True:
+            raise ValueError("RESUME_DENIED")
+        self.check_binding()
+        self.state = "READY"
+
     def stop(self):
-        if self.state not in ("READY", "STOPPED", "DONE"):
+        if self.state == "DONE":
+            return  # A completed run is terminal; do not erase its outcome.
+        if self.state not in ("READY", "PAUSED", "STOPPED"):
             raise ValueError("PLAN_BUSY")
         self.failure_code=None
         self.state = "STOPPED"
+
+    def progress(self):
+        """Bounded session-only metadata; not a claim of semantic goal success."""
+        return {"state": self.state, "steps": len(self.steps), "completed": self.cursor,
+                "attempts": len(self.attempt_log), "recoveries": len(self.recovered),
+                "max_attempts": len(self.steps) + MAX_RECOVERIES,
+                "last_failure": self.failure_code}
 
 
 def _reparse(info):

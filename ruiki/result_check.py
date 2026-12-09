@@ -32,8 +32,9 @@ def check_result(step, result, *, root=None):
                 info=path.lstat()
                 if _reparse(info) or not stat.S_ISREG(info.st_mode) or not path.resolve(strict=True).is_relative_to(directory) or step.value.casefold() not in path.name.casefold():
                     return Check(False,"FILE_MISMATCH","File không còn đúng phạm vi/tên.")
-            label="RETRIEVED" if result.get("complete") is True else "PARTIAL"
-            return Check(True,label,"Đã kiểm tra lại sự tồn tại, loại file và tên trong phạm vi; không xác minh nội dung.")
+            if result.get("complete") is not True:
+                return Check(False,"PARTIAL","Có file hợp lệ, nhưng chưa quét hết phạm vi; không đánh dấu bước hoàn tất.")
+            return Check(True,"RETRIEVED","Đã kiểm tra lại sự tồn tại, loại file và tên trong phạm vi; không xác minh nội dung.")
         except (OSError,RuntimeError,TypeError,ValueError,KeyError):
             return Check(False,"FILE_UNVERIFIED","Không kiểm tra lại được file.")
     if step.kind=="note":
