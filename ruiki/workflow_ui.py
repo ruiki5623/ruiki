@@ -4,7 +4,7 @@ from pathlib import Path
 import webbrowser
 from .workflow import PlanRun, find_files, read_library, deterministic_proposal
 from .planner_budget import bounded_proposal
-from .conductor_r27 import route, catalog, enforce
+from .conductor_r27 import route, readiness, enforce, enforce_configuration
 from .desktop import open_browser, CHATGPT
 from .personal import wikipedia,youtube
 from .skills_r27 import SkillBook
@@ -144,7 +144,11 @@ def open_panel(parent, data_path, initial=""):
         render()
         profile,_=route(task)
         def done(proposal):
-            enforce(profile,PlanRun(proposal.text).steps)
+            steps=PlanRun(proposal.text).steps
+            if proposal.route=="local_model":
+                enforce_configuration(profile,steps)
+            else:
+                enforce(profile,steps)
             editor.delete("1.0","end")
             editor.insert("1.0",proposal.text)
             prepare()
@@ -155,8 +159,8 @@ def open_panel(parent, data_path, initial=""):
         if direct is not None:
             done(direct)
             return
-        allowed="\n".join(c.command+" ("+c.requirement+")" for c in catalog(profile))
-        if not messagebox.askokcancel("Local model","Chuyên môn: "+profile+"\nGửi yêu cầu tới model local 127.0.0.1:8080 để đề xuất kế hoạch? Không thực thi.\n\nCông cụ có thể đề xuất (điều kiện chưa xác minh):\n"+allowed,parent=w):
+        allowed="\n".join(r["command"]+" — "+r["status"] for r in readiness(profile) if r["status"]!="MISSING_CONFIGURATION")
+        if not messagebox.askokcancel("Local model","Chuyên môn: "+profile+"\nGửi yêu cầu tới model local 127.0.0.1:8080 để đề xuất kế hoạch? Không thực thi.\n\nCông cụ có thể đề xuất (chưa xác minh hoạt động):\n"+allowed,parent=w):
             return
         plan[0]=None
         clear()
@@ -281,6 +285,19 @@ def open_panel(parent, data_path, initial=""):
 
     preview=ttk.Button(buttons,text="Lập kế hoạch",command=lambda:guard(prepare))
     preview.pack(side="left",padx=3)
+    def capability_status():
+        profile="general"
+        text=editor.get("1.0","end-1c").strip()
+        if text:
+            profile,_=route(text)
+        labels={"CONFIGURED_UNVERIFIED":"Có cấu hình, chưa kiểm chứng",
+                "MISSING_CONFIGURATION":"Thiếu cấu hình",
+                "REQUIRES_INPUT":"Cần người dùng chọn đầu vào",
+                "LOCAL_UNVERIFIED":"Local, chưa kiểm tra dữ liệu",
+                "EXTERNAL_UNVERIFIED":"Bên ngoài, chưa kiểm tra kết nối"}
+        lines=[f"{r['command']}\n  {labels[r['status']]} — {r['detail']}" for r in readiness(profile)]
+        messagebox.showinfo("Năng lực — "+profile,"Trạng thái cấu hình, không phải kết quả chạy thực tế.\n\n"+"\n\n".join(lines),parent=w)
+    ttk.Button(buttons,text="Năng lực",command=lambda:guard(capability_status)).pack(side="left",padx=3)
     ai=ttk.Button(buttons,text="Tự chọn cách lập kế hoạch",command=lambda:guard(proposal))
     ai.pack(side="left",padx=3)
     nextbtn=ttk.Button(buttons,text="Thực hiện bước tiếp",command=lambda:guard(run_next),state="disabled")

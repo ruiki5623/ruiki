@@ -9,7 +9,7 @@ from threading import Lock
 from time import monotonic
 from .adapter import strict_json
 from .personal import bounded
-from .conductor_r27 import route, enforce
+from .conductor_r27 import route, enforce_configuration
 from .workflow import PlanProposal, compile_plan, MAX_PLAN, model_proposal
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -55,7 +55,7 @@ def bounded_proposal(task):
         if doc["route"]!="local_model" or type(doc["model_requests"]) is not int or doc["model_requests"]!=1:
             raise ValueError("PLANNER_WORKER_SCHEMA")
         text=bounded(doc["text"],MAX_PLAN)
-        enforce(profile,compile_plan(text))
+        enforce_configuration(profile,compile_plan(text))
         usage=doc["usage"]
         if usage is not None and (type(usage) is not dict or not set(usage)<=
             {"prompt_tokens","completion_tokens","total_tokens"} or any(type(v) is not int or not 0<=v<=10**9 for v in usage.values())):

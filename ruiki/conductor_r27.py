@@ -1,6 +1,7 @@
 """Explicit specialist profiles over existing tools, not independent agents."""
 from dataclasses import dataclass
 import re
+import os
 from urllib.parse import urlsplit
 from .personal import bounded
 
@@ -44,6 +45,43 @@ def catalog(profile):
         raise ValueError("UNKNOWN_PROFILE")
     return tuple(c for c in CAPABILITIES if c.id in PROFILES[profile])
 
+def readiness(profile, env=None):
+    """Cheap local configuration observations, not live tool-health assertions.
+    Never return credential values, scan home directories, or contact providers.
+    """
+    env=os.environ if env is None else env
+    result=[]
+    for cap in catalog(profile):
+        if cap.id=="videos":
+            present=bool(env.get("RUIKI_YOUTUBE_API_KEY","").strip())
+            status="CONFIGURED_UNVERIFIED" if present else "MISSING_CONFIGURATION"
+            detail="API key present; validity and quota unverified" if present else "No API key; browser search remains a separate option"
+        elif cap.id=="files":
+            status="REQUIRES_INPUT"
+            detail="Owner must select directory; access not checked"
+        elif cap.id in ("note","notes"):
+            status="LOCAL_UNVERIFIED"
+            detail="Library access and matching data checked during retrieval"
+        else:
+            status="EXTERNAL_UNVERIFIED"
+            detail="Browser/provider availability and result not checked"
+        result.append({"id":cap.id,"command":cap.command,"status":status,"detail":detail})
+    return tuple(result)
+
+
+def planning_catalog(profile,env=None):
+    blocked={r["id"] for r in readiness(profile,env) if r["status"]=="MISSING_CONFIGURATION"}
+    return tuple(c for c in catalog(profile) if c.id not in blocked)
+
+
+def enforce_configuration(profile,steps,env=None):
+    enforce(profile,steps)
+    allowed={c.id for c in planning_catalog(profile,env)}
+    if any(capability_id(s) not in allowed for s in steps):
+        raise ValueError("CAPABILITY_NOT_CONFIGURED")
+    return steps
+
+
 def capability_id(step):
     if step.kind=="ask":
         return "chatgpt"
@@ -57,8 +95,8 @@ def enforce(profile,steps):
         raise ValueError("PROFILE_SCOPE")
     return steps
 
-def prompt(profile):
-    commands="; ".join(c.command for c in catalog(profile))
+def prompt(profile,env=None):
+    commands="; ".join(c.command for c in planning_catalog(profile,env))
     return ('Convert the request into ONLY JSON {"steps":["command", ...]} of 1 to 6 lines. '
             'Allowed commands: '+commands+'. '
             'Never invent identifiers, paths or search terms. No shell, code execution, uploads, or hidden actions. '

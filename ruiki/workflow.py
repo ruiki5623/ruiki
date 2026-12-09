@@ -12,7 +12,7 @@ from uuid import uuid4
 from .adapter import strict_json, MAX_REQUEST, MAX_RESPONSE
 from .desktop import parse_command
 from .personal import bounded, key_name, Library, current_note, search_notes
-from .conductor_r27 import route, enforce, prompt as profile_prompt
+from .conductor_r27 import route, enforce, enforce_configuration, prompt as profile_prompt
 
 MAX_STEPS = 6
 MAX_RECOVERIES = 2
@@ -280,5 +280,5 @@ def model_proposal(task):
         raise ValueError("MODEL_RESPONSE") from None
     from .chat import usage
     text=parse_suggestion(content)
-    enforce(profile,compile_plan(text))
+    enforce_configuration(profile,compile_plan(text))
     return PlanProposal(text,"local_model",max(0.0,monotonic()-started),1,usage(doc))
