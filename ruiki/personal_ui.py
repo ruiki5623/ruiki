@@ -22,10 +22,11 @@ def open_panel(parent, data_path):
     tabs.add(net,text="Nguồn công khai")
     key=tk.StringVar()
     query=tk.StringVar()
-    status=tk.StringVar(value="Bộ nhớ plaintext, chỉ lưu khi bấm Lưu. Không ghi tự động hội thoại.")
+    status=tk.StringVar(value="Chỉ lưu khi bấm Lưu. Không ghi tự động hội thoại.")
     source=tk.StringVar(value="user")
     digest=[None]
     results=[]
+    ttk.Label(mem,text="CẢNH BÁO: kho dữ liệu plaintext, chỉ dùng dữ liệu giả lập/không nhạy cảm. Thu hồi không xóa lịch sử.",wraplength=850).pack(anchor="w")
     ttk.Label(mem,text="Khóa ghi chú / tài liệu (tên cố định)").pack(anchor="w")
     ttk.Entry(mem,textvariable=key).pack(fill="x")
     body=tk.Text(mem,height=9,wrap="word",undo=True)
@@ -51,7 +52,10 @@ def open_panel(parent, data_path):
         value=body.get("1.0","end-1c")
         # Editing is a user revision, never claim unchanged file provenance.
         original=library.get(name)
-        if original and not messagebox.askokcancel("Tạo phiên bản mới","Thay phiên bản hiện hành? Lịch sử vẫn được giữ.",parent=window):
+        warning="Lưu nội dung vào SQLite chưa mã hóa? Chỉ dùng dữ liệu không nhạy cảm."
+        if original:
+            warning+=" Phiên bản cũ vẫn được giữ."
+        if not messagebox.askokcancel("Xác nhận lưu plaintext",warning,parent=window):
             return
         library.put(name,value,source="user")
         source.set("user")

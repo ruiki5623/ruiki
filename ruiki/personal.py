@@ -51,7 +51,7 @@ def file_text(path):
 
 def current_note(db,key):
     """Shared exact-key read; caller owns the connection and snapshot."""
-    row=db.execute("SELECT r.* FROM current c JOIN revisions r ON r.id=c.revision WHERE c.key=? AND r.revoked=0",
+    row=db.execute("SELECT r.* FROM current c JOIN revisions r ON r.id=c.revision AND r.key=c.key WHERE c.key=? AND r.revoked=0",
                    (key_name(key),)).fetchone()
     return dict(row) if row else None
 
@@ -65,7 +65,7 @@ def search_notes(db, query):
     match = " AND ".join('"' + t + '"' for t in terms)
     return [dict(r) for r in db.execute(
         "SELECT r.id,r.key,r.source,r.digest,r.recorded,substr(r.body,1,320) AS preview FROM idx "
-        "JOIN current c ON idx.key=c.key JOIN revisions r ON r.id=c.revision "
+        "JOIN current c ON idx.key=c.key JOIN revisions r ON r.id=c.revision AND r.key=c.key "
         "WHERE idx MATCH ? AND r.revoked=0 ORDER BY bm25(idx),r.id LIMIT 20",(match,))]
 
 
