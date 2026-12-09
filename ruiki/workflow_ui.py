@@ -2,7 +2,8 @@
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import webbrowser
-from .workflow import PlanRun, find_files, read_library, deterministic_proposal, model_proposal
+from .workflow import PlanRun, find_files, read_library, deterministic_proposal
+from .planner_budget import bounded_proposal
 from .desktop import open_browser, CHATGPT
 from .personal import wikipedia,youtube
 from .skills_r27 import SkillBook
@@ -20,7 +21,7 @@ def open_panel(parent, data_path, initial=""):
     w.geometry("860x680")
     frame=ttk.Frame(w,padding=10)
     frame.pack(fill="both",expand=True)
-    ttk.Label(frame,text="Mỗi dòng là một bước; hoặc nhập yêu cầu tự nhiên rồi bấm AI đề xuất.").pack(anchor="w")
+    ttk.Label(frame,text="Mỗi dòng là một bước; hoặc nhập yêu cầu tự nhiên rồi bấm Tự chọn cách lập kế hoạch.").pack(anchor="w")
     editor=tk.Text(frame,height=5,wrap="word")
     editor.pack(fill="x",pady=5)
     editor.insert("1.0",initial)
@@ -147,7 +148,10 @@ def open_panel(parent, data_path, initial=""):
         plan[0]=None
         clear()
         render()
-        async_run(lambda:model_proposal(task),done,lambda e:output("Không lập được kế hoạch: "+type(e).__name__))
+        def proposal_failed(exc):
+            code=str(exc) if type(exc) is ValueError and str(exc) in ("PLANNER_BUSY","PLANNER_DEADLINE","PLANNER_WORKER_FAILED") else type(exc).__name__
+            output("Không lập được kế hoạch: "+code+". Không tự thử lại.")
+        async_run(lambda:bounded_proposal(task),done,proposal_failed)
 
     def finish(text,success=True,code=None):
         awaiting[0]=None
@@ -306,12 +310,18 @@ def open_panel(parent, data_path, initial=""):
         summary.set("Đã lưu kỹ năng xác nhận bởi người dùng · "+digest[:12])
 
     def select_skill(title):
-        with SkillBook(skillpath) as book:
-            names=[r["name"] for r in book.list() if r["active"]]
-        if not names:
-            messagebox.showinfo("Kỹ năng","Chưa có kỹ năng đang hoạt động.",parent=w)
+        query=simpledialog.askstring(title,"Tìm tên kỹ năng (để trống để xem 20 tên đầu):",parent=w)
+        if query is None:
             return None
-        return simpledialog.askstring(title,"Tên chính xác:\n"+"\n".join(names),parent=w)
+        with SkillBook(skillpath) as book:
+            names=[r["name"] for r in book.find(query)]
+        if not names:
+            messagebox.showinfo("Kỹ năng","Không có kỹ năng hoạt động khớp tên. Thử từ khóa khác.",parent=w)
+            return None
+        name=simpledialog.askstring(title,"Chọn tên chính xác (khớp tối đa 20):\n"+"\n".join(names),initialvalue=names[0] if len(names)==1 else "",parent=w)
+        if name is not None and name not in names:
+            raise ValueError("SKILL_NOT_IN_RESULTS")
+        return name
 
     def load_skill():
         if awaiting[0] is not None:

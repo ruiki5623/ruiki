@@ -206,10 +206,11 @@ def parse_suggestion(text):
         raise ValueError("PLAN_SCHEMA")
     if not 1 <= len(doc["steps"]) <= MAX_STEPS:
         raise ValueError("PLAN_STEP_LIMIT")
-    if any(type(line) is not str or not line.strip() or "\n" in line or "\r" in line for line in doc["steps"]):
+    if any(type(line) is not str or not line.strip() or line.splitlines()!=[line] for line in doc["steps"]):
         raise ValueError("PLAN_SCHEMA")
     result = "\n".join(doc["steps"])
-    compile_plan(result)
+    if len(compile_plan(result))!=len(doc["steps"]):
+        raise ValueError("PLAN_SCHEMA")
     return result
 
 

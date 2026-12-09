@@ -116,6 +116,25 @@ class SkillBook:
     def list(self):
         return [dict(r) for r in self.db.execute("SELECT name,active,recorded,digest FROM skills ORDER BY name LIMIT ?",(MAX_SKILLS,))]
 
+    def find(self,query=""):
+        """Literal name discovery, no semantic claim, no skill execution."""
+        if not isinstance(query,str) or len(query.encode("utf-8"))>256:
+            raise ValueError("SKILL_QUERY")
+        query=unicodedata.normalize("NFC",query.strip()).casefold()
+        terms=query.split()
+        if len(terms)>12:
+            raise ValueError("SKILL_QUERY")
+        rows=[]
+        for row in self.list():
+            if not row["active"]:
+                continue
+            name=unicodedata.normalize("NFC",row["name"]).casefold()
+            if all(term in name for term in terms):
+                rank=0 if name==query else 1 if name.startswith(query) else 2
+                rows.append((rank,name,row))
+        rows.sort(key=lambda item:(item[0],item[1],item[2]["name"]))
+        return [row for _,_,row in rows[:20]]
+
     def get(self,name):
         row=self.db.execute("SELECT * FROM skills WHERE name=? AND active=1",(key_name(name),)).fetchone()
         if row is None:
