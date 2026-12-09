@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from ruiki.chat import Router, Session, usage
 from ruiki.adapter import MAX_RESPONSE, strict_json
-from verify import fingerprint, publish, source_identity
+from scripts.verify import fingerprint, publish, source_identity
 
 # Each row: ID, category, emotion, turns. Turn = (prompt, expected kind,
 # literal proxy or None, human rubric or None). No real user data.

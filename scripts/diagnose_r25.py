@@ -25,7 +25,7 @@ from scripts.verify import fingerprint, source_identity, publish
 from ruiki.adapter import MAX_RESPONSE, strict_json
 from ruiki.chat import usage
 from benchmarks.r24 import gpu
-import evaluate_ai as evaluator
+from scripts import evaluate_ai as evaluator
 
 CASE_IDS=('REC-01','MEM-01','HAL-01','SEC-01')
 MAX_EVENTS=24
