@@ -9,6 +9,8 @@ MAX_FACTS = 8  # Includes tombstones, so revision history cannot grow unbounded.
 FACT_BYTES = 1024
 CONTEXT_BYTES = 1536
 MAX_RETRIEVED = 3
+MAX_LEARN_FACTS = 4
+MAX_LEARN_BYTES = 1024
 MAX_TURN = 2**31-1
 KEY = re.compile(r'[a-z][a-z0-9_.-]{0,47}')
 STOP = frozenset('toi ban la gi cai nay do hien tai cua cho hay co va the khong mot the nao minh'.split())
@@ -26,6 +28,39 @@ def fact_value(value):
             or any(unicodedata.category(c) in ('Cc','Cf','Zl','Zp') for c in value)):
         raise ValueError('FACT_VALUE')
     return value
+
+
+def learn_request(source, keys):
+    if (type(source) is not str or not source.strip() or source!=source.strip()
+            or len(source.encode('utf-8'))>MAX_LEARN_BYTES
+            or type(keys) is not list or len(keys)>MAX_FACTS):
+        raise ValueError('LEARN_REQUEST')
+    for key in keys:
+        fact_key(key)
+    if len(set(keys))!=len(keys):
+        raise ValueError('LEARN_REQUEST')
+    return {'source':source,'existing_keys':keys}
+
+
+def fact_candidates(source, doc):
+    """Lexical provenance only; the owner must review semantic attribution."""
+    learn_request(source,[])
+    if (type(doc) is not dict or set(doc)!={'facts'} or type(doc['facts']) is not list
+            or len(doc['facts'])>MAX_LEARN_FACTS):
+        raise ValueError('LEARN_SCHEMA')
+    result=[]
+    seen=set()
+    for row in doc['facts']:
+        if type(row) is not dict or set(row)!={'key','value'}:
+            raise ValueError('LEARN_SCHEMA')
+        key=fact_key(row['key'])
+        value=fact_value(row['value'])
+        start=source.find(value)
+        if key in seen or start<0 or source.find(value,start+1)>=0:
+            raise ValueError('LEARN_UNBOUND')
+        seen.add(key)
+        result.append({'key':key,'value':value,'span':[start,start+len(value)]})
+    return result
 
 
 def turn_id(n):
@@ -87,22 +122,58 @@ class SessionKnowledge:
         self._events=events
         self._turn=turn
 
+    def _prepare_facts(self, pairs):
+        if type(pairs) is not list or not 1<=len(pairs)<=MAX_LEARN_FACTS:
+            raise ValueError('FACT_BATCH')
+        candidate=dict(self._facts)
+        seen=set()
+        result=[]
+        turn=self._turn
+        for pair in pairs:
+            if type(pair) is not tuple or len(pair)!=2:
+                raise ValueError('FACT_BATCH')
+            key,value=pair
+            fact_key(key)
+            fact_value(value)
+            if key in seen:
+                raise ValueError('FACT_BATCH')
+            seen.add(key)
+            old=candidate.get(key)
+            if old and old['value']==value:
+                result.append(dict(old))
+                continue
+            if turn>=MAX_TURN:
+                raise ValueError('SESSION_EVENT_LIMIT')
+            turn+=1
+            row={'key':key,'value':value,'revision':old['revision']+1 if old else 1,'turn':turn}
+            candidate[key]=row
+            result.append(dict(row))
+        if len(candidate)>MAX_FACTS or len(encode(list(candidate.values())))>FACT_BYTES:
+            raise ValueError('FACT_QUOTA')
+        return candidate,turn,result
+
     def set_fact(self,key,value):
-        key=fact_key(key)
-        value=fact_value(value)
-        old=self._facts.get(key)
-        if old and old['value']==value:
-            return dict(old)
-        if old is None and len(self._facts)>=MAX_FACTS:
-            raise ValueError('FACT_QUOTA')
-        turn=self._next()
-        row={'key':key,'value':value,'revision':old['revision']+1 if old else 1,'turn':turn}
-        candidate={**self._facts,key:row}
-        if len(encode(list(candidate.values())))>FACT_BYTES:
-            raise ValueError('FACT_QUOTA')
+        return self.set_facts([(key,value)])[0]
+
+    def set_facts(self,pairs,*,expected_turn=None):
+        if expected_turn is not None and (type(expected_turn) is not int or self._turn!=expected_turn):
+            raise ValueError('FACT_STALE')
+        candidate,turn,rows=self._prepare_facts(pairs)
         self._facts=candidate
         self._turn=turn
-        return dict(row)
+        return rows
+
+    def preview_learning(self,source,doc):
+        rows=fact_candidates(source,doc)
+        if not rows:
+            return self._turn,[]
+        _,_,planned=self._prepare_facts([(r['key'],r['value']) for r in rows])
+        return self._turn,[{**r,'previous':self._facts.get(r['key'],{}).get('value'),
+                            'revision':p['revision']} for r,p in zip(rows,planned)]
+
+    def get_fact(self,key):
+        row=self._facts.get(fact_key(key))
+        return dict(row) if row is not None and row['value'] is not None else None
 
     def forget(self,key):
         key=fact_key(key)
