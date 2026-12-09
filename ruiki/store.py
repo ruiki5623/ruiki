@@ -53,18 +53,53 @@ class Store:
                 raise ValueError('EVIDENCE')
             self.db.execute('INSERT OR IGNORE INTO evidence VALUES(?,?,?,?,?)',(claim,sid,rev,stance,span))
 
-    def _claim(self, claim):
-        rows=self.db.execute('''SELECT e.id,e.rev,e.stance,e.span,s.origin,r.body,r.digest,r.active,h.rev
-            FROM evidence e JOIN source s ON s.id=e.id JOIN source_rev r ON r.id=e.id AND r.rev=e.rev
-            JOIN source_head h ON h.id=e.id WHERE e.claim=? ORDER BY e.id,e.rev,e.stance,e.span''',(claim,)).fetchall()
+    def _claim_snapshot(self, claim):
+        # Do not silently discard damaged relationships in an inner join.
+        rows=self.db.execute('''SELECT e.id,e.rev,e.stance,e.span,s.origin,r.body,r.digest,r.active,h.rev,hr.rev
+            FROM evidence e LEFT JOIN source s ON s.id=e.id
+            LEFT JOIN source_rev r ON r.id=e.id AND r.rev=e.rev
+            LEFT JOIN source_head h ON h.id=e.id
+            LEFT JOIN source_rev hr ON hr.id=h.id AND hr.rev=h.rev
+            WHERE e.claim=? ORDER BY e.id,e.rev,e.stance,e.span''',(claim,))
         support=set(); contrary=set(); current=[]
-        for sid,rev,stance,span,origin,body,hash_,active,head in rows:
-            if digest(body)!=hash_ or span not in body: raise ValueError('INTEGRITY')
-            if not active or rev!=head: continue
+        stale=inactive=0
+        for sid,rev,stance,span,origin,body,hash_,active,head,head_revision in rows:
+            if (type(sid) is not str or not sid or type(rev) is not int or rev<1
+                or stance not in ('support','contradict') or type(span) is not str or not span
+                or type(origin) is not str or not origin or type(body) is not str
+                or type(active) is not int or active not in (0,1)
+                or type(head) is not int or head<rev or head_revision!=head
+                or digest(body)!=hash_ or span not in body):
+                raise ValueError('INTEGRITY')
+            # Categories are disjoint: obsolete revision takes precedence.
+            if rev!=head:
+                stale+=1
+                continue
+            if not active:
+                inactive+=1
+                continue
             (support if stance=='support' else contrary).add(origin)
             current.append([sid,rev,stance,span,origin,hash_])
         state='contested' if contrary else 'supported' if len(support)>=2 else 'partial' if support else 'unknown'
-        return state,digest(json.dumps(current,ensure_ascii=False,separators=(',',':')))
+        fp=digest(json.dumps(current,ensure_ascii=False,separators=(',',':')))
+        return state,fp,{'current_links':len(current),'stale_links':stale,
+                         'inactive_links':inactive,'support_origins':len(support),
+                         'contradict_origins':len(contrary),
+                         'overlap_origins':len(support & contrary)}
+
+    def _claim(self, claim):
+        state,fp,_=self._claim_snapshot(claim)
+        return state,fp
+
+    def explain_claim(self, claim):
+        """Read-only evidence status; distinct origins are not proof of independence."""
+        if type(claim) is not str or not 1<=len(claim)<=128:
+            raise ValueError('CLAIM')
+        with self.tx():
+            state,fp,counts=self._claim_snapshot(claim)
+            return {'state':state,'active_evidence_fingerprint':fp,**counts,
+                    'policy':'two_distinct_origin_labels_no_active_contradiction',
+                    'semantic_truth_verified':False}
 
     def assess(self, claim):
         with self.tx(): return self._claim(claim)[0]
