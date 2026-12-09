@@ -12,6 +12,7 @@ from uuid import uuid4
 from .adapter import strict_json, MAX_REQUEST, MAX_RESPONSE
 from .desktop import parse_command
 from .personal import bounded, key_name, Library, current_note, search_notes
+from .conductor_r27 import route, enforce, prompt as profile_prompt
 
 MAX_STEPS = 6
 MAX_RECOVERIES = 2
@@ -226,11 +227,13 @@ class PlanProposal:
 def deterministic_proposal(task):
     """A valid canonical plan needs no model; unsupported input is not executed."""
     start=monotonic()
+    profile,request=route(task)
     try:
-        compile_plan(task)
+        steps=compile_plan(request)
     except ValueError:
         return None
-    return PlanProposal(task.strip(),"deterministic",max(0.0,monotonic()-start),0,
+    enforce(profile,steps)
+    return PlanProposal(request,"deterministic",max(0.0,monotonic()-start),0,
                         {"prompt_tokens":0,"completion_tokens":0,"total_tokens":0})
 
 
@@ -242,15 +245,10 @@ def suggest_plan(task):
 def model_proposal(task):
     """Loopback model proposes canonical commands. No note/file/clipboard disclosure."""
     started=monotonic()
-    bounded(task, 2048)
-    prompt = ('Convert the user request into ONLY JSON {"steps":["command", ...]} of 1 to 6 lines. '
-              'Allowed commands: mở youtube; mở nhạc TITLE; mở video YOUTUBE_URL_OR_ID; '
-              'tìm kiếm QUERY; mở chatgpt; hỏi chatgpt QUESTION; tìm file NAME; '
-              'đọc ghi chú KEY; tìm ghi chú QUERY; tra wikipedia QUERY; tìm video TITLE. '
-              'Never invent identifiers, paths or search terms. No shell, code execution, uploads, or hidden actions. '
-              'If unsupported or ambiguous return {"steps":[]}. User will review before any action.')
+    profile,request=route(task)
+    prompt=profile_prompt(profile)
     body=json.dumps({"model":"local","stream":False,"temperature":0,"max_tokens":384,
-                     "messages":[{"role":"system","content":prompt},{"role":"user","content":task}]},
+                     "messages":[{"role":"system","content":prompt},{"role":"user","content":request}]},
                     ensure_ascii=False).encode("utf-8")
     if len(body)>MAX_REQUEST:
         raise ValueError("REQUEST_SIZE")
@@ -282,4 +280,5 @@ def model_proposal(task):
         raise ValueError("MODEL_RESPONSE") from None
     from .chat import usage
     text=parse_suggestion(content)
+    enforce(profile,compile_plan(text))
     return PlanProposal(text,"local_model",max(0.0,monotonic()-started),1,usage(doc))

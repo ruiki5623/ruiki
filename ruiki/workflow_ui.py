@@ -4,6 +4,7 @@ from pathlib import Path
 import webbrowser
 from .workflow import PlanRun, find_files, read_library, deterministic_proposal
 from .planner_budget import bounded_proposal
+from .conductor_r27 import route, catalog, enforce
 from .desktop import open_browser, CHATGPT
 from .personal import wikipedia,youtube
 from .skills_r27 import SkillBook
@@ -26,7 +27,8 @@ def open_panel(parent, data_path, initial=""):
     editor=tk.Text(frame,height=5,wrap="word")
     editor.pack(fill="x",pady=5)
     editor.insert("1.0",initial)
-    ttk.Label(frame,text="Ví dụ: tìm file ESP32  |  tra wikipedia PWM  |  đọc ghi chú thiết bị  |  tìm video bài hát").pack(anchor="w")
+    ttk.Label(frame,text="Ví dụ: tìm file ESP32 | tra wikipedia PWM | đọc ghi chú thiết bị | tìm video bài hát",wraplength=820).pack(anchor="w")
+    ttk.Label(frame,text="Chuyên môn tùy chọn: @research · @local · @media · @handoff · @general. Dùng một model chung.",wraplength=820).pack(anchor="w")
     buttons=ttk.Frame(frame)
     buttons.pack(fill="x",pady=5)
     summary=tk.StringVar(value="Chưa lập kế hoạch.")
@@ -136,18 +138,25 @@ def open_panel(parent, data_path, initial=""):
         if awaiting[0] is not None:
             raise ValueError("OBSERVATION_PENDING")
         task=editor.get("1.0","end-1c")
+        # Invalidate any old plan before attempting a new routing decision.
+        plan[0]=None
+        clear()
+        render()
+        profile,_=route(task)
         def done(proposal):
+            enforce(profile,PlanRun(proposal.text).steps)
             editor.delete("1.0","end")
             editor.insert("1.0",proposal.text)
             prepare()
             usage=proposal.usage or {}
             tokens=" / ".join(str(usage.get(k,"UNKNOWN")) for k in ("prompt_tokens","completion_tokens","total_tokens"))
-            summary.set(f"{proposal.route} · {proposal.model_requests} lượt model · {proposal.elapsed_seconds:.3f}s · token in/out/total: {tokens}. Kiểm tra trước khi thực hiện.")
+            summary.set(f"{profile} · {proposal.route} · {proposal.model_requests} lượt model · {proposal.elapsed_seconds:.3f}s · token in/out/total: {tokens}. Kiểm tra trước khi thực hiện.")
         direct=deterministic_proposal(task)
         if direct is not None:
             done(direct)
             return
-        if not messagebox.askokcancel("Local model","Không khớp lệnh chuẩn. Gửi yêu cầu tới model local 127.0.0.1:8080 để đề xuất kế hoạch? Không thực thi.",parent=w):
+        allowed="\n".join(c.command+" ("+c.requirement+")" for c in catalog(profile))
+        if not messagebox.askokcancel("Local model","Chuyên môn: "+profile+"\nGửi yêu cầu tới model local 127.0.0.1:8080 để đề xuất kế hoạch? Không thực thi.\n\nCông cụ có thể đề xuất (điều kiện chưa xác minh):\n"+allowed,parent=w):
             return
         plan[0]=None
         clear()
