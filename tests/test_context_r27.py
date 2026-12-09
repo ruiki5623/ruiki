@@ -33,6 +33,46 @@ class ContextTests(TestCase):
         self.assertEqual(data["notes"][0]["body"],"OMEGA-52; 12 V; chỉ khi nguồn ổn định")
         self.assertEqual(data["notes"][0]["source"],"user")
         self.assertNotIn(b"not selected",pack.memory)
+    def test_batch_context_parity_and_count(self):
+        from ruiki.memory import envelope
+        from ruiki.snapshot_r27 import snapshot_notes
+        self.put("second","thử nghiệm 42 °C")
+        run=PlanRun("đọc ghi chú device\nđọc ghi chú second\nđọc ghi chú device\nđọc ghi chú second")
+        before=self.notes.read_bytes()
+        old=snapshot_notes(self.notes,run)
+        pack=c.prepare(self.notes,self.skills,run,"question")
+        notes=[{"key":k,"revision":r["id"],"body":r["body"],"source":r["source"],
+                "source_digest":r["digest"],"recorded":r["recorded"]}
+               for k,r in old["rows"].items()]
+        self.assertEqual(pack.memory,envelope(notes))
+        self.assertEqual(pack.duplicate_bytes,len(envelope(notes+notes))-len(envelope(notes)))
+        self.assertEqual((pack.requested_reads,pack.actual_reads,pack.sql_selects),(4,2,1))
+        self.assertEqual(self.notes.read_bytes(),before)
+        with mock.patch.object(c,"Router") as router:
+            router.return_value.route.return_value={"reply":{"kind":"answer","text":"fixture"}}
+            self.assertFalse(c.ask(self.notes,self.skills,run,pack,approved=True)["verified"])
+        self.put("second","revised")
+        with mock.patch.object(c,"Router") as router:
+            with self.assertRaisesRegex(ValueError,"CONTEXT_STALE"):
+                c.ask(self.notes,self.skills,run,pack,approved=True)
+            router.assert_not_called()
+
+    def test_batch_mismatched_current_key_does_not_substitute(self):
+        import sqlite3
+        from ruiki.snapshot_r27 import snapshot_notes,batch_snapshot
+        self.put("second","unrelated")
+        with sqlite3.connect(self.notes) as db:
+            db.execute("UPDATE current SET revision=(SELECT revision FROM current WHERE key='second') WHERE key='device'")
+        run=PlanRun("đọc ghi chú device\nđọc ghi chú second")
+        old=snapshot_notes(self.notes,run)
+        new=batch_snapshot(self.notes,run)
+        self.assertEqual(old["rows"],new["rows"])
+        self.assertEqual(new["missing"],["device"])
+        self.assertEqual(new["status"],"UNKNOWN")
+        self.assertIsNone(new["rows"]["device"])
+        with self.assertRaisesRegex(ValueError,"CONTEXT_MISSING_OR_REVOKED"):
+            c.prepare(self.notes,self.skills,run,"question")
+
     def test_missing_budget_and_wrong_scope(self):
         for text,code in [("đọc ghi chú missing","CONTEXT_MISSING_OR_REVOKED"),("đọc ghi chú device\nmở youtube","CONTEXT_EXACT_NOTES_ONLY")]:
             with self.assertRaisesRegex(ValueError,code):

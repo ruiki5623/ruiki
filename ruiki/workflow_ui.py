@@ -559,7 +559,7 @@ def open_panel(parent, data_path, initial=""):
         dialog.transient(w)
         dialog.grab_set()
         accepted=[False]
-        ttk.Label(dialog,text=f"{len(pack.memory)}/2048 byte context · bỏ {pack.duplicate_bytes} byte trùng · {len(pack.keys)} khóa.\nGửi toàn bộ dữ liệu dưới đây đến model loopback 127.0.0.1:8080. Không dùng internet.").pack(anchor="w",padx=8,pady=6)
+        ttk.Label(dialog,text=f"{len(pack.memory)}/2048 byte context · bỏ {pack.duplicate_bytes} byte trùng · {len(pack.keys)} khóa · {pack.sql_selects} SELECT đọc ghi chú.\nGửi toàn bộ dữ liệu dưới đây đến model loopback 127.0.0.1:8080. Không dùng internet.").pack(anchor="w",padx=8,pady=6)
         previewbox=tk.Text(dialog,wrap="word")
         scrollbar=ttk.Scrollbar(dialog,command=previewbox.yview)
         previewbox.configure(yscrollcommand=scrollbar.set)

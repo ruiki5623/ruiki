@@ -20,3 +20,7 @@ The report is bounded JSON on stdout. Redirect to one local file outside Git if 
 | G07 cumulative learning | Independent held-out transfer, retention and regression across tasks; supervised validation, no auto-promotion |
 
 The batch candidate is deliberately isolated from the app: one SELECT invocation is not equivalent to one storage read, less compute, or better end-to-end latency. Do not apply it to temporal observations or mixed action plans. Existing snapshot and context paths remain unchanged. Public synthetic fixture results are development evidence only. Next: validate on both CI platforms, review counterexamples, then measure representative owner workloads before considering integration. Do not open the R26 holdout or revise frozen thresholds.
+
+## D04 development follow-up
+
+The batch candidate is now shared from snapshot_r27.py and used for exact-note context preparation on the goal-optimization branch only. The original sequential snapshot remains the comparison baseline and is still used by the snapshot/graph UI. See [D03/D04 checkpoint](distillation-d03-d04.md). No release acceptance is implied.

@@ -2,9 +2,9 @@
 from dataclasses import dataclass
 from hashlib import sha256
 from pathlib import Path
-from .memory import envelope
+from .memory import envelope, encode
 from .personal import bounded
-from .snapshot_r27 import eligible,snapshot_notes
+from .snapshot_r27 import eligible,batch_snapshot
 from .skills_r27 import SkillBook
 from .chat import Router,adaptive_reply
 from .planner_budget import model_slot
@@ -24,6 +24,7 @@ class ContextPack:
     actual_reads: int
     duplicate_bytes: int
     pins: tuple
+    sql_selects: int
 
 
 def check_pins(skillpath,run):
@@ -41,7 +42,7 @@ def prepare(path,skillpath,run,query):
     if not 1<=len(keys)<=MAX_KEYS:
         raise ValueError("CONTEXT_KEY_LIMIT")
     check_pins(skillpath,run)
-    data=snapshot_notes(path,run)
+    data=batch_snapshot(path,run)
     if data["status"]!="PASS" or data["missing"]:
         raise ValueError("CONTEXT_MISSING_OR_REVOKED")
     notes=[]
@@ -56,11 +57,16 @@ def prepare(path,skillpath,run,query):
     if len(memory)>MAX_CONTEXT_BYTES:
         raise ValueError("CONTEXT_BUDGET_EXCEEDED")
     by_key={n["key"]:n for n in notes}
-    repeated=envelope([by_key[s.value] for s in run.steps])
+    # Exact compact JSON array overhead: one comma per extra object.
+    counts={key:0 for key in keys}
+    for step in run.steps:
+        counts[step.value]+=1
+    duplicate_bytes=sum((count-1)*(len(encode(by_key[key]))+1)
+                        for key,count in counts.items() if count>1)
     check_pins(skillpath,run)
     return ContextPack(query,keys,memory,sha256(memory).hexdigest(),
-                       len(run.steps),data["actual_reads"],len(repeated)-len(memory),
-                       tuple(run.pins))
+                       len(run.steps),data["actual_reads"],duplicate_bytes,
+                       tuple(run.pins),data["sql_selects"])
 
 
 def ask(path,skillpath,run,pack,*,approved=False):

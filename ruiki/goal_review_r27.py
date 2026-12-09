@@ -1,59 +1,18 @@
 """R27 isolated objective review and batched snapshot experiment.
 
-No application integration, live user data, model calls, network or promotion.
+Offline report; no live user data, model calls, network or promotion.
 """
 import json
 from hashlib import sha256
 from pathlib import Path
-import sqlite3
 from tempfile import TemporaryDirectory
 
-from .personal import Library, MAX_TEXT
-from .result_check import check_result
-from .snapshot_r27 import eligible, snapshot_notes, CONTRACT
+from .personal import Library
+from .snapshot_r27 import snapshot_notes, batch_snapshot
 from .skill_validation_r27 import run_validation
 from .workflow import PlanRun
 
 REFERENCE = "faa788a0c856eaf9b38e0fef97e34d7f88f52fe3"
-
-
-def batch_snapshot(path, run):
-    """Candidate: one parameterized SELECT for exact-note snapshot only.
-
-    Preserve first-occurrence key order, missing keys, full revisions and the
-    existing validation contract. Never use for separate temporal observations.
-    """
-    if not eligible(run):
-        raise ValueError("SNAPSHOT_EXACT_NOTES_ONLY")
-    p = Path(path).resolve(strict=True)
-    if not p.is_file():
-        raise ValueError("LIBRARY_REQUIRED")
-    unique = {step.value: step for step in run.steps}
-    db = sqlite3.connect(p.as_uri() + "?mode=ro", uri=True, timeout=3)
-    db.row_factory = sqlite3.Row
-    try:
-        db.execute("PRAGMA query_only=ON")
-        db.execute("BEGIN")
-        params = tuple(unique)
-        slots = ",".join("?" for _ in params)
-        values = {row["key"]: dict(row) for row in db.execute(
-            "SELECT r.* FROM current c JOIN revisions r ON r.id=c.revision "
-            "WHERE c.key IN (" + slots + ") AND r.revoked=0", params)}
-        rows, missing = {}, []
-        for key, step in unique.items():
-            row = values.get(key)
-            if not check_result(step, row).ok:
-                row = None
-                missing.append(key)
-            elif len(row["body"].encode("utf-8")) > MAX_TEXT:
-                raise ValueError("NOTE_SIZE")
-            rows[key] = row
-        db.rollback()
-    finally:
-        db.close()
-    return {"contract": CONTRACT, "status": "UNKNOWN" if missing else "PASS",
-            "requested_reads": len(run.steps), "sql_selects": 1,
-            "missing": missing, "rows": rows}
 
 
 CASES = (

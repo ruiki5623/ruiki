@@ -1,0 +1,11 @@
+# D03/D04 — consolidate existing paths (development only)
+
+Parent `377d20dccb56345c783477922fef11fc13e72fcc`: D02/D06 offline CI passed on Windows and Ubuntu. No new dependency, no new storage format, no holdout access.
+
+D03: audit workflow.py, conductor_r27.py, planner_budget.py, workflow_ui.py and test_capability_r27.py. Explicit canonical commands intentionally remain eligible for supervised recovery if a provider configuration is missing, unlike model-proposed commands. Preserve this distinction, and preserve existing scope, confirmation and no-fallback rules. Do not add a second router or claim new latency gains.
+
+D04: D01 remains an isolated typed-fixture experiment. Reuse the earlier batch snapshot candidate (R27 goal review), not a new context database. Move it into the existing snapshot module and invoke it for exact-note context preparation (including pre/post inference rechecks). The previous sequential function stays intact for comparison and other callers. Bind results to the actual lookup key, then validate revision row identity; this avoids substituting a different row when current points to a mismatched key. Preserve missing/revoked behavior, full source bytes/provenance, order, budget, explicit preview and skill pin checks. Keep actual_reads as logical distinct keys, separate sql_selects as query count. Remove construction of a repeated full envelope solely for duplicate-byte accounting; compute exact additional serialized object lengths plus comma separators. Do not compress note text.
+
+Regression tests compare complete envelope with sequential baseline, exact duplicate-byte accounting, source unchanged, stale rejection and a deliberately corrupted current-key mapping. Goal report reuses the shared candidate, with original evidence still pinned at commit 6ad30f1. Context UI reports query count rather than claiming physical I/O savings. No live inference, production security, latency or token result established. The new path is enabled only in the development branch under review, not merged into desktop or release. Existing R25/R26 experiments, protocols and gates untouched.
+
+Run existing full suite and goal report. Next: owner-machine profiling and independent model evaluation; do not equate fewer SELECTs with a faster whole system.
