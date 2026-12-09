@@ -146,6 +146,27 @@ class SkillBook:
         row["kinds"]=kinds
         return row
 
+    def manifest(self,name,env=None):
+        """Inspect one selected skill; no execution or retrieval of note contents."""
+        from .conductor_r27 import readiness, capability_id
+        row=self.get(name)
+        states={r["id"]:r for r in readiness("general",env)}
+        references={}
+        for index,step in enumerate(compile_plan(row["source"]),1):
+            cap=capability_id(step)
+            if cap not in states:
+                raise ValueError("UNKNOWN_CAPABILITY")
+            references.setdefault(cap,[]).append(index)
+        return {"name":row["name"],"digest":row["digest"],
+                "parameterized":bool(row["sample"]),"steps":len(row["kinds"]),
+                "relations":[{"kind":"declared_tool_use","capability":cap,
+                              "step_numbers":numbers,
+                              "skill_digest":row["digest"],
+                              "status":states[cap]["status"],"detail":states[cap]["detail"]}
+                             for cap,numbers in references.items()],
+                "scope":"selected_skill_only",
+                "limitations":"Static plan references and local configuration only; not execution evidence or permission."}
+
     def replay(self,name,value=""):
         row=self.get(name)
         run=PlanRun(instantiate(row["template"],row["kinds"],value))

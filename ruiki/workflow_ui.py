@@ -362,6 +362,12 @@ def open_panel(parent, data_path, initial=""):
             return
         with SkillBook(skillpath) as book:
             row=book.get(name)
+            manifest=book.manifest(name)
+            details="Kỹ năng: "+manifest["name"]+" · "+str(manifest["steps"])+" bước\nSHA-256: "+manifest["digest"]+"\n"
+            details+="\n".join(r["capability"]+" · "+r["status"]+" · bước "+", ".join(map(str,r["step_numbers"])) for r in manifest["relations"])
+            details+="\n\nChỉ kiểm tra khai báo và cấu hình local, chưa xác nhận công cụ hoạt động. Không tự thực thi."
+            if not messagebox.askokcancel("Điều kiện kỹ năng",details,parent=w):
+                return
             value=""
             if row["sample"]:
                 value=simpledialog.askstring("Tham số mới","Mẫu trước: "+row["sample"],parent=w)
