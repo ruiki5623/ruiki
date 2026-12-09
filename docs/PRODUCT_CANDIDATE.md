@@ -49,3 +49,22 @@ reset clears visible transcript when the reset command is submitted; not
 secure erasure. GUI display not tested here. Package job now depends on both
 platform tests; manifest includes commit and archive SHA256, explicitly
 NOT_ASSESSED / NOT_RUN. Source ZIP is not a signed installer or a release.
+
+## Candidate 03 — optional synthetic slot checkpoint
+
+CLI only: `python -B -m ruiki.product --cli --save-checkpoint demo.rks`;
+restore with `--load-checkpoint demo.rks`. Both may be supplied with a new
+output path and the same passphrase. Explicit option authorizes export on
+normal shell exit, including EOF; not a periodic or crash recovery mechanism.
+Passphrase via hidden TTY prompt only, not argv, env, model or logs. Existing
+optional cryptography backend required; reuse AES-GCM and fixed-cost Scrypt.
+No install, plaintext fallback, overwrite or export of raw chat, events,
+model outputs, pending approvals or focus. Preserve slot revisions, tombstones
+and turn order, validate atomically into an empty session. Restored reports
+remain unverified; no wall-clock freshness guarantee. Do not use personal
+or sensitive data. Files are authenticated but rollback to older valid
+snapshots is not detected, and crash during writing may leave partial
+ciphertext. No secure erasure or audit of OS swap/server logs. Live SQLite
+security, key lifecycle, desktop checkpoint UI and real model gates remain
+blocked. Cryptographic tests run only if the existing optional backend is
+available; do not infer crypto validation from a skipped CI test.

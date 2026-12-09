@@ -13,12 +13,15 @@ class ProductRuntime:
         self.session=Session(emotion,structured=True,adaptive_context=True)
         self._used=False
 
-    def run(self, stdin=None, stdout=None, *, on_input=None):
+    def run(self, stdin=None, stdout=None, *, on_input=None, on_complete=None):
         if self._used:
             raise ValueError('PRODUCT_SESSION_ALREADY_USED')
         self._used=True
         try:
-            return shell(self.router,stdin,stdout,session=self.session,
+            result=shell(self.router,stdin,stdout,session=self.session,
                          grounded_calculations=True,on_input=on_input)
+            if on_complete is not None:
+                on_complete(self.session.knowledge)
+            return result
         finally:
             self.session.reset()

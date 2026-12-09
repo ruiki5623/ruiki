@@ -264,6 +264,39 @@ class SessionKnowledge:
     def facts(self):
         return [dict(self._facts[k]) for k in sorted(self._facts) if self._facts[k]['value'] is not None]
 
+    def checkpoint(self):
+        """Explicit synthetic slot snapshot; excludes events and pending approvals."""
+        return {'schema':1,'turn':self._turn,
+                'slots':[dict(self._facts[k]) for k in sorted(self._facts)]}
+
+    def restore_checkpoint(self, data):
+        """Validate first, then import into a pristine session only."""
+        if self._turn or self._facts or self._events or self._pending is not None:
+            raise ValueError('CHECKPOINT_SESSION_NOT_EMPTY')
+        if (type(data) is not dict or set(data)!={'schema','turn','slots'}
+                or type(data['schema']) is not int or data['schema']!=1
+                or type(data['turn']) is not int or not 0<=data['turn']<=MAX_TURN
+                or type(data['slots']) is not list or len(data['slots'])>MAX_FACTS):
+            raise ValueError('CHECKPOINT_SCHEMA')
+        candidate={}
+        seen_turns=set()
+        for row in data['slots']:
+            if type(row) is not dict or set(row)!={'key','value','revision','turn'}:
+                raise ValueError('CHECKPOINT_SCHEMA')
+            key=fact_key(row['key'])
+            if row['value'] is not None:
+                fact_value(row['value'])
+            if (key in candidate or not turn_id(row['turn']) or not turn_id(row['revision'])
+                    or not row['revision']<=row['turn']<=data['turn']
+                    or row['turn'] in seen_turns):
+                raise ValueError('CHECKPOINT_SCHEMA')
+            candidate[key]=dict(row)
+            seen_turns.add(row['turn'])
+        if reserved_fact_size(candidate)>FACT_BYTES:
+            raise ValueError('FACT_QUOTA')
+        self._facts=candidate
+        self._turn=data['turn']
+
     def adaptive_select(self,query,history,focus=None):
         if focus is not None:
             fact_key(focus)
