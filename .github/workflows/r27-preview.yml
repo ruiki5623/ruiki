@@ -24,3 +24,5 @@ jobs:
       - run: python -B -m ruiki.desktop --help
       - run: python -B -m ruiki.goal_review_r27
         if: github.ref_name == 'r27/goal-optimization'
+      - run: python -B -m ruiki.distill_d01
+        if: github.ref_name == 'r27/goal-optimization'
