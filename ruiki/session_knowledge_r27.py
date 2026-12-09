@@ -181,7 +181,9 @@ class SessionKnowledge:
         self._turn=turn
         self._pending=None
 
-    def _prepare_facts(self, pairs):
+    def _prepare_facts(self, pairs, *, refresh=False):
+        if type(refresh) is not bool:
+            raise ValueError('FACT_BATCH')
         if type(pairs) is not list or not 1<=len(pairs)<=MAX_LEARN_FACTS:
             raise ValueError('FACT_BATCH')
         candidate=dict(self._facts)
@@ -198,7 +200,7 @@ class SessionKnowledge:
                 raise ValueError('FACT_BATCH')
             seen.add(key)
             old=candidate.get(key)
-            if old and old['value']==value:
+            if old and old['value']==value and not refresh:
                 result.append(dict(old))
                 continue
             if turn>=MAX_TURN:
@@ -211,11 +213,11 @@ class SessionKnowledge:
             raise ValueError('FACT_QUOTA')
         return candidate,turn,result
 
-    def set_fact(self,key,value):
-        return self.set_facts([(key,value)])[0]
+    def set_fact(self,key,value,*,refresh=False):
+        return self.set_facts([(key,value)],refresh=refresh)[0]
 
-    def set_facts(self,pairs):
-        candidate,turn,rows=self._prepare_facts(pairs)
+    def set_facts(self,pairs,*,refresh=False):
+        candidate,turn,rows=self._prepare_facts(pairs,refresh=refresh)
         self._facts=candidate
         self._turn=turn
         self._pending=None

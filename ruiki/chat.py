@@ -15,6 +15,7 @@ from .core import Core, FIELDS, GUARD
 from .kernel import Value, validate_value
 from .memory import MemoryContext
 from .session_knowledge_r27 import SessionKnowledge, validate_context, learn_request, fact_candidates, fact_key
+from .session_goals_r27 import declare as declare_goal, observe as observe_goal, assess as assess_goals
 
 MAX_TASK = 2048
 EMOTIONS = ('off', 'semi', 'on')
@@ -482,6 +483,7 @@ def shell(router=None, stdin=None, stdout=None, *, session=None, memory_context=
             if conversation_preview: say('Conversation preview: read-only plain text; explicit supported calculations use the deterministic kernel.')
             if session is not None: say('Session enabled. /emotion off|semi|on; /mood calm|focused|cheerful|concerned; /reset. History is temporary.')
             if knowledge is not None: say('Structured session (synthetic data only): /learn STATEMENT | /fact KEY = VALUE | /get KEY | /facts | /forget KEY | /reset. User statements and facts are volatile, unverified.')
+            if session is not None and session.adaptive_context: say('Goal criteria: /goal SUBJECT.METRIC OP VALUE UNIT | /observe SUBJECT.METRIC VALUE UNIT | /goals [SUBJECT]. Reported values only; no sensor verification.')
             if memory_context is not None: say('Explicit recall enabled: /recall QUERY. Preview and confirm before sending notes to local model.')
             while True:
                 say('ruiki>')
@@ -514,6 +516,18 @@ def shell(router=None, stdin=None, stdout=None, *, session=None, memory_context=
                         say(json.dumps({'answer':reply['text'],'mode':'local_recall','verified':False,'server_reported_usage':routed['usage']},ensure_ascii=False))
                         continue
                     if knowledge is not None:
+                        if session.adaptive_context and (task=='/goal' or task.startswith('/goal ') or task=='/observe' or task.startswith('/observe ')):
+                            parts=task.split(maxsplit=2)
+                            if len(parts)!=3:
+                                raise ValueError('GOAL_SYNTAX')
+                            fn=declare_goal if parts[0]=='/goal' else observe_goal
+                            row=fn(knowledge,parts[1],parts[2])
+                            say(json.dumps({'mode':'session_goal_report','verified':False,'fact':row},ensure_ascii=False))
+                            continue
+                        if session.adaptive_context and (task=='/goals' or task.startswith('/goals ')):
+                            subject=task[len('/goals'):].strip() or None
+                            say(json.dumps(assess_goals(knowledge,subject),ensure_ascii=False))
+                            continue
                         if session.adaptive_context and (task=='/focus' or task.startswith('/focus ')):
                             prefix=task[len('/focus'):].strip()
                             if not prefix:
