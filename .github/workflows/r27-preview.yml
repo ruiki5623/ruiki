@@ -1,7 +1,7 @@
 name: R27 desktop preview offline checks
 on:
   push:
-    branches: [r27/desktop-preview]
+    branches: [r27/desktop-preview, r27/goal-optimization]
   workflow_dispatch:
 permissions:
   contents: read
@@ -22,3 +22,5 @@ jobs:
           python-version: '3.13'
       - run: python -B -m unittest discover -s tests -v
       - run: python -B -m ruiki.desktop --help
+      - run: python -B -m ruiki.goal_review_r27
+        if: github.ref_name == 'r27/goal-optimization'
