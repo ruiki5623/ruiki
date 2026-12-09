@@ -25,6 +25,11 @@ jobs:
       - run: python -B -m ruiki.goal_review_r27 --profile --samples 20
         if: github.ref_name == 'r27/goal-optimization' || github.ref_name == 'r27/product-integration'
       - run: python -B -m ruiki.product --help
+      - name: Windows desktop smoke (no model)
+        if: runner.os == 'Windows' && github.ref_name == 'r27/product-integration'
+        env:
+          RUIKI_UI_SMOKE: '1'
+        run: python -B -m unittest discover -s tests -p test_product_ui_r27.py -v
   package:
     needs: tests
     if: github.ref_name == 'r27/product-integration'

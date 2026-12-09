@@ -123,3 +123,17 @@ runs cannot recover under same run ID; use new plan or replay. Unknown
 slash commands fail closed rather than being forwarded to model. GUI handles
 empty Tk count. Existing product features and frozen evaluation remain
 unchanged. No inference or crypto backend certification from CI alone.
+
+## Desktop workspace UI
+
+Vietnamese dark workspace built with existing Tk/ttk, no added dependency.
+Chat at left; inspector tabs for facts, goals, plans, skills and session.
+Host snapshots are copied at worker input boundaries, not parsed from
+assistant output. Presentation formatting only; approval buttons still
+require current typed input ticket. Forms and directory picker submit
+existing commands; no new execution authority. Single-line chat retained;
+no multiline code editor. Transcript limited to 40k displayed characters.
+Windows CI includes actual Tk smoke creating a synthetic fact, observing
+host snapshot and resetting the session, with no model requests. This
+checks widget/event integration, not visual polish on owner hardware.
+Encrypted checkpoint remains CLI-only; no new persistent state.

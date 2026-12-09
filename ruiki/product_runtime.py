@@ -6,6 +6,8 @@ to determine approval state.
 """
 from .chat import Router, Session, shell
 from .product_plan import ProductPlan
+from .session_goals_r27 import assess
+from .session_knowledge_r27 import MAX_FACTS
 
 
 class ProductRuntime:
@@ -14,6 +16,19 @@ class ProductRuntime:
         self.session=Session(emotion,structured=True,adaptive_context=True)
         self.plan=ProductPlan(self.session.knowledge,self.router)
         self._used=False
+
+    def view(self):
+        """Detached host snapshot; call only in the session worker at input boundary."""
+        session=self.session
+        registry=self.plan.reflection._registry
+        return {'facts':session.knowledge.facts(),
+                'slot_count':len(session.knowledge.checkpoint()['slots']),
+                'slot_limit':MAX_FACTS,'goals':assess(session.knowledge),
+                'plan':self.plan.status(),
+                'skills':registry.book.list() if registry is not None else [],
+                'focus':session.focus,'emotion':session.emotion,'mood':session.mood,
+                'port':self.router.port,'model_alias':self.router.model,
+                'trust':'UNVERIFIED_SESSION_DATA','storage':'RAM_ONLY'}
 
     def run(self, stdin=None, stdout=None, *, on_input=None, on_complete=None):
         if self._used:

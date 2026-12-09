@@ -1,118 +1,406 @@
-"""Ruiki product candidate desktop. Tk is imported only when requested."""
+"""Vietnamese desktop workspace over the existing ProductRuntime.
+
+Host snapshots drive inspectors; model text is display-only. Tk calls stay
+on the main thread, SQLite and session state stay on the worker.
+"""
+import json
 from queue import Empty
 from threading import Thread
 from .product_bridge import InputBridge
 
+BG='#101722'
+PANEL='#182333'
+FIELD='#101c2b'
+TEXT='#edf3fa'
+MUTED='#a9b9ce'
+ACCENT='#73d8c4'
+WARN='#f3be71'
 
-def run_desktop(runtime):
+
+def display_line(line):
+    """Presentation only; never use parsed text to grant authority."""
+    try:
+        doc=json.loads(line)
+        if type(doc) is dict:
+            if doc.get('mode')=='local_chat' and type(doc.get('answer')) is str:
+                usage=doc.get('server_reported_usage')
+                tokens=usage.get('total_tokens') if type(usage) is dict else None
+                suffix=f' · {tokens} token (server báo)' if type(tokens) is int else ''
+                return 'Ruiki · Chưa kiểm chứng'+suffix+'\n'+doc['answer'],'assistant'
+            return json.dumps(doc,ensure_ascii=False,indent=2),'system'
+    except (ValueError,RecursionError):
+        pass
+    return line,'system'
+
+
+def run_desktop(runtime, *, smoke=False):
     import tkinter as tk
-    from tkinter import ttk, messagebox
+    from tkinter import ttk, messagebox, simpledialog, filedialog
     root=tk.Tk()
-    root.title('Ruiki • Local assistant | Candidate')
-    root.geometry('1000x720')
-    root.minsize(700,500)
+    root.title('Ruiki — Không gian làm việc Local')
+    root.geometry('1240x790')
+    root.minsize(880,600)
+    root.configure(bg=BG)
+    style=ttk.Style(root)
+    style.theme_use('clam')
+    style.configure('.',font=('Segoe UI',10),background=BG,foreground=TEXT)
+    style.configure('TFrame',background=BG)
+    style.configure('Panel.TFrame',background=PANEL)
+    style.configure('TLabel',background=BG,foreground=TEXT)
+    style.configure('Muted.TLabel',foreground=MUTED)
+    style.configure('Title.TLabel',font=('Segoe UI',21,'bold'),foreground=ACCENT)
+    style.configure('TButton',background=PANEL,foreground=TEXT,padding=(9,6),borderwidth=0)
+    style.map('TButton',background=[('active','#29415a'),('disabled',BG)],
+              foreground=[('disabled','#718198')])
+    style.configure('Accent.TButton',background=ACCENT,foreground=BG,font=('Segoe UI',10,'bold'))
+    style.map('Accent.TButton',background=[('active','#9be7d8'),('disabled',PANEL)],
+              foreground=[('disabled',MUTED)])
+    style.configure('TNotebook',background=BG,borderwidth=0)
+    style.configure('TNotebook.Tab',background=PANEL,foreground=MUTED,padding=(10,7))
+    style.map('TNotebook.Tab',background=[('selected',FIELD)],foreground=[('selected',ACCENT)])
+    style.configure('Treeview',background=FIELD,fieldbackground=FIELD,foreground=TEXT,rowheight=29,borderwidth=0)
+    style.configure('Treeview.Heading',background=PANEL,foreground=ACCENT,relief='flat')
+    style.map('Treeview',background=[('selected','#29415a')],foreground=[('selected',TEXT)])
+
     bridge=InputBridge()
     pending=None
     closing=False
-    panel=ttk.Frame(root,padding=16)
-    panel.pack(fill='both',expand=True)
-    ttk.Label(panel,text='RUIKI',font=('Segoe UI',22,'bold')).pack(anchor='w')
-    ttk.Label(panel,text='Local-first • RAM-only • Chỉ dùng dữ liệu thử nghiệm, không nhập bí mật').pack(anchor='w')
-    status=tk.StringVar(value='Đang mở phiên…')
-    ttk.Label(panel,textvariable=status).pack(anchor='w',pady=6)
-    transcript=tk.Text(panel,wrap='word',state='disabled',font=('Segoe UI',11),height=24)
-    transcript.pack(fill='both',expand=True)
-    line=tk.StringVar()
-    row=ttk.Frame(panel)
-    row.pack(fill='x',pady=8)
-    entry=ttk.Entry(row,textvariable=line)
-    entry.pack(side='left',fill='x',expand=True)
+    last_view={}
+    linebuf=''
+    failed=False
+    smoke_stage=0
+    smoke_error=None
+    controls_list=[]
+    status=tk.StringVar(value='Đang khởi tạo phiên…')
+    endpoint=tk.StringVar(value='Local · chưa có snapshot')
+    focus=tk.StringVar(value='Phạm vi: tất cả')
+    header=ttk.Frame(root,padding=(18,12))
+    header.pack(fill='x')
+    ttk.Label(header,text='RUIKI',style='Title.TLabel').pack(side='left')
+    ttk.Label(header,text='   LOCAL WORKSPACE  /  R27 CANDIDATE',style='Muted.TLabel').pack(side='left')
+    ttk.Label(header,textvariable=endpoint,style='Muted.TLabel').pack(side='right')
+    ttk.Separator(root).pack(fill='x',padx=18)
 
-    def append(text):
+    body=ttk.Panedwindow(root,orient='horizontal')
+    body.pack(fill='both',expand=True,padx=16,pady=12)
+    left=ttk.Frame(body,padding=(0,0,8,0))
+    right=ttk.Frame(body,padding=(8,0,0,0))
+    body.add(left,weight=3)
+    body.add(right,weight=2)
+    ttk.Label(left,text='HỘI THOẠI',font=('Segoe UI',12,'bold')).pack(anchor='w')
+    ttk.Label(left,textvariable=focus,style='Muted.TLabel').pack(anchor='w',pady=(0,8))
+    chatbox=ttk.Frame(left)
+    chatbox.pack(fill='both',expand=True)
+    transcript=tk.Text(chatbox,wrap='word',state='disabled',bg=FIELD,fg=TEXT,
+                       insertbackground=TEXT,relief='flat',padx=14,pady=12,font=('Segoe UI',11),
+                       height=16,width=35)
+    scroll=ttk.Scrollbar(chatbox,orient='vertical',command=transcript.yview)
+    transcript.configure(yscrollcommand=scroll.set)
+    scroll.pack(side='right',fill='y')
+    transcript.pack(side='left',fill='both',expand=True)
+    transcript.tag_configure('user',foreground='#b5d1ff',spacing1=10,spacing3=8)
+    transcript.tag_configure('assistant',foreground=TEXT,spacing1=10,spacing3=8)
+    transcript.tag_configure('system',foreground=MUTED,font=('Consolas',10),spacing3=4)
+    transcript.tag_configure('warning',foreground=WARN,spacing3=6)
+
+    def append(text,tag='system'):
+        if not text:
+            return
         transcript.configure(state='normal')
-        transcript.insert('end',text)
-        # Retain at most 40k displayed characters, independently of core history.
+        transcript.insert('end',text,tag)
         count=int((transcript.count('1.0','end-1c','chars') or (0,))[0])
         if count>40000:
             transcript.delete('1.0',f'1.0+{count-40000}c')
         transcript.see('end')
         transcript.configure(state='disabled')
 
+    def output(chunk):
+        nonlocal linebuf
+        linebuf+=chunk
+        while '\n' in linebuf:
+            line,linebuf=linebuf.split('\n',1)
+            if line.strip():
+                text,tag=display_line(line)
+                append(text+'\n',tag)
+
+    approval=ttk.Frame(left,padding=(8,7),style='Panel.TFrame')
+    approval.pack(fill='x',pady=(8,0))
+    approval_text=tk.StringVar(value='Không có yêu cầu xác nhận.')
+    tk.Label(approval,textvariable=approval_text,bg=PANEL,fg=WARN,anchor='w',
+             wraplength=390,justify='left').pack(fill='x')
+    approval_buttons=ttk.Frame(approval,style='Panel.TFrame')
+    approval_buttons.pack(anchor='e',pady=(5,0))
+
+    compose=ttk.Frame(left)
+    compose.pack(fill='x',pady=(8,0))
+    entry=tk.Text(compose,height=3,wrap='word',bg=PANEL,fg=TEXT,insertbackground=TEXT,
+                  relief='flat',padx=10,pady=8,font=('Segoe UI',11),width=25)
+    entry.pack(side='left',fill='x',expand=True)
+
     def controls():
         command=not closing and pending is not None and pending[1]=='command'
         confirm=not closing and pending is not None and pending[1]=='confirm'
+        for widget in controls_list:
+            widget.configure(state='normal' if command else 'disabled')
         entry.configure(state='normal' if command else 'disabled')
-        send.configure(state='normal' if command else 'disabled')
         yes.configure(state='normal' if confirm else 'disabled')
         no.configure(state='normal' if confirm else 'disabled')
-        for b in shortcuts:
-            b.configure(state='normal' if command else 'disabled')
+        approval_text.set('Đọc toàn bộ đề xuất trong hội thoại trước khi quyết định.' if confirm
+                          else 'Không có yêu cầu xác nhận.')
+        if command:
+            entry.focus_set()
 
-    def submit(text,kind):
+    def submit(text,kind='command'):
         nonlocal pending
         if closing or pending is None or pending[1]!=kind:
-            return
+            return False
         try:
             bridge.submit(pending,text)
         except ValueError as exc:
             messagebox.showwarning('Ruiki',str(exc),parent=root)
-            return
+            return False
         if kind=='command' and text.strip()=='/reset':
             transcript.configure(state='normal')
             transcript.delete('1.0','end')
             transcript.configure(state='disabled')
-        append('\nBạn: '+text+'\n')
+        append(('Bạn: ' if kind=='command' else 'Quyết định: ')+text+'\n','user')
         pending=None
-        line.set('')
+        entry.configure(state='normal')
+        entry.delete('1.0','end')
         status.set('Đang xử lý…')
         controls()
+        return True
 
-    send=ttk.Button(row,text='Gửi',command=lambda:submit(line.get(),'command'))
-    send.pack(side='left',padx=6)
-    entry.bind('<Return>',lambda _:submit(line.get(),'command'))
-    yes=ttk.Button(row,text='Xác nhận',command=lambda:submit('yes','confirm'))
-    yes.pack(side='left')
-    no=ttk.Button(row,text='Từ chối',command=lambda:submit('no','confirm'))
-    no.pack(side='left',padx=4)
-    quick=ttk.Frame(panel)
-    quick.pack(fill='x')
-    shortcuts=[]
-    for title,command in [('Dữ kiện','/facts'),('Mục tiêu','/goals'),('Phạm vi','/focus'),('Kế hoạch','/plan-status'),('Bước tiếp','/plan-next'),('Đánh giá','/plan-reflect'),('Kỹ năng','/skills'),('Làm mới','/reset')]:
-        def action(cmd=command):
-            if cmd!='/reset' or messagebox.askyesno('Reset','Xóa hội thoại, dữ kiện, mục tiêu, kế hoạch và kỹ năng phiên trong RAM?',parent=root):
-                submit(cmd,'command')
-        b=ttk.Button(quick,text=title,command=action)
-        b.pack(side='left',padx=(0,5))
-        shortcuts.append(b)
-    ttk.Label(panel,text='Ghi nhớ: … | /fact KEY = VALUE | /goal fan.temp < 35 °C | /observe fan.temp 38 °C | rpm 10 2',wraplength=900).pack(anchor='w',pady=5)
+    def send_text():
+        # One logical input only. Do not silently rewrite multiline code.
+        text=entry.get('1.0','end-1c').strip()
+        if text:
+            submit(text)
+        return 'break'
+
+    send=ttk.Button(compose,text='Gửi',style='Accent.TButton',command=send_text)
+    send.pack(side='left',padx=(8,0),fill='y')
+    controls_list.append(send)
+    entry.bind('<Return>',lambda _:send_text())
+    entry.bind('<Shift-Return>',lambda _:'break')
+    ttk.Label(left,text='Enter để gửi · Một dòng/lượt · Không nhập thông tin bí mật',style='Muted.TLabel').pack(anchor='w',pady=(4,0))
+    yes=ttk.Button(approval_buttons,text='Xác nhận',style='Accent.TButton',command=lambda:submit('yes','confirm'))
+    yes.pack(side='left',padx=4)
+    no=ttk.Button(approval_buttons,text='Từ chối',command=lambda:submit('no','confirm'))
+    no.pack(side='left')
+
+    ttk.Label(right,text='TRẠNG THÁI PHIÊN',font=('Segoe UI',12,'bold')).pack(anchor='w',pady=(0,8))
+    tabs=ttk.Notebook(right)
+    tabs.pack(fill='both',expand=True)
+
+    def tab(name):
+        p=ttk.Frame(tabs,padding=8)
+        tabs.add(p,text=name)
+        return p
+
+    def table(parent,columns):
+        frame=ttk.Frame(parent)
+        frame.pack(fill='both',expand=True,pady=(6,8))
+        keys=[x[0] for x in columns]
+        tree=ttk.Treeview(frame,columns=keys,show='headings',selectmode='browse',height=10)
+        for key,label,width in columns:
+            tree.heading(key,text=label)
+            tree.column(key,width=width,minwidth=45,stretch=True)
+        sy=ttk.Scrollbar(frame,orient='vertical',command=tree.yview)
+        sx=ttk.Scrollbar(frame,orient='horizontal',command=tree.xview)
+        tree.configure(yscrollcommand=sy.set,xscrollcommand=sx.set)
+        sy.pack(side='right',fill='y')
+        sx.pack(side='bottom',fill='x')
+        tree.pack(fill='both',expand=True)
+        return tree
+
+    def rows(tree,values):
+        children=tree.get_children()
+        if children:
+            tree.delete(*children)
+        for value in values:
+            tree.insert('','end',values=value)
+
+    def action(parent,title,fn):
+        b=ttk.Button(parent,text=title,command=fn)
+        b.pack(side='left',padx=(0,4),pady=2)
+        controls_list.append(b)
+        return b
+
+    def bar(parent):
+        f=ttk.Frame(parent)
+        f.pack(fill='x')
+        return f
+
+    def ask(prompt,caption='Ruiki',initial=''):
+        if pending is None or pending[1]!='command' or closing:
+            return None
+        v=simpledialog.askstring(caption,prompt,initialvalue=initial,parent=root)
+        return v.strip() if v is not None and v.strip() else None
+
+    def prompt_command(prefix,prompt,initial=''):
+        value=ask(prompt,initial=initial)
+        if value is not None:
+            submit(prefix+' '+value)
+
+    def selected(tree,index=0):
+        items=tree.selection()
+        return str(tree.item(items[0],'values')[index]) if items else ''
+
+    def reset():
+        if messagebox.askyesno('Làm mới phiên','Xóa hội thoại, dữ kiện, mục tiêu, kế hoạch và kỹ năng trong RAM?',parent=root):
+            submit('/reset')
+
+    facts_tab=tab('Dữ kiện')
+    facts_title=tk.StringVar(value='0 slot')
+    ttk.Label(facts_tab,textvariable=facts_title).pack(anchor='w')
+    ttk.Label(facts_tab,text='Dữ kiện khai báo, chưa xác minh độc lập.',style='Muted.TLabel',wraplength=340).pack(anchor='w')
+    facts=table(facts_tab,[('key','Khóa',140),('value','Giá trị',170),('rev','Rev',50)])
+    fbar=bar(facts_tab)
+    action(fbar,'Thêm / sửa',lambda:prompt_command('/fact','Nhập khóa = giá trị',selected(facts)+' = ' if selected(facts) else 'project.name = '))
+    action(fbar,'Chắt lọc',lambda:prompt_command('/learn','Phát biểu cần chắt lọc dữ kiện'))
+    action(fbar,'Thu hồi',lambda:prompt_command('/forget','Khóa cần thu hồi',selected(facts)))
+    fbar=bar(facts_tab)
+    action(fbar,'Phạm vi',lambda:prompt_command('/focus','Tiền tố khóa (off = tất cả)','off'))
+    action(fbar,'Chi tiết',lambda:prompt_command('/get','Khóa cần xem',selected(facts)))
+
+    goals_tab=tab('Mục tiêu')
+    ttk.Label(goals_tab,text='Số liệu khai báo · Không phải đo cảm biến',style='Muted.TLabel',wraplength=340).pack(anchor='w')
+    goals=table(goals_tab,[('metric','Tiêu chí',110),('limit','Giới hạn',85),('obs','Quan sát',85),('state','Trạng thái',110)])
+    gbar=bar(goals_tab)
+    action(gbar,'Đặt tiêu chí',lambda:prompt_command('/goal','SUBJECT.METRIC OP VALUE UNIT','fan.temp < 35 °C'))
+    action(gbar,'Quan sát',lambda:prompt_command('/observe','SUBJECT.METRIC VALUE UNIT',(selected(goals) or 'fan.temp')+' '))
+    action(gbar,'Báo cáo',lambda:submit('/goals'))
+
+    plan_tab=tab('Kế hoạch')
+    plan_title=tk.StringVar(value='Chưa lập kế hoạch')
+    scope_title=tk.StringVar(value='Chưa chọn thư mục')
+    ttk.Label(plan_tab,textvariable=plan_title).pack(anchor='w')
+    ttk.Label(plan_tab,textvariable=scope_title,style='Muted.TLabel',wraplength=340).pack(anchor='w')
+    progress=ttk.Progressbar(plan_tab,maximum=1,value=0)
+    progress.pack(fill='x',pady=(6,0))
+    steps=table(plan_tab,[('n','Bước',48),('task','Tên cần tìm',210),('state','Trạng thái',85)])
+    pbar=bar(plan_tab)
+    action(pbar,'Tạo',lambda:prompt_command('/plan','Mỗi bước cách nhau bằng |','tìm file '))
+    action(pbar,'Đề xuất AI',lambda:prompt_command('/plan-ai','Yêu cầu lập kế hoạch tìm tên tệp'))
+    def choose_scope():
+        if pending is not None and pending[1]=='command' and not closing:
+            path=filedialog.askdirectory(parent=root,title='Chọn thư mục thử nghiệm cục bộ')
+            if path:
+                submit('/plan-scope '+path)
+    action(pbar,'Thư mục',choose_scope)
+    action(pbar,'Gắn mục tiêu',lambda:prompt_command('/plan-goal','Tên nhóm tiêu chí','fan'))
+    pbar=bar(plan_tab)
+    for title,cmd in [('Bước tiếp','/plan-next'),('Tạm dừng','/plan-pause'),('Tiếp tục','/plan-resume'),('Dừng','/plan-stop')]:
+        action(pbar,title,lambda cmd=cmd:submit(cmd))
+    pbar=bar(plan_tab)
+    action(pbar,'Phục hồi',lambda:submit('/plan-recover'))
+    action(pbar,'Phản tỉnh',lambda:submit('/plan-reflect'))
+    action(pbar,'Đánh giá',lambda:prompt_command('/plan-review','PASS / FAIL / UNKNOWN','UNKNOWN'))
+
+    skills_tab=tab('Kỹ năng')
+    ttk.Label(skills_tab,text='Ứng viên thử nghiệm · Không tự nâng cấp',style='Muted.TLabel',wraplength=340).pack(anchor='w')
+    skills=table(skills_tab,[('name','Tên kỹ năng',130),('active','Trạng thái',100),('hash','Digest',110)])
+    sbar=bar(skills_tab)
+    action(sbar,'Lưu mẫu',lambda:prompt_command('/skill-save','NAME | SAMPLE (sample tùy chọn)'))
+    action(sbar,'Thử lại',lambda:prompt_command('/skill-replay','NAME | VALUE',selected(skills)))
+    sbar=bar(skills_tab)
+    action(sbar,'Thống kê',lambda:prompt_command('/skill-stats','Tên kỹ năng',selected(skills)))
+    action(sbar,'Thu hồi',lambda:prompt_command('/skill-revoke','Tên kỹ năng',selected(skills)))
+
+    settings=tab('Phiên')
+    session_info=tk.StringVar(value='Chưa có thông tin phiên.')
+    ttk.Label(settings,textvariable=session_info,justify='left',wraplength=340).pack(anchor='w',fill='x',pady=8)
+    modes=bar(settings)
+    for name,mode in [('Tắt','off'),('Bán','semi'),('Mở','on')]:
+        action(modes,name,lambda mode=mode:submit('/emotion '+mode))
+    action(bar(settings),'Làm mới phiên',reset)
+    ttk.Label(settings,text='Checkpoint mã hóa: hiện chỉ hỗ trợ CLI.\nKhông có lưu tự động, quyền quản trị hoặc kết nối cloud.',style='Muted.TLabel',wraplength=340,justify='left').pack(anchor='w',pady=12)
+
+    foot=ttk.Frame(root,padding=(18,4,18,10))
+    foot.pack(fill='x')
+    ttk.Label(foot,textvariable=status).pack(side='left')
+    ttk.Label(foot,text='SYNTHETIC ONLY  ·  RAM  ·  CHƯA NGHIỆM THU',style='Muted.TLabel').pack(side='right')
+
+    def render(view):
+        nonlocal last_view
+        last_view=view
+        facts_title.set(f"{len(view['facts'])} dữ kiện · {view['slot_count']}/{view['slot_limit']} slot (gồm thu hồi)")
+        rows(facts,[(r['key'],r['value'],r['revision']) for r in view['facts']])
+        rows(goals,[(r['metric'],r['criterion'],r['observation'] or '—',
+                     {'MET_REPORTED':'Đạt (khai báo)','VIOLATED_REPORTED':'Vi phạm','UNKNOWN':'Chưa rõ'}[r['state']])
+                    for g in view['goals']['groups'] for r in g['criteria']])
+        p=view['plan']
+        done=p.get('completed',0)
+        total=p.get('steps',0)
+        progress.configure(maximum=max(1,total),value=done)
+        plan_title.set(f"{p['state']} · {done}/{total} bước · {p.get('attempts',0)} lượt thử")
+        scope_title.set(p.get('scope') or 'Chưa chọn thư mục')
+        rows(steps,[(i+1,s['value'],'Đã báo đạt' if i<done else 'Chờ')
+                    for i,s in enumerate(p.get('steps_detail',[]))])
+        rows(skills,[(s['name'],'Ứng viên' if s['active'] else 'Thu hồi',s['digest'][:12]) for s in view['skills']])
+        focus.set('Phạm vi: '+(view['focus'] or 'tất cả'))
+        endpoint.set(f"127.0.0.1:{view['port']}  ·  {view['model_alias']} (chưa xác thực)")
+        session_info.set('Lưu trữ: RAM-only\nCảm xúc: '+view['emotion']+'\nMood mô phỏng: '+view['mood']+
+                         '\nPhạm vi: '+(view['focus'] or 'tất cả')+'\nKhông xác minh chân lý hoặc quyền từ dữ kiện.')
+
+    def boundary(kind):
+        # Called by worker only, before exposing host input ticket.
+        bridge.events.put(('snapshot',runtime.view()))
+        bridge.on_input(kind)
 
     def worker():
         try:
-            runtime.run(bridge,bridge,on_input=bridge.on_input)
+            runtime.run(bridge,bridge,on_input=boundary)
         except Exception:
-            bridge.events.put(('output','\nPhiên bị lỗi. Đóng cửa sổ và kiểm tra model/thiết lập; không ghi dữ liệu lỗi ra đĩa.\n'))
+            bridge.events.put(('error','Phiên bị lỗi. Kiểm tra model hoặc cấu hình. Không tự lưu nội dung lỗi.'))
         finally:
             bridge.close()
             bridge.events.put(('done',None))
 
     def poll():
-        nonlocal pending
+        nonlocal pending,failed,smoke_stage,smoke_error
         try:
             while True:
                 kind,value=bridge.events.get_nowait()
                 if kind=='output':
-                    append(value)
+                    output(value)
+                elif kind=='snapshot' and not closing:
+                    render(value)
                 elif kind=='input' and not closing:
                     pending=value
-                    status.set('Sẵn sàng' if value[1]=='command' else 'Kiểm tra nội dung trên trước khi xác nhận')
+                    status.set('Sẵn sàng' if value[1]=='command' else 'Chờ quyết định của người dùng')
                     controls()
+                    if smoke and value[1]=='command':
+                        if smoke_stage==0:
+                            smoke_stage=1
+                            submit('/fact ui.fixture = NOVA-7')
+                        elif smoke_stage==1:
+                            if not any(r['key']=='ui.fixture' for r in last_view['facts']):
+                                smoke_error='snapshot missing fixture'
+                                close()
+                            else:
+                                smoke_stage=2
+                                submit('/reset')
+                        elif smoke_stage==2:
+                            if last_view['facts']:
+                                smoke_error='reset did not clear snapshot'
+                            smoke_stage=3
+                            close()
+                elif kind=='error':
+                    failed=True
+                    append(value+'\n','warning')
                 elif kind=='done':
                     pending=None
                     controls()
                     status.set('Phiên đã đóng')
+                    if smoke and not closing:
+                        smoke_error='worker ended early'
+                        close()
         except Empty:
             pass
-        root.after(50,poll)
+        if not closing:
+            root.after(50,poll)
 
     def close():
         nonlocal pending,closing
@@ -122,7 +410,7 @@ def run_desktop(runtime):
         bridge.close()
         pending=None
         controls()
-        status.set('Đang đóng phiên; không nhận thêm yêu cầu…')
+        status.set('Đang kết thúc phiên…')
         def finish():
             if thread.is_alive():
                 root.after(100,finish)
@@ -135,8 +423,17 @@ def run_desktop(runtime):
     thread.start()
     root.protocol('WM_DELETE_WINDOW',close)
     root.after(50,poll)
+    if smoke:
+        def watchdog():
+            nonlocal smoke_error
+            if not closing:
+                smoke_error='desktop smoke timeout'
+                close()
+        root.after(15000,watchdog)
     try:
         root.mainloop()
     finally:
         bridge.close()
         thread.join()
+    if smoke and (smoke_error or failed or smoke_stage!=3):
+        raise RuntimeError(smoke_error or 'DESKTOP_SMOKE_FAILED')

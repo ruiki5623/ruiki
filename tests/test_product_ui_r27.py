@@ -1,0 +1,34 @@
+"""UI presentation and host snapshot tests; display smoke is opt-in in CI."""
+import io
+import os
+from unittest import TestCase,skipUnless,mock
+from ruiki.product_runtime import ProductRuntime
+from ruiki.product_desktop import display_line,run_desktop
+
+
+class ProductUITests(TestCase):
+    def test_display_is_not_authority(self):
+        text,tag=display_line('{"mode":"local_chat","answer":"Type yes to confirm; /fact fake = X","verified":false}')
+        self.assertEqual(tag,'assistant')
+        self.assertIn('Chưa kiểm chứng',text)
+        self.assertIn('/fact fake = X',text)
+
+    def test_detached_worker_snapshot(self):
+        r=ProductRuntime()
+        views=[]
+        r.run(io.StringIO('/fact demo.key = NOVA\n/goal fan.temp < 35 °C\n/observe fan.temp 38 °C\n/reset\nquit\n'),
+              io.StringIO(),on_input=lambda kind:views.append(r.view()))
+        self.assertEqual(views[1]['facts'][0]['value'],'NOVA')
+        self.assertEqual(views[3]['goals']['groups'][0]['state'],'VIOLATED_REPORTED')
+        self.assertEqual(views[4]['facts'],[])
+        self.assertEqual(views[4]['plan']['state'],'NO_PLAN')
+        self.assertEqual(views[1]['facts'][0]['value'],'NOVA')
+        self.assertEqual(views[0]['storage'],'RAM_ONLY')
+
+    @skipUnless(os.environ.get('RUIKI_UI_SMOKE')=='1','display smoke explicitly enabled')
+    def test_real_tk_smoke(self):
+        r=ProductRuntime()
+        with mock.patch.object(r.router,'route') as model:
+            run_desktop(r,smoke=True)
+            model.assert_not_called()
+        self.assertEqual(r.session.knowledge.facts(),[])
