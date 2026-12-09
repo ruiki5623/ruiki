@@ -1,5 +1,7 @@
 # Ruiki — Historical lead pool (205 candidates)
 
+> **Registry location (2026-12-09):** This file is a historical branch snapshot, not the maintained lead count. New research IDs, deduplication, current counts and evidence status are maintained in the [canonical research registry](https://github.com/ruiki5623/ruiki/blob/research/epistemic-foundations/docs/research/repository-registry.md) on `research/epistemic-foundations`. Preserve this snapshot for provenance; do not allocate new IDs here. Research registration does not authorize dependencies or skill execution.
+
 > **2026-12-06 research reset:** Priority labels and prior source-verification counts below are historical, not a current selection decision. See [Research reset v2](research-reset-v2.md) for problem-first evidence and experiment ordering. No entries are approved dependencies. Original IDs are preserved for provenance.
 
 2026-12-06 · Phase 0 · Không phải dependency manifest. P0 = nghiên cứu trước, P1/P2 = sàng lọc sau. Nguồn ảnh là nhận diện hoặc đối chiếu tên, không bảo đảm chính xác owner. Đã thấy nguồn web = trang repo hoặc kết quả tìm kiếm đã truy xuất; chưa phải audit code, license, pin commit hay benchmark. Những mục còn lại là ứng viên cần xác minh URL, trạng thái bảo trì, license, chi phí và compatibility. Không cài tự động. Thay thế ứng viên sai/không phù hợp sau khi audit; không chạy theo số sao.
