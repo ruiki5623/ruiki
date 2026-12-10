@@ -34,17 +34,34 @@ jobs:
     needs: tests
     if: github.ref_name == 'r27/product-integration'
     runs-on: windows-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Package tested source candidate
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Package and smoke test extracted Windows candidate
         shell: pwsh
         run: |
-          git archive --format=zip --output=Ruiki-product-candidate.zip HEAD
+          $ErrorActionPreference = 'Stop'
+          $archive = Join-Path $PWD 'Ruiki-product-candidate.zip'
+          git archive --format=zip "--output=$archive" HEAD
           if ($LASTEXITCODE -ne 0) { throw 'git archive failed' }
-          $hash = (Get-FileHash -Algorithm SHA256 Ruiki-product-candidate.zip).Hash.ToLowerInvariant()
+          $extracted = Join-Path $env:RUNNER_TEMP "Ruiki package smoke $env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+          Expand-Archive -LiteralPath $archive -DestinationPath $extracted
+          Push-Location -LiteralPath $extracted
+          try {
+            foreach ($path in @('Start-Ruiki.ps1', 'ruiki/product.py', 'docs/R27-WINDOWS-HANDOFF.md')) {
+              if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "Packaged file missing: $path" }
+            }
+            $helpText = python -E -B -m ruiki.product --help | Out-String
+            if ($LASTEXITCODE -ne 0 -or $helpText -notmatch '--start-owned-model') {
+              throw 'Extracted product entry point failed offline smoke'
+            }
+          } finally { Pop-Location }
+          $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $archive).Hash.ToLowerInvariant()
           $commit = (git rev-parse HEAD).Trim()
           @{
             commit = $commit
@@ -53,6 +70,7 @@ jobs:
             acceptance = 'NOT_ASSESSED'
             model_inference = 'NOT_RUN'
             packaging = 'SOURCE_ONLY'
+            archive_smoke = 'PASS_OFFLINE_ENTRYPOINT'
           } | ConvertTo-Json | Set-Content -Encoding utf8 manifest.json
       - uses: actions/upload-artifact@v4
         with:

@@ -1,5 +1,8 @@
 # Ruiki Product Candidate 01 — integrated session
 
+For the integrated product ZIP, use the [Windows handoff and acceptance
+checklist](R27-WINDOWS-HANDOFF.md). This file records the candidate's history.
+
 Base efc66f4 passed Windows/Ubuntu CI. Separate r27/product-integration branch.
 The Deep Research report proposed an overlay; its ZIP is not available in this
 execution environment. This is a new integration directly on the verified
