@@ -40,3 +40,13 @@ export format and layout unchanged. Verify the new job and retained browser
 evidence by commit. This environment adjustment is not a comparable timing
 result or an owner-GPU benchmark. To undo the adjustment, revert its commit
 without rewriting history; for a known prior export, use pinned VIS-01.
+
+[Run 48636561231](https://github.com/ruiki5623/ruiki/actions/runs/48636561231)
+then installed and started pinned Chromium, exposing a separate harness
+failure: the redraw wait used Playwright's page-side string evaluation,
+which the export's Content Security Policy correctly blocked. Poll the same
+diagnostic draw counter from Node instead, keeping the 30-second deadline,
+the browser assertions, network blocking and the export's security policy.
+No `unsafe-eval`, CSP bypass, or layout change is required. The earlier red
+runs remain recorded; use a subsequent run to verify the unchanged interaction
+criteria on the repaired harness.

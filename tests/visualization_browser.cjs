@@ -3,6 +3,8 @@
 const {chromium}=require(process.env.RUIKI_PLAYWRIGHT);
 const fs=require('node:fs');
 const path=require('node:path');
+const {performance}=require('node:perf_hooks');
+const {setTimeout:sleep}=require('node:timers/promises');
 const {pathToFileURL}=require('node:url');
 const assert=require('node:assert/strict');
 
@@ -17,17 +19,27 @@ const assert=require('node:assert/strict');
   page.on('request',r=>{if(/^https?:/i.test(r.url()))requests.push(r.url());});
   await page.route(/^https?:/i,r=>r.abort());
   await page.goto(pathToFileURL(path.resolve('Ruiki-Source-Atlas.html')).href);
-  await page.waitForFunction(()=>window.atlasDiagnostics?.().drawCount>0);
-  const diag=()=>page.evaluate(()=>window.atlasDiagnostics());
-  const initial=await diag();
+  const diag=()=>page.evaluate(()=>window.atlasDiagnostics?.());
+  // Poll from Node so the wait does not compile an eval-backed predicate
+  // in the exported page. Keep its Content Security Policy in effect.
+  async function waitForDraw(previous){
+   const deadline=performance.now()+30000;
+   do{
+    const d=await diag();
+    if(d && d.drawCount>previous) return d;
+    await sleep(25);
+   }while(performance.now()<deadline);
+   assert.fail(`atlas did not redraw after count ${previous}`);
+  }
+  const initial=await waitForDraw(0);
   assert.equal(initial.layout,'cluster');assert.equal(initial.finite,true);
   assert.equal(initial.visible,initial.nodes);assert.ok(initial.nodes>0);
   await page.screenshot({path:path.join(out,'clusters.png'),fullPage:true});
   async function change(action){
    const before=(await diag()).drawCount;
    await action();
-   await page.waitForFunction(n=>window.atlasDiagnostics().drawCount>n,before);
-   const d=await diag();assert.equal(d.finite,true);return d;
+   const d=await waitForDraw(before);
+   assert.equal(d.finite,true);return d;
   }
   const radial=await change(()=>page.locator('#radial').click());
   assert.equal(radial.layout,'radial');
@@ -47,7 +59,7 @@ const assert=require('node:assert/strict');
   const before=await diag();await page.waitForTimeout(300);const after=await diag();
   assert.equal(before.drawCount,after.drawCount,'idle redraw');
   await page.setViewportSize({width:390,height:844});
-  await page.waitForFunction(n=>window.atlasDiagnostics().drawCount>n,after.drawCount);
+  await waitForDraw(after.drawCount);
   await page.screenshot({path:path.join(out,'mobile.png'),fullPage:true});
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'mobile overflow');
   assert.deepEqual(errors,[]);assert.deepEqual(requests,[]);
