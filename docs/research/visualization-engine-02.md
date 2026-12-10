@@ -26,3 +26,17 @@ The CI environment may fail to install browser dependencies; fail the
 research check rather than treating unrun browser tests as passed.
 No modifications to main, product branch, baseline or acceptance criteria.
 Rollback: use previous pinned VIS-01 export. No model inference.
+
+## Browser CI runner checkpoint
+
+[VIS-02 run 48634943321](https://github.com/ruiki5623/ruiki/actions/runs/48634943321)
+passed the Python atlas tests and export, but `ubuntu-latest` resolved to
+Ubuntu 26.04. Playwright 1.51.1 rejected that platform during dependency
+installation, so browser assertions and screenshots were **not run** there.
+Pin only the VIS research runner to `ubuntu-24.04`, for which the
+[pinned Playwright dependency matrix](https://github.com/microsoft/playwright/blob/v1.51.1/packages/playwright-core/src/server/registry/nativeDeps.ts)
+defines Chromium dependencies. Keep the Playwright version, test assertions,
+export format and layout unchanged. Verify the new job and retained browser
+evidence by commit. This environment adjustment is not a comparable timing
+result or an owner-GPU benchmark. To undo the adjustment, revert its commit
+without rewriting history; for a known prior export, use pinned VIS-01.
