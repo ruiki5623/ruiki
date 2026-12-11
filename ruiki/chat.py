@@ -461,6 +461,7 @@ def shell(router=None, stdin=None, stdout=None, *, session=None, memory_context=
     if memory_context is not None and (not isinstance(memory_context,MemoryContext) or not getattr(router,'adaptive',False)): raise ValueError('MEMORY_CONTEXT')
     if session is not None and (not isinstance(session,Session) or not getattr(router,'adaptive',False)): raise ValueError('SESSION_MODE')
     conversation_preview=getattr(router,'conversation_preview',False) is True
+    model_disabled=getattr(router,'model_disabled',False) is True
     if conversation_preview and (not grounded_calculations or not getattr(router,'adaptive',False)):
         raise ValueError('CHAT_MODE')
     knowledge=session.knowledge if session is not None else None
@@ -484,11 +485,16 @@ def shell(router=None, stdin=None, stdout=None, *, session=None, memory_context=
         try:
             seed(r)
             say('Ruiki synthetic sandbox. scale LENGTH_MM FACTOR | rpm FREQUENCY_HZ PULSES_PER_REV | quit')
-            say('Adaptive local chat and calculation routing enabled.' if getattr(router,'adaptive',False) else 'Local LLM routing enabled.' if router else 'Command mode; no model or network.')
+            if model_disabled:
+                say('Command mode; no model or model network requests.')
+            else:
+                say('Adaptive local chat and calculation routing enabled.' if getattr(router,'adaptive',False) else 'Local LLM routing enabled.' if router else 'Command mode; no model or network.')
             if grounded_calculations: say('Experimental grounded calculations: current-turn explicit grammar only; use canonical rpm or scale commands for other inputs.')
-            if conversation_preview: say('Conversation preview: read-only plain text; explicit supported calculations use the deterministic kernel.')
+            if conversation_preview and not model_disabled: say('Conversation preview: read-only plain text; explicit supported calculations use the deterministic kernel.')
             if session is not None: say('Session enabled. /emotion off|semi|on; /mood calm|focused|cheerful|concerned; /reset. History is temporary.')
-            if knowledge is not None: say('Structured session (synthetic data only): /learn STATEMENT | /fact KEY = VALUE | /get KEY | /facts | /forget KEY | /reset. User statements and facts are volatile, unverified.')
+            if knowledge is not None:
+                learn_help = '' if model_disabled else '/learn STATEMENT | '
+                say('Structured session (synthetic data only): '+learn_help+'/fact KEY = VALUE | /get KEY | /facts | /forget KEY | /reset. User statements and facts are volatile, unverified.')
             if session is not None and session.adaptive_context: say('Goal criteria: /goal SUBJECT.METRIC OP VALUE UNIT | /observe SUBJECT.METRIC VALUE UNIT | /goals [SUBJECT]. Reported values only; no sensor verification.')
             if memory_context is not None: say('Explicit recall enabled: /recall QUERY. Preview and confirm before sending notes to local model.')
             while True:
@@ -556,6 +562,7 @@ def shell(router=None, stdin=None, stdout=None, *, session=None, memory_context=
                                 say(json.dumps({'focus':session.focus},ensure_ascii=False))
                             continue
                         if task=='/learn' or task.startswith('/learn ') or task.casefold().startswith('ghi nhớ:'):
+                            if model_disabled: raise ValueError('MODEL_DISABLED')
                             source=(task.split(':',1)[1] if task.casefold().startswith('ghi nhớ:') else task[len('/learn'):]).strip()
                             keys=[row['key'] for row in knowledge.facts()]
                             learn_request(source,keys)
@@ -615,6 +622,7 @@ def shell(router=None, stdin=None, stdout=None, *, session=None, memory_context=
                             mode='grounded_command'
                             routed={'reply':local,'usage':None}
                         else:
+                            if model_disabled: raise ValueError('MODEL_DISABLED')
                             mode='loopback_endpoint'
                             try:
                                 routed=router.route(task,session=session) if session is not None else router.route(task)

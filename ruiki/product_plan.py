@@ -136,6 +136,8 @@ class ProductPlan:
                 say(self.status())
             return True
         if verb in ('/plan','/plan-ai'):
+            if verb=='/plan-ai' and getattr(self.router,'model_disabled',False) is True:
+                raise ValueError('MODEL_DISABLED')
             if not arg:
                 raise ValueError('PLAN_TASK_REQUIRED')
             if self.run is not None and self.run.state not in ('DONE','STOPPED'):

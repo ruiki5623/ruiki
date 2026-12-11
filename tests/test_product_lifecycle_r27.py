@@ -1,5 +1,6 @@
 """Synthetic lifecycle tests; no real model/GPU or GUI."""
 import io
+import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase,mock
@@ -41,6 +42,46 @@ class LifecycleTests(TestCase):
                 mock.patch('sys.stderr',io.StringIO()):
             self.assertEqual(product.main(),2)
             runtime.return_value.run.assert_not_called()
+
+    def test_explicit_no_model_preserves_tools_without_model_transport(self):
+        commands = ('/fact demo.key = NOVA\n/get demo.key\n'
+                    '/goal fan.temp < 35 °C\n/observe fan.temp 32 °C\n/goals fan\n'
+                    'rpm 10 2\nno\nrpm 10 2\nyes\n'
+                    '/plan tìm file sample.txt\nno\n'
+                    'explain DNS\n/learn sample\nghi nhớ: sample\n'
+                    '/plan-ai find sample.txt\n/recall sample\n/reset\n/facts\nquit\n')
+        out = io.StringIO()
+        with mock.patch.object(product.sys,'argv',['ruiki.product','--cli','--no-model']), \
+                mock.patch.object(product,'health_report') as health, \
+                mock.patch.object(product,'owned_model') as own, \
+                mock.patch('ruiki.product_runtime.Router') as router, \
+                mock.patch('ruiki.product_plan.bounded_proposal') as planner, \
+                mock.patch('sys.stdin',io.StringIO(commands)), mock.patch('sys.stdout',out):
+            self.assertEqual(product.main(),0)
+            for transport in (health,own,router,planner):
+                transport.assert_not_called()
+        body=out.getvalue()
+        rows=[json.loads(line) for line in body.splitlines() if line.startswith('{')]
+        self.assertTrue(any(r.get('fact',{}).get('value')=='NOVA' for r in rows if 'fact' in r))
+        self.assertIn('MET_REPORTED',body)
+        results=[r['result'] for r in rows if 'result' in r]
+        self.assertIsNone(results[0])
+        self.assertEqual(results[1]['out']['number'],300.0)
+        self.assertIn('PLAN_CANCELLED',body)
+        self.assertEqual(body.count('Rejected: MODEL_DISABLED'),4)
+        self.assertIn('Rejected: MEMORY_DISABLED',body)
+        self.assertEqual(rows[-1]['facts'],[])
+        self.assertNotIn('endpoint reported ready',body)
+
+    def test_no_model_is_separate_from_health_and_owned_start(self):
+        for option in ('--check','--start-owned-model'):
+            with self.subTest(option=option), \
+                    mock.patch.object(product.sys,'argv',['ruiki.product','--no-model',option]), \
+                    mock.patch.object(product,'ProductRuntime') as runtime, \
+                    mock.patch('sys.stderr',io.StringIO()), self.assertRaises(SystemExit) as error:
+                product.main()
+            self.assertEqual(error.exception.code,2)
+            runtime.assert_not_called()
 
     def test_owned_child_cleaned_up_on_ready_failure_or_session_error(self):
         for fail_ready in (True,False):

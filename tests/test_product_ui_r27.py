@@ -43,8 +43,10 @@ class ProductUITests(TestCase):
 
     @skipUnless(os.environ.get('RUIKI_UI_SMOKE')=='1','display smoke explicitly enabled')
     def test_real_tk_smoke(self):
-        r=ProductRuntime()
-        with mock.patch.object(r.router,'route') as model:
-            run_desktop(r,smoke=True)
-            model.assert_not_called()
-        self.assertEqual(r.session.knowledge.facts(),[])
+        for no_model in (False,True):
+            with self.subTest(no_model=no_model):
+                r=ProductRuntime(no_model=no_model)
+                with mock.patch.object(r.router,'route') as model:
+                    run_desktop(r,smoke=True)
+                    model.assert_not_called()
+                self.assertEqual(r.session.knowledge.facts(),[])

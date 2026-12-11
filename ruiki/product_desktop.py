@@ -30,6 +30,8 @@ def display_line(line):
             return json.dumps(doc,ensure_ascii=False,indent=2),'system'
     except (ValueError,RecursionError):
         pass
+    if line=='Rejected: MODEL_DISABLED':
+        return 'Phiên này không dùng AI. Dùng lệnh cục bộ, hoặc mở lại với model.', 'warning'
     return line,'system'
 
 
@@ -301,7 +303,8 @@ def run_desktop(runtime, *, smoke=False):
     facts=table(facts_tab,[('key','Khóa',140),('value','Giá trị',170),('rev','Rev',50)])
     fbar=bar(facts_tab)
     action(fbar,'Thêm / sửa',lambda:prompt_command('/fact','Nhập khóa = giá trị',selected(facts)+' = ' if selected(facts) else 'project.name = '))
-    action(fbar,'Chắt lọc',lambda:prompt_command('/learn','Phát biểu cần chắt lọc dữ kiện'))
+    if not runtime.model_disabled:
+        action(fbar,'Chắt lọc',lambda:prompt_command('/learn','Phát biểu cần chắt lọc dữ kiện'))
     action(fbar,'Thu hồi',lambda:prompt_command('/forget','Khóa cần thu hồi',selected(facts)))
     fbar=bar(facts_tab)
     action(fbar,'Phạm vi',lambda:prompt_command('/focus','Tiền tố khóa (off = tất cả)','off'))
@@ -325,7 +328,8 @@ def run_desktop(runtime, *, smoke=False):
     steps=table(plan_tab,[('n','Bước',48),('task','Tên cần tìm',210),('state','Trạng thái',85)])
     pbar=bar(plan_tab)
     action(pbar,'Tạo',lambda:prompt_command('/plan','Mỗi bước cách nhau bằng |','tìm file '))
-    action(pbar,'Đề xuất AI',lambda:prompt_command('/plan-ai','Yêu cầu lập kế hoạch tìm tên tệp'))
+    if not runtime.model_disabled:
+        action(pbar,'Đề xuất AI',lambda:prompt_command('/plan-ai','Yêu cầu lập kế hoạch tìm tên tệp'))
     def choose_scope():
         if pending is not None and pending[1]=='command' and not closing:
             path=filedialog.askdirectory(parent=root,title='Chọn thư mục thử nghiệm cục bộ')
@@ -387,7 +391,8 @@ def run_desktop(runtime, *, smoke=False):
                     for i,s in enumerate(p.get('steps_detail',[]))])
         rows(skills,[(s['name'],'Ứng viên' if s['active'] else 'Thu hồi',s['digest'][:12]) for s in view['skills']])
         focus.set('Phạm vi: '+(view['focus'] or 'tất cả'))
-        endpoint.set(f"127.0.0.1:{view['port']}  ·  {view['model_alias']} (chưa xác thực)")
+        endpoint.set('Không dùng AI · Lệnh cục bộ' if view['model_disabled'] else
+                     f"127.0.0.1:{view['port']}  ·  {view['model_alias']} (chưa xác thực)")
         session_info.set('Lưu trữ: RAM-only\nCảm xúc: '+view['emotion']+'\nMood mô phỏng: '+view['mood']+
                          '\nPhạm vi: '+(view['focus'] or 'tất cả')+'\nKhông xác minh chân lý hoặc quyền từ dữ kiện.')
 
@@ -434,8 +439,12 @@ def run_desktop(runtime, *, smoke=False):
                             submit('no','confirm')
                     elif smoke and value[1]=='command':
                         if smoke_stage==0:
-                            smoke_stage=1
-                            submit('/fact ui.fixture = NOVA-7')
+                            if runtime.model_disabled and endpoint.get()!='Không dùng AI · Lệnh cục bộ':
+                                smoke_error='no-model status not visible'
+                                close()
+                            else:
+                                smoke_stage=1
+                                submit('/fact ui.fixture = NOVA-7')
                         elif smoke_stage==1:
                             if not any(r['key']=='ui.fixture' for r in last_view['facts']):
                                 smoke_error='snapshot missing fixture'

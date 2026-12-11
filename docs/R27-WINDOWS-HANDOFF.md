@@ -37,7 +37,9 @@ synthetic, non-sensitive data until privacy and release gates are accepted.
    notes. A missing `archive_smoke` field means the extracted-archive CI gate
    was not recorded; do not infer it passed. `launcher_health_smoke` is a
    separate gate for the packaged PowerShell script against a synthetic
-   loopback endpoint, not a check of the real model.
+   loopback endpoint, not a check of the real model. The separate
+   `launcher_no_model_smoke` gate verifies a command-only CLI session from
+   the same ZIP on Windows CI.
 
 ## Boot and check on Windows
 
@@ -54,8 +56,20 @@ $python = Join-Path $baseline '.venv\Scripts\python.exe'
 & $python -E -B -c "import tkinter; r=tkinter.Tk(); r.withdraw(); r.destroy()"
 ```
 
-Confirm a successful exit after each command; stop at a failure. For a
-known, already running local endpoint, use:
+Confirm a successful exit after each command; stop at a failure. To open Ruiki without starting or contacting a model, choose this explicitly:
+
+```powershell
+.\Start-Ruiki.ps1 -Python $python -NoModel
+```
+
+Add `-Cli` for the terminal, or use `& $python -E -B -m ruiki.product --no-model`
+if Windows policy prevents invoking the script. Session facts, reported goals,
+calculations and explicit file-name plans still use the existing rules and
+confirmations. AI chat, fact extraction and AI planning are unavailable. This
+is not an automatic fallback. Restart without `-NoModel` to use the approved
+local model.
+
+For a known, already running local endpoint, use:
 
 ```powershell
 .\Start-Ruiki.ps1 -Python $python -Check
@@ -95,6 +109,10 @@ real inference remain `NOT_RUN` until observed.
 CI validates Windows Tk without a model from its checkout. After extracting
 the source archive it checks `ruiki.product --help` and runs the actual
 `Start-Ruiki.ps1 -Check` with a synthetic ready/unavailable loopback fixture.
+It also runs `Start-Ruiki.ps1 -NoModel -Cli` from the archive: read back a fact,
+decline a calculation, reject AI chat, and make no request to the fixture.
+The no-model option adds no data format or migration; launch without it to
+return to the original startup mode, or use the previous untouched candidate.
 It does not validate the owner's Windows/GPU, actual inference, optional
 encrypted state or the owner's installation and rollback. Keep the previous
 pinned candidate and baseline intact; only the owner approves release after

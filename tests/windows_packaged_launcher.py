@@ -23,6 +23,10 @@ class HealthHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(payload)
 
+    def do_POST(self):
+        self.server.requests.append('POST '+self.path)
+        self.send_error(405)
+
     def log_message(self, format, *args):
         pass
 
@@ -44,13 +48,29 @@ def check(command, cwd, env, ready):
     print(f"Packaged launcher: {report['status']}, exit {expected}, inference NOT_RUN")
 
 
+def check_no_model(command, cwd, env):
+    result = subprocess.run(
+        [*command, '-NoModel', '-Cli'], cwd=cwd, env=env,
+        input=b'/fact demo.key = NOVA-7\n/get demo.key\nrpm 10 2\nno\nexplain DNS\nquit\n',
+        capture_output=True, timeout=30,
+    )
+    assert result.returncode == 0, (result.returncode, result.stdout, result.stderr)
+    assert not result.stderr.strip(), result.stderr
+    assert b'Rejected: MODEL_DISABLED' in result.stdout, result.stdout
+    assert b'endpoint reported ready' not in result.stdout, result.stdout
+    rows = [json.loads(line) for line in result.stdout.splitlines() if line.startswith(b'{')]
+    assert rows[0]['fact']['value'] == rows[1]['fact']['value'] == 'NOVA-7', rows
+    assert rows[2]['proposal']['goal'] == 'rpm' and rows[3] == {'result': None}, rows
+    print('Packaged launcher: NoModel command session, fact readback, RPM declined, AI blocked, exit 0')
+
+
 def main():
     if sys.platform != 'win32':
         raise SystemExit('This gate requires Windows PowerShell.')
     root = Path(__file__).resolve().parents[1]
     powershell = Path(os.environ['SystemRoot']) / 'System32' / 'WindowsPowerShell' / 'v1.0' / 'powershell.exe'
     command = [str(powershell), '-NoLogo', '-NoProfile', '-NonInteractive', '-File',
-               str(root / 'Start-Ruiki.ps1'), '-Python', sys.executable, '-Check']
+               str(root / 'Start-Ruiki.ps1'), '-Python', sys.executable]
     env = {**os.environ, 'PYTHONUTF8': 'invalid-for-test'}
     # Do not silently use or stop any other listener if this dedicated port is busy.
     with ThreadingHTTPServer(('127.0.0.1', 8080), HealthHandler) as server:
@@ -61,7 +81,8 @@ def main():
             with TemporaryDirectory(prefix='Ruiki launcher caller ') as cwd:
                 for ready in (True, False):
                     server.ready = ready
-                    check(command, cwd, env, ready)
+                    check([*command, '-Check'], cwd, env, ready)
+                check_no_model(command, cwd, env)
             assert server.requests == ['/health', '/health'], server.requests
         finally:
             server.shutdown()

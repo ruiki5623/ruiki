@@ -19,6 +19,7 @@ def main():
     mode=p.add_mutually_exclusive_group()
     mode.add_argument('--check',action='store_true',help='observe loopback health without starting a model')
     mode.add_argument('--start-owned-model',action='store_true',help='explicitly start verified R25 model; stop only this child when Ruiki exits')
+    mode.add_argument('--no-model',action='store_true',help='explicit command-only session; no model discovery or requests')
     p.add_argument('--baseline',type=Path,default=BASELINE)
     p.add_argument('--load-checkpoint',type=Path,help='explicit synthetic encrypted slot import (CLI only)')
     p.add_argument('--save-checkpoint',type=Path,help='explicit synthetic encrypted slot export on normal CLI exit')
@@ -26,7 +27,7 @@ def main():
     checkpoint=bool(a.load_checkpoint or a.save_checkpoint)
     if checkpoint and (not a.cli or a.check):
         p.error('checkpoint options require --cli and a real session')
-    runtime=ProductRuntime(a.model_port,a.model,a.deadline,a.emotion)
+    runtime=ProductRuntime(a.model_port,a.model,a.deadline,a.emotion,no_model=a.no_model)
     if a.start_owned_model and (a.model_port!=8080 or a.model!='local'):
         p.error('owned baseline requires port 8080 and model alias local')
     if a.check:
@@ -35,11 +36,14 @@ def main():
         return 0 if report['status']=='READY_REPORTED' else 2
     manager=owned_model(a.baseline) if a.start_owned_model else nullcontext()
     with manager:
-        report=health_report(a.model_port)
-        if report['status']!='READY_REPORTED':
-            print('Ruiki: model endpoint not ready. Start the verified baseline or use --start-owned-model.',file=sys.stderr)
-            return 2
-        print('Local endpoint reported ready; identity and inference not attested.',flush=True)
+        if a.no_model:
+            print('Ruiki: model disabled. Use local commands; AI features are unavailable.',flush=True)
+        else:
+            report=health_report(a.model_port)
+            if report['status']!='READY_REPORTED':
+                print('Ruiki: model endpoint not ready. Use --no-model for local commands or --start-owned-model for the verified baseline.',file=sys.stderr)
+                return 2
+            print('Local endpoint reported ready; identity and inference not attested.',flush=True)
         if a.cli:
             print('Ruiki product candidate — synthetic data only; no automatic persistence.')
             if checkpoint:

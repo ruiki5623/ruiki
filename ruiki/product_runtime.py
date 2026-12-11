@@ -10,9 +10,23 @@ from .session_goals_r27 import assess
 from .session_knowledge_r27 import MAX_FACTS
 
 
+class _CommandRouter:
+    """Keep the same shell contracts, but do not construct a model transport."""
+    adaptive = conversation_preview = model_disabled = True
+    port = model = None
+
+    def route(self, task, *, session=None, memory=None):
+        raise ValueError('MODEL_DISABLED')
+
+    def propose_facts(self, source, keys):
+        raise ValueError('MODEL_DISABLED')
+
+
 class ProductRuntime:
-    def __init__(self, port=8080, model='local', deadline=60, emotion='semi'):
-        self.router=Router(port,model,deadline,adaptive=True,conversation_preview=True)
+    def __init__(self, port=8080, model='local', deadline=60, emotion='semi', *, no_model=False):
+        self.model_disabled = no_model
+        self.router = (_CommandRouter() if no_model else
+                       Router(port,model,deadline,adaptive=True,conversation_preview=True))
         self.session=Session(emotion,structured=True,adaptive_context=True)
         self.plan=ProductPlan(self.session.knowledge,self.router)
         self._used=False
@@ -28,6 +42,7 @@ class ProductRuntime:
                 'skills':registry.book.list() if registry is not None else [],
                 'focus':session.focus,'emotion':session.emotion,'mood':session.mood,
                 'port':self.router.port,'model_alias':self.router.model,
+                'model_disabled':self.model_disabled,
                 'trust':'UNVERIFIED_SESSION_DATA','storage':'RAM_ONLY'}
 
     def run(self, stdin=None, stdout=None, *, on_input=None, on_complete=None, on_approval=None):

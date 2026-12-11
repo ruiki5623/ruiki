@@ -3,6 +3,7 @@ param(
     [switch]$Cli,
     [switch]$StartModel,
     [switch]$Check,
+    [switch]$NoModel,
     [string]$Baseline = 'L:\Ruiki\R25'
 )
 $ErrorActionPreference = 'Stop'
@@ -14,11 +15,14 @@ $root = $PSScriptRoot
 $exe = (Resolve-Path -LiteralPath $Python).Path
 Push-Location -LiteralPath $root
 try {
-    if ($StartModel -and $Check) { throw 'Choose StartModel or Check, not both' }
+    if (($StartModel -and $Check) -or ($NoModel -and ($StartModel -or $Check))) {
+        throw 'Choose at most one of StartModel, Check or NoModel'
+    }
     $argsRuiki = @('-E','-B','-m','ruiki.product','--model-port','8080','--deadline','60')
     if ($Cli) { $argsRuiki += '--cli' }
     if ($StartModel) { $argsRuiki += @('--start-owned-model','--baseline',$Baseline) }
     if ($Check) { $argsRuiki += '--check' }
+    if ($NoModel) { $argsRuiki += '--no-model' }
     & $exe @argsRuiki
     $exitCode = $LASTEXITCODE
 } finally { Pop-Location }
