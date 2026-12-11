@@ -60,6 +60,8 @@ jobs:
             if ($LASTEXITCODE -ne 0 -or $helpText -notmatch '--start-owned-model') {
               throw 'Extracted product entry point failed offline smoke'
             }
+            python -E -B tests/windows_packaged_launcher.py
+            if ($LASTEXITCODE -ne 0) { throw 'Extracted Windows launcher failed synthetic health smoke' }
           } finally { Pop-Location }
           $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $archive).Hash.ToLowerInvariant()
           $commit = (git rev-parse HEAD).Trim()
@@ -71,6 +73,7 @@ jobs:
             model_inference = 'NOT_RUN'
             packaging = 'SOURCE_ONLY'
             archive_smoke = 'PASS_OFFLINE_ENTRYPOINT'
+            launcher_health_smoke = 'PASS_SYNTHETIC_LOOPBACK'
           } | ConvertTo-Json | Set-Content -Encoding utf8 manifest.json
       - uses: actions/upload-artifact@v4
         with:

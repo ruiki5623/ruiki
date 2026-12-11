@@ -6,15 +6,20 @@ param(
     [string]$Baseline = 'L:\Ruiki\R25'
 )
 $ErrorActionPreference = 'Stop'
+# Keep the Python exit status even if the calling PowerShell prefers native-command errors.
+if (Test-Path Variable:PSNativeCommandUseErrorActionPreference) {
+    $PSNativeCommandUseErrorActionPreference = $false
+}
 $root = $PSScriptRoot
 $exe = (Resolve-Path -LiteralPath $Python).Path
 Push-Location -LiteralPath $root
 try {
     if ($StartModel -and $Check) { throw 'Choose StartModel or Check, not both' }
-    $argsRuiki = @('-B','-m','ruiki.product','--model-port','8080','--deadline','60')
+    $argsRuiki = @('-E','-B','-m','ruiki.product','--model-port','8080','--deadline','60')
     if ($Cli) { $argsRuiki += '--cli' }
     if ($StartModel) { $argsRuiki += @('--start-owned-model','--baseline',$Baseline) }
     if ($Check) { $argsRuiki += '--check' }
     & $exe @argsRuiki
-    if ($LASTEXITCODE -ne 0) { throw 'Ruiki product session failed' }
+    $exitCode = $LASTEXITCODE
 } finally { Pop-Location }
+exit $exitCode

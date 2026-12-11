@@ -35,7 +35,9 @@ synthetic, non-sensitive data until privacy and release gates are accepted.
    This checks that the ZIP matches the selected manifest; it is not a
    digital signature. Record the run URL, commit and SHA-256 in the local test
    notes. A missing `archive_smoke` field means the extracted-archive CI gate
-   was not recorded; do not infer it passed.
+   was not recorded; do not infer it passed. `launcher_health_smoke` is a
+   separate gate for the packaged PowerShell script against a synthetic
+   loopback endpoint, not a check of the real model.
 
 ## Boot and check on Windows
 
@@ -61,18 +63,21 @@ known, already running local endpoint, use:
 ```
 
 `-Check` is a loopback health observation, not proof of model identity or
-inference. If the approved server is not running and its local port is free,
-start a child from the unchanged, pinned baseline instead:
+inference. It emits JSON and the launcher preserves the Python exit code:
+`0` for `READY_REPORTED` and `2` for `UNAVAILABLE`. If the approved server
+is not running and its local port is free, start a child from the unchanged,
+pinned baseline instead:
 
 ```powershell
 .\Start-Ruiki.ps1 -Python $python -StartModel -Baseline $baseline
 ```
 
 If local policy prevents invoking the script, keep that policy and use
-`& $python -B -m ruiki.product` for a known external endpoint, or
-`& $python -B -m ruiki.product --start-owned-model --baseline $baseline`
+`& $python -E -B -m ruiki.product` for a known external endpoint, or
+`& $python -E -B -m ruiki.product --start-owned-model --baseline $baseline`
 for the approved owned baseline. Do not use an endpoint you did not start or
-identify. No automatic model or dependency downloads are needed for this path.
+identify. Both entry points ignore ambient `PYTHON*` variables (`-E`). No
+automatic model or dependency downloads are needed for this path.
 
 ## Record acceptance evidence
 
@@ -87,8 +92,10 @@ real inference remain `NOT_RUN` until observed.
 | Real local model | With the approved baseline, send a new synthetic Vietnamese prompt, for example `Trả lời đúng mã NOVA-27 và không giải thích`. Record the actual reply, first-response time and any failure. A successful response is one smoke observation, not a quality benchmark. Observe GPU usage if available; otherwise mark it unmeasured. |
 | Restart and rollback | Close the candidate. For an owned baseline, confirm its child stops; never stop an external endpoint for the test. Start the previous pinned candidate from its unchanged folder, and verify it is usable. The new source folder is separate and no migration is performed. |
 
-CI can validate synthetic behavior, run a Windows Tk smoke without a model,
-and exercise `ruiki.product --help` from the extracted source archive. It does
-not validate the owner's Windows/GPU, actual inference, optional encrypted
-state or release readiness. Keep the previous pinned candidate and baseline
-intact; only the owner approves release after reviewing the actual results.
+CI validates Windows Tk without a model from its checkout. After extracting
+the source archive it checks `ruiki.product --help` and runs the actual
+`Start-Ruiki.ps1 -Check` with a synthetic ready/unavailable loopback fixture.
+It does not validate the owner's Windows/GPU, actual inference, optional
+encrypted state or the owner's installation and rollback. Keep the previous
+pinned candidate and baseline intact; only the owner approves release after
+reviewing the actual results.
