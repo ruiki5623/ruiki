@@ -10,38 +10,58 @@ synthetic, non-sensitive data until privacy and release gates are accepted.
 1. Open the successful **R27 desktop preview offline checks** run for the
    exact approved `r27/product-integration` commit. Download its
    `Ruiki-product-candidate` artifact. Extract the outer artifact to a new
-   download folder; it contains `manifest.json` and
-   `Ruiki-product-candidate.zip`.
-2. From that folder, replace `PASTE_FULL_SHA_FROM_THE_RUN` with the full commit
-   SHA shown by GitHub. Verify the inner ZIP before unpacking it. Use a new
-   target directory; do not overwrite an older candidate or the baseline.
+   download folder. It contains `manifest.json`, `Ruiki-product-candidate.zip`
+   and, in newer candidates, `Prepare-Ruiki.ps1`. Keep the downloaded outer
+   artifact and the previous approved candidate separate.
+2. For a trusted artifact whose `Prepare-Ruiki.ps1` you have verified against
+   the exact approved GitHub commit, run this from its outer extracted folder:
 
    ```powershell
    $expectedCommit = 'PASTE_FULL_SHA_FROM_THE_RUN'
-   $manifest = Get-Content -Raw -LiteralPath '.\manifest.json' | ConvertFrom-Json
-   $zip = (Resolve-Path -LiteralPath '.\Ruiki-product-candidate.zip').Path
-   if ($expectedCommit -notmatch '^[0-9a-f]{40}$' -or $manifest.commit -ne $expectedCommit) {
-     throw 'Commit does not match the approved run.'
-   }
-   if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -ne $manifest.sha256) {
-     throw 'ZIP digest does not match manifest.json.'
-   }
-   $target = Join-Path $HOME ('Ruiki R27 ' + $expectedCommit.Substring(0, 12))
-   if (Test-Path -LiteralPath $target) { throw 'Choose a new directory; nothing was overwritten.' }
-   Expand-Archive -LiteralPath $zip -DestinationPath $target -ErrorAction Stop
-   Set-Location -LiteralPath $target
+   $target = Join-Path $HOME 'Ruiki R27 candidate'
+   .\Prepare-Ruiki.ps1 -Bundle . -Commit $expectedCommit -Destination $target
    ```
 
-   This checks that the ZIP matches the selected manifest; it is not a
-   digital signature. Record the run URL, commit and SHA-256 in the local test
-   notes. A missing `archive_smoke` field means the extracted-archive CI gate
-   was not recorded; do not infer it passed. `launcher_health_smoke` is a
-   separate gate for the packaged PowerShell script against a synthetic
-   loopback endpoint, not a check of the real model. The separate
-   `launcher_no_model_smoke` gate verifies a command-only CLI session from
-   the same ZIP on Windows CI. The separate
-   `archive_desktop_smoke` gate records that CI opened the Tk workspace from
-   the extracted ZIP in command-only mode without an R25 checkout.
+   Choose a new absolute path on a trusted local Windows drive, with an existing
+   parent folder. The helper verifies the full commit and inner ZIP SHA-256,
+   stages the source and publishes it only to the new folder. It does not install
+   Python, download a model, change PATH or overwrite an old candidate. Then
+   enter the reported folder. If PowerShell blocks the helper, keep the policy
+   and use the manual procedure below.
+
+<details>
+<summary>Manual verification and extraction (also for older artifacts)</summary>
+
+From the outer extracted folder, replace the placeholder with the full commit SHA
+from the approved GitHub run. Use an absolute destination that does not exist.
+
+```powershell
+$expectedCommit = 'PASTE_FULL_SHA_FROM_THE_RUN'
+$manifest = Get-Content -Raw -LiteralPath '.\manifest.json' | ConvertFrom-Json
+$zip = (Resolve-Path -LiteralPath '.\Ruiki-product-candidate.zip').Path
+if ($expectedCommit -cnotmatch '^[0-9a-f]{40}$' -or $manifest.commit -cne $expectedCommit) {
+  throw 'Commit does not match the approved run.'
+}
+if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -ne $manifest.sha256) {
+  throw 'ZIP digest does not match manifest.json.'
+}
+$target = Join-Path $HOME ('Ruiki R27 ' + $expectedCommit.Substring(0, 12))
+if (Test-Path -LiteralPath $target) { throw 'Choose a new directory; nothing was overwritten.' }
+Expand-Archive -LiteralPath $zip -DestinationPath $target -ErrorAction Stop
+Set-Location -LiteralPath $target
+```
+
+</details>
+
+The ZIP hash checks consistency with the trusted manifest, not a digital
+signature. Record the run URL, commit and inner SHA-256 locally. Missing manifest
+gates were not recorded; do not assume they passed. `archive_prepare_smoke`
+records staged extraction with a verified hash and refusal to overwrite.
+`archive_smoke` records the extracted entry point. `launcher_health_smoke`
+records synthetic health, not real inference. `launcher_no_model_smoke` records
+command-only CLI on Windows CI. The separate
+`archive_desktop_smoke` gate records that CI opened the Tk workspace from
+the extracted ZIP in command-only mode without an R25 checkout.
 
 ## Open without AI (no R25 installation required)
 
@@ -133,7 +153,9 @@ Previous candidate rollback  NOT_RUN |
   need their own approved model startup. Reopening this candidate is not a
   rollback; do not substitute an unverified copy or overwrite an older folder.
 
-CI runs the existing Tk smoke from the checkout and again from the extracted
+Windows CI refuses a mismatched commit and digest, preserves a pre-existing
+folder, and uses the staged candidate for the same launch checks. It runs the
+existing Tk smoke from the checkout and again from the extracted
 ZIP using the product's no-model desktop entry point and synthetic UI inputs.
 It separately runs the actual PowerShell wrapper from the ZIP: `-Check` with a
 ready/unavailable loopback fixture and `-NoModel -Cli` with no model request.

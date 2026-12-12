@@ -51,8 +51,22 @@ jobs:
           $archive = Join-Path $PWD 'Ruiki-product-candidate.zip'
           git archive --format=zip "--output=$archive" HEAD
           if ($LASTEXITCODE -ne 0) { throw 'git archive failed' }
+          $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $archive).Hash.ToLowerInvariant()
+          $commit = (git rev-parse HEAD).Trim()
+          $manifest = @{
+            commit = $commit
+            sha256 = $hash
+            file = 'Ruiki-product-candidate.zip'
+            acceptance = 'NOT_ASSESSED'
+            model_inference = 'NOT_RUN'
+            packaging = 'SOURCE_ONLY'
+          }
+          $manifest | ConvertTo-Json | Set-Content -Encoding utf8 manifest.json
           $extracted = Join-Path $env:RUNNER_TEMP "Ruiki package smoke $env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
-          Expand-Archive -LiteralPath $archive -DestinationPath $extracted
+          $windowsPS = Join-Path $env:SystemRoot 'System32/WindowsPowerShell/v1.0/powershell.exe'
+          $prepareTest = Join-Path $PWD 'tests/windows_package_prepare.ps1'
+          & $windowsPS -NoLogo -NoProfile -NonInteractive -File $prepareTest -Bundle $PWD.Path -Commit $commit -Destination $extracted
+          if ($LASTEXITCODE -ne 0) { throw 'Windows candidate preparation failed' }
           Push-Location -LiteralPath $extracted
           try {
             foreach ($path in @('Start-Ruiki.ps1', 'ruiki/product.py', 'docs/R27-WINDOWS-HANDOFF.md', 'tests/test_product_ui_r27.py')) {
@@ -67,25 +81,18 @@ jobs:
             python -E -B -m unittest discover -s tests -p test_product_ui_r27.py -v
             if ($LASTEXITCODE -ne 0) { throw 'Extracted Windows desktop smoke failed' }
           } finally { Pop-Location }
-          $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $archive).Hash.ToLowerInvariant()
-          $commit = (git rev-parse HEAD).Trim()
-          @{
-            commit = $commit
-            sha256 = $hash
-            file = 'Ruiki-product-candidate.zip'
-            acceptance = 'NOT_ASSESSED'
-            model_inference = 'NOT_RUN'
-            packaging = 'SOURCE_ONLY'
-            archive_smoke = 'PASS_OFFLINE_ENTRYPOINT'
-            launcher_health_smoke = 'PASS_SYNTHETIC_LOOPBACK'
-            launcher_no_model_smoke = 'PASS_COMMAND_SESSION'
-            archive_desktop_smoke = 'PASS_SYNTHETIC_TK'
-          } | ConvertTo-Json | Set-Content -Encoding utf8 manifest.json
+          $manifest.archive_smoke = 'PASS_OFFLINE_ENTRYPOINT'
+          $manifest.archive_prepare_smoke = 'PASS_HASH_AND_NO_OVERWRITE'
+          $manifest.launcher_health_smoke = 'PASS_SYNTHETIC_LOOPBACK'
+          $manifest.launcher_no_model_smoke = 'PASS_COMMAND_SESSION'
+          $manifest.archive_desktop_smoke = 'PASS_SYNTHETIC_TK'
+          $manifest | ConvertTo-Json | Set-Content -Encoding utf8 manifest.json
       - uses: actions/upload-artifact@v4
         with:
           name: Ruiki-product-candidate
           path: |
             Ruiki-product-candidate.zip
             manifest.json
+            Prepare-Ruiki.ps1
           if-no-files-found: error
           retention-days: 14
