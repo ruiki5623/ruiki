@@ -1,7 +1,10 @@
 """UI presentation and host snapshot tests; display smoke is opt-in in CI."""
 import io
 import os
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest import TestCase,skipUnless,mock
+from ruiki import product, product_desktop
 from ruiki.product_runtime import ProductRuntime
 from ruiki.product_desktop import display_line,run_desktop
 
@@ -43,10 +46,27 @@ class ProductUITests(TestCase):
 
     @skipUnless(os.environ.get('RUIKI_UI_SMOKE')=='1','display smoke explicitly enabled')
     def test_real_tk_smoke(self):
-        for no_model in (False,True):
-            with self.subTest(no_model=no_model):
-                r=ProductRuntime(no_model=no_model)
-                with mock.patch.object(r.router,'route') as model:
-                    run_desktop(r,smoke=True)
-                    model.assert_not_called()
-                self.assertEqual(r.session.knowledge.facts(),[])
+        r=ProductRuntime()
+        with mock.patch.object(r.router,'route') as model:
+            run_desktop(r,smoke=True)
+            model.assert_not_called()
+        self.assertEqual(r.session.knowledge.facts(),[])
+
+        def drive_no_model(runtime):
+            self.assertTrue(runtime.model_disabled)
+            with mock.patch.object(runtime.router,'route') as model:
+                run_desktop(runtime,smoke=True)
+                model.assert_not_called()
+            self.assertEqual(runtime.session.knowledge.facts(),[])
+
+        with TemporaryDirectory(prefix='Ruiki no baseline ') as tmp:
+            absent=Path(tmp)/'R25-not-installed'
+            self.assertFalse(absent.exists())
+            args=['ruiki.product','--no-model','--baseline',str(absent)]
+            with mock.patch.object(product.sys,'argv',args), \
+                    mock.patch.object(product_desktop,'run_desktop',side_effect=drive_no_model) as ui, \
+                    mock.patch.object(product,'health_report',side_effect=AssertionError('health called')), \
+                    mock.patch.object(product,'owned_model',side_effect=AssertionError('model started')):
+                self.assertEqual(product.main(),0)
+                ui.assert_called_once()
+            self.assertFalse(absent.exists())

@@ -39,35 +39,38 @@ synthetic, non-sensitive data until privacy and release gates are accepted.
    separate gate for the packaged PowerShell script against a synthetic
    loopback endpoint, not a check of the real model. The separate
    `launcher_no_model_smoke` gate verifies a command-only CLI session from
-   the same ZIP on Windows CI.
+   the same ZIP on Windows CI. The separate
+   `archive_desktop_smoke` gate records that CI opened the Tk workspace from
+   the extracted ZIP in command-only mode without an R25 checkout.
 
-## Boot and check on Windows
+## Open without AI (no R25 installation required)
 
-Use an existing Python 3.13 with Tk, and the existing approved R25 baseline
-for model startup. Replace the example paths below with the actual existing
-paths. Do not modify the baseline, change PATH, lower PowerShell policy,
-install software or stop an unrelated process to make the check pass.
-
-```powershell
-$baseline = 'L:\Ruiki\R25'
-$python = Join-Path $baseline '.venv\Scripts\python.exe'
-& $python --version
-& $python -E -B -m ruiki.product --help
-& $python -E -B -c "import tkinter; r=tkinter.Tk(); r.withdraw(); r.destroy()"
-```
-
-Confirm a successful exit after each command; stop at a failure. To open Ruiki without starting or contacting a model, choose this explicitly:
+From the verified, extracted folder, use any **existing Python 3.13 with
+Tk**. The [embeddable Python ZIP](https://docs.python.org/3.13/using/windows.html#the-embeddable-package)
+does not include Tk. Set the full path to your existing interpreter; it
+does not need to be in PATH or come from R25.
 
 ```powershell
+$python = 'C:\path\to\existing\Python313\python.exe'
+& $python -E -B -c "import sys, tkinter; assert sys.version_info[:2] == (3, 13); r=tkinter.Tk(); r.withdraw(); r.destroy(); print(sys.version.split()[0])"
+if ($LASTEXITCODE -ne 0) { throw 'Use an existing Python 3.13 with working Tk.' }
 .\Start-Ruiki.ps1 -Python $python -NoModel
 ```
 
-Add `-Cli` for the terminal, or use `& $python -E -B -m ruiki.product --no-model`
-if Windows policy prevents invoking the script. Session facts, reported goals,
-calculations and explicit file-name plans still use the existing rules and
-confirmations. AI chat, fact extraction and AI planning are unavailable. This
-is not an automatic fallback. Restart without `-NoModel` to use the approved
-local model.
+If policy blocks the script, keep the policy and run
+`& $python -E -B -m ruiki.product --no-model` from the same extracted folder.
+Add `-Cli` to the script or `--cli` to the Python command for the terminal.
+The desktop header should say **Không dùng AI**. Facts, reported goals,
+calculations and explicit file-name plans keep their existing rules and
+confirmations. AI chat, fact extraction and AI planning are unavailable.
+This is an explicit choice, not an automatic fallback.
+
+## Check the approved local model separately
+
+This step is optional when trying the desktop without AI and required for
+real-model acceptance. Keep your approved R25 baseline untouched. Do not
+change PATH or PowerShell policy, install software or stop an unrelated
+process to make a check pass.
 
 For a known, already running local endpoint, use:
 
@@ -83,6 +86,7 @@ is not running and its local port is free, start a child from the unchanged,
 pinned baseline instead:
 
 ```powershell
+$baseline = 'L:\Ruiki\R25'  # Change only to the approved existing R25 folder.
 .\Start-Ruiki.ps1 -Python $python -StartModel -Baseline $baseline
 ```
 
@@ -93,27 +97,46 @@ for the approved owned baseline. Do not use an endpoint you did not start or
 identify. Both entry points ignore ambient `PYTHON*` variables (`-E`). No
 automatic model or dependency downloads are needed for this path.
 
-## Record acceptance evidence
+## Record acceptance evidence locally
 
-Record each result as `PASS`, `FAIL` or `NOT_RUN`, with a short observation.
-Keep raw logs, paths and all user data local. Defaults for real hardware and
-real inference remain `NOT_RUN` until observed.
+Copy this record for the actual Windows PC. Change a row from `NOT_RUN` to
+`PASS` or `FAIL` only after observing its result. Keep the record and full
+logs local; do not copy a status from CI or include private paths in GitHub.
 
-| Gate | Evidence to record |
-| --- | --- |
-| Package | Exact commit and ZIP hash match; extracted Python entry point and Tk start. |
-| Integrated UI | In the desktop UI, enter `/fact demo.key = NOVA`, observe `NOVA` in the facts inspector, then `/reset` and confirm it is cleared. Enter `rpm 10 2` and reject the preview; confirm no approved result is shown. |
-| Real local model | With the approved baseline, send a new synthetic Vietnamese prompt, for example `Trả lời đúng mã NOVA-27 và không giải thích`. Record the actual reply, first-response time and any failure. A successful response is one smoke observation, not a quality benchmark. Observe GPU usage if available; otherwise mark it unmeasured. |
-| Restart and rollback | Close the candidate. For an owned baseline, confirm its child stops; never stop an external endpoint for the test. Start the previous pinned candidate from its unchanged folder, and verify it is usable. The new source folder is separate and no migration is performed. |
+```text
+Candidate: <full commit> | <CI run URL> | <artifact ID> | <inner ZIP SHA-256>
+Test date / Windows build / Python version:
+Archive and Python/Tk       NOT_RUN |
+Desktop without AI          NOT_RUN |
+Real local model             NOT_RUN |
+GPU/VRAM                     NOT_RUN |
+Previous candidate rollback  NOT_RUN |
+```
 
-CI validates Windows Tk without a model from its checkout. After extracting
-the source archive it checks `ruiki.product --help` and runs the actual
-`Start-Ruiki.ps1 -Check` with a synthetic ready/unavailable loopback fixture.
-It also runs `Start-Ruiki.ps1 -NoModel -Cli` from the archive: read back a fact,
-decline a calculation, reject AI chat, and make no request to the fixture.
-The no-model option adds no data format or migration; launch without it to
-return to the original startup mode, or use the previous untouched candidate.
-It does not validate the owner's Windows/GPU, actual inference, optional
-encrypted state or the owner's installation and rollback. Keep the previous
-pinned candidate and baseline intact; only the owner approves release after
-reviewing the actual results.
+- **Archive and Python/Tk:** Full commit and ZIP hash match, a new directory
+  was used, and the Python/Tk precheck succeeded.
+- **Desktop without AI:** Record the launcher or direct Python route. Observe
+  **Không dùng AI**, enter `/fact demo.key = NOVA`, confirm `NOVA` in the
+  inspector, then `/reset` and confirm the fact disappears. Enter `rpm 10 2`,
+  reject the preview and verify no approved calculation result appears.
+- **Real local model:** Use the approved endpoint and a new synthetic prompt,
+  e.g. `Trả lời đúng mã NOVA-27 và không giải thích`. Record the reply, time
+  until the first reply and any error. One reply is not a quality benchmark.
+  If this candidate started its own server, record whether the child stopped
+  on close. Do not stop an external server.
+- **GPU/VRAM:** If measured during the real-model check, record the actual GPU,
+  tool and observed VRAM. Leave this row `NOT_RUN` if it was not measured.
+- **Rollback:** Close this candidate and actually open the previous approved
+  candidate from its unchanged directory. Record its full commit, launch
+  route and result. If you need its ZIP, check the original CI artifact is
+  still available and matches that commit. Older builds without `-NoModel`
+  need their own approved model startup. Reopening this candidate is not a
+  rollback; do not substitute an unverified copy or overwrite an older folder.
+
+CI runs the existing Tk smoke from the checkout and again from the extracted
+ZIP using the product's no-model desktop entry point and synthetic UI inputs.
+It separately runs the actual PowerShell wrapper from the ZIP: `-Check` with a
+ready/unavailable loopback fixture and `-NoModel -Cli` with no model request.
+These are automated checks, not Windows/GPU, Qwen, private storage or rollback
+acceptance on the owner's machine. The ZIP adds no data migration; only the
+owner approves release after reviewing their results.
