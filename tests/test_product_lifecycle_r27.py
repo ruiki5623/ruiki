@@ -1,6 +1,8 @@
-"""Synthetic lifecycle tests; no real model/GPU or GUI."""
+"""Lifecycle checks with real fixture processes, no real model/GPU or GUI."""
 import io
 import json
+import subprocess
+import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase,mock
@@ -101,6 +103,51 @@ class LifecycleTests(TestCase):
                         raise ValueError('SESSION_ERROR')
                 stop.assert_called_once_with(child)
                 self.assertFalse(spawn.call_args.kwargs['shell'])
+
+    def test_owned_child_exits_but_unrelated_fixture_process_stays_alive(self):
+        real_popen=subprocess.Popen
+
+        def stop_fixture(child):
+            if child.poll() is None:
+                child.kill()
+            child.wait(timeout=5)
+
+        def launch_fixture():
+            child=real_popen([sys.executable,'-E','-B','-c','import time; time.sleep(60)'],
+                             stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,
+                             stderr=subprocess.DEVNULL,shell=False)
+            self.addCleanup(stop_fixture,child)
+            return child
+
+        sentinel=launch_fixture()
+        for fail_ready in (False,True):
+            with self.subTest(fail_ready=fail_ready), TemporaryDirectory() as tmp:
+                started=[]
+                def replace_launch(*args,**kwargs):
+                    self.assertIs(kwargs['shell'],False)
+                    child=launch_fixture()
+                    started.append(child)
+                    return child
+
+                pinned=(Path(tmp)/'model.gguf',Path(tmp)/'server.exe',99,{'server_sha256':desktop.SERVER_SHA})
+                resources={'available_ram_bytes':12*desktop.GIB,'free_vram_bytes':6*desktop.GIB}
+                ready_error=ValueError('NOT_READY') if fail_ready else None
+                with mock.patch('scripts.diagnose_r25.verified_install',return_value=pinned), \
+                        mock.patch('scripts.install.resources',return_value=resources), \
+                        mock.patch('scripts.setup_windows.wait_ready',side_effect=ready_error), \
+                        mock.patch.object(desktop,'port_available',return_value=True), \
+                        mock.patch.object(desktop.subprocess,'Popen',side_effect=replace_launch), \
+                        mock.patch('sys.stdout',io.StringIO()):
+                    if fail_ready:
+                        with self.assertRaisesRegex(ValueError,'NOT_READY'):
+                            with desktop.owned_model(tmp):
+                                self.fail('unready child entered session')
+                    else:
+                        with desktop.owned_model(tmp) as child:
+                            self.assertIsNone(child.poll())
+                self.assertEqual(len(started),1)
+                self.assertIsNotNone(started[0].poll(),'Ruiki-owned fixture still running')
+                self.assertIsNone(sentinel.poll(),'unrelated fixture was stopped')
 
     def test_busy_port_never_spawns_child(self):
         with TemporaryDirectory() as tmp, \

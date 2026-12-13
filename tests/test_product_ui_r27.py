@@ -4,7 +4,7 @@ import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase,skipUnless,mock
-from ruiki import product, product_desktop
+from ruiki import chat, product, product_desktop
 from ruiki.product_runtime import ProductRuntime
 from ruiki.product_desktop import display_line,run_desktop
 
@@ -70,3 +70,14 @@ class ProductUITests(TestCase):
                 self.assertEqual(product.main(),0)
                 ui.assert_called_once()
             self.assertFalse(absent.exists())
+
+
+    @skipUnless(os.environ.get('RUIKI_UI_SMOKE')=='1','display smoke explicitly enabled')
+    def test_window_close_does_not_execute_pending_calculation(self):
+        runtime=ProductRuntime(no_model=True)
+        with mock.patch.object(runtime.router,'route') as model, \
+                mock.patch.object(chat,'execute_confirmed',wraps=chat.execute_confirmed) as execute:
+            run_desktop(runtime,smoke='close-on-review')
+            execute.assert_not_called()
+            model.assert_not_called()
+        self.assertEqual(runtime.session.knowledge.facts(),[])

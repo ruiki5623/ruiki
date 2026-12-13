@@ -166,6 +166,12 @@ Windows CI refuses a mismatched commit and digest, preserves a pre-existing
 folder, and uses the staged candidate for the same launch checks. It runs the
 existing Tk smoke from the checkout and again from the extracted
 ZIP using the product's no-model desktop entry point and synthetic UI inputs.
+It also closes the window while a calculation awaits confirmation, checks
+that the calculation does not execute, and clears that synthetic session.
+A separate process test checks that the owned child exits after closing or
+startup failure while an unrelated fixture process remains alive. The test
+uses a harmless Python process as the child; it does not start or stop Qwen
+or show that an already running inference can be canceled.
 It separately runs the actual PowerShell wrapper from the ZIP: `-Check` with a
 ready/unavailable loopback fixture and `-NoModel -Cli` with no model request.
 The package job also reconstructs the pinned previous ZIP from source and

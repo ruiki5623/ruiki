@@ -434,6 +434,15 @@ def run_desktop(runtime, *, smoke=False):
                         if smoke_stage!=2 or not review_preview or review_preview.get('kind')!='calculation':
                             smoke_error='missing host approval preview'
                             close()
+                        elif smoke=='close-on-review':
+                            root.update_idletasks()
+                            if yes.instate(('disabled',)) or not review_panel.winfo_ismapped():
+                                smoke_error='confirmation panel not available before close'
+                                close()
+                            else:
+                                smoke_stage=5
+                                # Invoke the actual registered window-close handler.
+                                root.tk.call(root.protocol('WM_DELETE_WINDOW'))
                         else:
                             smoke_stage=3
                             submit('no','confirm')
