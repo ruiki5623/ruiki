@@ -73,7 +73,20 @@ def run_desktop(runtime, *, smoke=False):
     failed=False
     smoke_stage=0
     smoke_error=None
+    handlers={}
+    timers={}
     controls_list=[]
+
+    def schedule(name, delay):
+        def dispatch():
+            timers.pop(name,None)
+            handlers[name]()
+        timers[name]=root.after(delay,dispatch)
+
+    def cancel_timer(name):
+        token=timers.pop(name,None)
+        if token is not None:
+            root.after_cancel(token)
     status=tk.StringVar(value='Đang khởi tạo phiên…')
     endpoint=tk.StringVar(value='Local · chưa có snapshot')
     focus=tk.StringVar(value='Phạm vi: tất cả')
@@ -482,40 +495,53 @@ def run_desktop(runtime, *, smoke=False):
         except Empty:
             pass
         if not closing:
-            root.after(50,poll)
+            schedule('poll',50)
+
+    def finish():
+        if thread.is_alive():
+            schedule('finish',100)
+        else:
+            root.quit()
 
     def close():
         nonlocal pending,closing
         if closing:
             return
         closing=True
+        cancel_timer('poll')
+        cancel_timer('watchdog')
         bridge.close()
         pending=None
         controls()
         status.set('Đang kết thúc phiên…')
-        def finish():
-            if thread.is_alive():
-                root.after(100,finish)
-            else:
-                root.destroy()
         finish()
+
+    def watchdog():
+        nonlocal smoke_error
+        if not closing:
+            smoke_error='desktop smoke timeout'
+            close()
 
     controls()
     thread=Thread(target=worker,name='ruiki-product-session',daemon=False)
     thread.start()
+    handlers.update(poll=poll,finish=finish,watchdog=watchdog)
     root.protocol('WM_DELETE_WINDOW',close)
-    root.after(50,poll)
+    schedule('poll',50)
     if smoke:
-        def watchdog():
-            nonlocal smoke_error
-            if not closing:
-                smoke_error='desktop smoke timeout'
-                close()
-        root.after(15000,watchdog)
+        schedule('watchdog',15000)
     try:
         root.mainloop()
     finally:
         bridge.close()
         thread.join()
+        # Cancel Tcl callbacks and break Python callback cycles on the Tk
+        # thread; the next session's worker must never collect this UI.
+        try:
+            for name in tuple(timers):
+                cancel_timer(name)
+        finally:
+            handlers.clear()
+            root.destroy()
     if smoke and (smoke_error or failed or smoke_stage!=5):
         raise RuntimeError(smoke_error or 'DESKTOP_SMOKE_FAILED')

@@ -1,6 +1,7 @@
 """UI presentation and host snapshot tests; display smoke is opt-in in CI."""
 import io
 import os
+import warnings
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase,skipUnless,mock
@@ -76,8 +77,12 @@ class ProductUITests(TestCase):
     def test_window_close_does_not_execute_pending_calculation(self):
         runtime=ProductRuntime(no_model=True)
         with mock.patch.object(runtime.router,'route') as model, \
-                mock.patch.object(chat,'execute_confirmed',wraps=chat.execute_confirmed) as execute:
+                mock.patch.object(chat,'execute_confirmed',wraps=chat.execute_confirmed) as execute, \
+                mock.patch('sys.unraisablehook') as unraisable, warnings.catch_warnings(record=True) as seen:
+            warnings.simplefilter('always')
             run_desktop(runtime,smoke='close-on-review')
             execute.assert_not_called()
             model.assert_not_called()
+            unraisable.assert_not_called()
+        self.assertFalse(any('Tcl interpreter' in str(w.message) for w in seen),seen)
         self.assertEqual(runtime.session.knowledge.facts(),[])

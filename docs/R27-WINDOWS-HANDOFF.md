@@ -168,6 +168,8 @@ existing Tk smoke from the checkout and again from the extracted
 ZIP using the product's no-model desktop entry point and synthetic UI inputs.
 It also closes the window while a calculation awaits confirmation, checks
 that the calculation does not execute, and clears that synthetic session.
+Closing cancels pending UI timers before releasing Tk on its own thread.
+It does not revoke an approval the worker already consumed.
 A separate process test checks that the owned child exits after closing or
 startup failure while an unrelated fixture process remains alive. The test
 uses a harmless Python process as the child; it does not start or stop Qwen
