@@ -67,6 +67,18 @@ jobs:
           $prepareTest = Join-Path $PWD 'tests/windows_package_prepare.ps1'
           & $windowsPS -NoLogo -NoProfile -NonInteractive -File $prepareTest -Bundle $PWD.Path -Commit $commit -Destination $extracted
           if ($LASTEXITCODE -ne 0) { throw 'Windows candidate preparation failed' }
+          # Rebuild from the pinned previous source tree, not an expiring artifact URL.
+          # This is a package rehearsal, not the owner's rollback target or a model baseline.
+          $previousCommit = '2f68cb9c0362759e9c332f546e9254ffd32296ab'
+          git fetch --no-tags --depth=1 origin $previousCommit
+          if ($LASTEXITCODE -ne 0 -or (git rev-parse FETCH_HEAD).Trim() -cne $previousCommit) {
+            throw 'Could not verify previous source commit'
+          }
+          $previousZip = Join-Path $env:RUNNER_TEMP "Ruiki previous $env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT.zip"
+          $previousTree = Join-Path $env:RUNNER_TEMP "Ruiki previous $env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+          git archive --format=zip "--output=$previousZip" $previousCommit
+          if ($LASTEXITCODE -ne 0) { throw 'Could not reconstruct previous source archive' }
+          Expand-Archive -LiteralPath $previousZip -DestinationPath $previousTree
           Push-Location -LiteralPath $extracted
           try {
             foreach ($path in @('Start-Ruiki.ps1', 'ruiki/product.py', 'docs/R27-WINDOWS-HANDOFF.md', 'tests/test_product_ui_r27.py')) {
@@ -76,8 +88,8 @@ jobs:
             if ($LASTEXITCODE -ne 0 -or $helpText -notmatch '--start-owned-model' -or $helpText -notmatch '--no-model') {
               throw 'Extracted product entry point failed offline smoke'
             }
-            python -E -B tests/windows_packaged_launcher.py
-            if ($LASTEXITCODE -ne 0) { throw 'Extracted Windows launcher failed synthetic health or no-model smoke' }
+            python -E -B tests/windows_packaged_launcher.py --previous $previousTree
+            if ($LASTEXITCODE -ne 0) { throw 'Extracted Windows launcher or rollback rehearsal failed' }
             python -E -B -m unittest discover -s tests -p test_product_ui_r27.py -v
             if ($LASTEXITCODE -ne 0) { throw 'Extracted Windows desktop smoke failed' }
           } finally { Pop-Location }
@@ -86,6 +98,8 @@ jobs:
           $manifest.launcher_health_smoke = 'PASS_SYNTHETIC_LOOPBACK'
           $manifest.launcher_no_model_smoke = 'PASS_COMMAND_SESSION'
           $manifest.archive_desktop_smoke = 'PASS_SYNTHETIC_TK'
+          $manifest.package_rollback_smoke = 'PASS_SYNTHETIC_RECONSTRUCTED_PREVIOUS'
+          $manifest.package_rollback_previous_commit = $previousCommit
           $manifest | ConvertTo-Json | Set-Content -Encoding utf8 manifest.json
       - uses: actions/upload-artifact@v4
         with:

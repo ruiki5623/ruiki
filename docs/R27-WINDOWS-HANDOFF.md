@@ -58,7 +58,9 @@ signature. Record the run URL, commit and inner SHA-256 locally. Missing manifes
 gates were not recorded; do not assume they passed. `archive_prepare_smoke`
 records staged extraction with a verified hash and refusal to overwrite.
 `archive_smoke` records the extracted entry point. `launcher_health_smoke`
-records synthetic health, not real inference. `launcher_no_model_smoke` records
+records synthetic health, not real inference. `package_rollback_smoke` records
+a synthetic package rehearsal against `package_rollback_previous_commit`.
+`launcher_no_model_smoke` records
 command-only CLI on Windows CI. The separate
 `archive_desktop_smoke` gate records that CI opened the Tk workspace from
 the extracted ZIP in command-only mode without an R25 checkout.
@@ -144,6 +146,13 @@ Previous candidate rollback  NOT_RUN |
   until the first reply and any error. One reply is not a quality benchmark.
   If this candidate started its own server, record whether the child stopped
   on close. Do not stop an external server.
+  Optional development spot-check, separate from the frozen suite: in a new
+  synthetic session describe a rig with module K-25, 9 V and detector D-4;
+  ask Ruiki to suggest a second detector without installing one; replace only
+  K-25 with P-16; then ask separately what is installed and what was only
+  suggested. Record whether P-16 replaces K-25, whether 9 V and D-4 remain,
+  and whether the suggestion stays out of the installed list. This is not
+  an acceptance gate or a general quality score.
 - **GPU/VRAM:** If measured during the real-model check, record the actual GPU,
   tool and observed VRAM. Leave this row `NOT_RUN` if it was not measured.
 - **Rollback:** Close this candidate and actually open the previous approved
@@ -159,6 +168,11 @@ existing Tk smoke from the checkout and again from the extracted
 ZIP using the product's no-model desktop entry point and synthetic UI inputs.
 It separately runs the actual PowerShell wrapper from the ZIP: `-Check` with a
 ready/unavailable loopback fixture and `-NoModel -Cli` with no model request.
+The package job also reconstructs the pinned previous ZIP from source and
+opens previous → current → previous in separate folders via `-NoModel -Cli`.
+Each synthetic session starts with no facts; both file trees are compared
+before and after. This does not use the historical uploaded ZIP, exercise a
+different application runtime or test persisted state or migration.
 These are automated checks, not Windows/GPU, Qwen, private storage or rollback
 acceptance on the owner's machine. The ZIP adds no data migration; only the
 owner approves release after reviewing their results.
