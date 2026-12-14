@@ -1,0 +1,76 @@
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+
+from ruiki.raee_r28 import eligible, review, write_latest, SCHEMA
+
+
+def evidence():
+    batch = {"status": "PASS", "cases": [{"id": i, "pass": True}
+                                         for i in range(1, 7)],
+             "baseline_selects": 12, "candidate_selects": 6}
+    profile = {"pairs_per_case": 20, "cases": [
+        {"id": key, "status": "PASS", "source_unchanged": True,
+         "warmups_per_arm": 2, "pairs": [{"oracle_pass": True} for _ in range(20)],
+         "median_paired_change_percent": -10.0}
+        for key in ("one", "two", "four", "duplicate", "missing")]}
+    return batch, profile
+
+
+class IdleGateTests(unittest.TestCase):
+    def test_thresholds(self):
+        self.assertTrue(eligible(900, 60, 2 * 1024**3))
+        self.assertFalse(eligible(899, 20, 4 * 1024**3))
+        self.assertFalse(eligible(900, 60.01, 4 * 1024**3))
+        self.assertFalse(eligible(900, 20, 2 * 1024**3 - 1))
+
+    def test_missing_and_invalid_telemetry(self):
+        for sample in [(None, 20, 4 * 1024**3), (900, None, 4 * 1024**3),
+                       (900, float("nan"), 4 * 1024**3), (900, -1, 4 * 1024**3),
+                       (True, 20, 4 * 1024**3)]:
+            self.assertFalse(eligible(*sample))
+
+
+class ReviewTests(unittest.TestCase):
+    def test_proposal_never_promotes(self):
+        result = review(*evidence())
+        self.assertEqual(result["decision"], "REVIEW_CANDIDATE")
+        self.assertEqual(result["promotion"], "NOT_AUTHORIZED")
+        self.assertEqual(result["independent_holdout"], "NOT_RUN")
+
+    def test_failures_and_incomplete_evidence(self):
+        batch, profile = evidence()
+        profile["cases"][0]["pairs"][0]["oracle_pass"] = False
+        self.assertEqual(review(batch, profile)["decision"], "REJECT")
+        batch, profile = evidence()
+        profile["cases"][0]["median_paired_change_percent"] = 25.01
+        self.assertEqual(review(batch, profile)["decision"], "REJECT")
+        batch, profile = evidence()
+        profile["cases"].pop()
+        self.assertEqual(review(batch, profile)["decision"], "REJECT")
+        batch, profile = evidence()
+        batch["candidate_selects"] = batch["baseline_selects"]
+        self.assertEqual(review(batch, profile)["decision"], "REJECT")
+        batch, profile = evidence()
+        profile["cases"][0]["pairs"].pop()
+        self.assertEqual(review(batch, profile)["decision"], "REJECT")
+
+
+class ReportTests(unittest.TestCase):
+    def test_bounded_latest_and_unrelated_file(self):
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "raee-latest.json"
+            path.write_text('{"unrelated": true}', encoding="utf-8")
+            with self.assertRaises(ValueError):
+                write_latest(path, {"schema": SCHEMA})
+            self.assertEqual(json.loads(path.read_text()), {"unrelated": True})
+            path.unlink()
+            write_latest(path, {"schema": SCHEMA, "status": "first"})
+            write_latest(path, {"schema": SCHEMA, "status": "second"})
+            self.assertEqual(json.loads(path.read_text())["status"], "second")
+            self.assertEqual(list(Path(folder).iterdir()), [path])
+
+
+if __name__ == "__main__":
+    unittest.main()
