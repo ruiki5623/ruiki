@@ -98,6 +98,8 @@ class WindowsMonitor:
         self.psapi.GetProcessMemoryInfo.argtypes = [
             wintypes.HANDLE, ctypes.POINTER(ProcessMemory), wintypes.DWORD]
         self.previous = None
+        self.previous_at = None
+        self.last_cpu = None
 
     def sample(self):
         last = LastInput(ctypes.sizeof(LastInput), 0)
@@ -112,14 +114,18 @@ class WindowsMonitor:
         def ticks(value):
             return (value.dwHighDateTime << 32) | value.dwLowDateTime
         current = (ticks(idle), ticks(kernel) + ticks(user))
-        cpu = None
-        if self.previous is not None:
+        now = time.monotonic()
+        if self.previous is None:
+            self.previous, self.previous_at = current, now
+        elif now - self.previous_at >= 0.5:
             di, dt = (a-b for a, b in zip(current, self.previous))
-            if dt > 0 and 0 <= di <= dt:
-                cpu = 100 * (dt-di) / dt
-        self.previous = current
+            self.last_cpu = 100 * (dt-di) / dt if dt > 0 and 0 <= di <= dt else None
+            self.previous, self.previous_at = current, now
         elapsed = ((self.kernel.GetTickCount64() - last.dwTime) & 0xffffffff) / 1000
-        return elapsed, cpu, memory.avail_phys
+        # A future/ambiguous input timestamp must not grant an idle window.
+        if elapsed > 24 * 3600:
+            elapsed = None
+        return elapsed, self.last_cpu, memory.avail_phys
 
     def worker_bytes(self, handle):
         info = ProcessMemory()
