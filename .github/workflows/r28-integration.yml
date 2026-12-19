@@ -1,0 +1,45 @@
+name: R28 integration gate
+on:
+  push:
+    branches: [r28/integration-candidate]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regression:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Compile source
+        run: python -m compileall -q ruiki tests
+      - name: Full regression
+        run: python -B -m unittest discover -s tests -v
+      - name: RAEE synthetic advisory gate
+        run: python -B -c "from ruiki.goal_review_r27 import batch_experiment, profile_snapshot; from ruiki.raee_r28 import review; b=batch_experiment(); p=profile_snapshot(samples=20); assert b['status']=='PASS' and p['status']=='PASS'; print(review(b,p))"
+  windows-desktop:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    env:
+      RUIKI_UI_SMOKE: '1'
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Windows synthetic desktop regression
+        run: python -B -m unittest discover -s tests -v
