@@ -1,4 +1,4 @@
-# Ruiki Workspace 0.4.3 — Lab.IoT native frontend port
+# Ruiki Workspace 0.4.4 — Lab.IoT native frontend port
 
 Independent local-first frontend preview based on Ruiki R28 integration candidate
 `90075e14bb2cfd594714d54a21b82cb68b41fe3f`. It does not change the Python Core,
@@ -110,6 +110,15 @@ The script uses a synthetic four-quadrant image and does not access your files.
   purple palette + red custom accent, red/purple switching, light/dark,
   opacity changes, persistence, vertical navigation and mobile sizing.
 - Verification: production build, TypeScript and Chromium smoke passed.
+
+## 0.4.4 — faithful Lab.IoT settings layout
+
+- Match the original owner's Lab.IoT settings structure: unframed transparent
+  208px vertical navigation, 24px column gap, full available content width,
+  accent only on the selected item and standard hover for inactive items.
+- Preserve the existing Ruiki settings groups and theme storage; no new Core
+  controls or Lab.IoT-specific MQTT/remote-access features.
+- Smoke coverage checks the unframed menu and full width on a 1920px display.
 
 ## Boundaries / next checkpoint
 

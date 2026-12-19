@@ -43,6 +43,17 @@ with sync_playwright() as p:
     page.get_by_role("button",name="Cài đặt",exact=True).click();page.get_by_role("button",name="Giao diện & Glass",exact=True).click();page.get_by_role("heading",name="Chủ đề",exact=True).wait_for()
     nav=page.get_by_test_id("settings-navigation")
     assert nav.evaluate("(e)=>getComputedStyle(e).flexDirection")=="column"
+    # Lab.IoT layout: transparent, unframed navigation, full-width content.
+    assert nav.evaluate("(e)=>getComputedStyle(e).backgroundColor")=="rgba(0, 0, 0, 0)"
+    assert nav.evaluate("(e)=>getComputedStyle(e).borderTopWidth")=="0px"
+    assert nav.get_by_role("button",name="Giao diện & Glass").get_attribute("aria-current")=="page"
+    page.set_viewport_size({"width":1920,"height":1080})
+    page.wait_for_function("document.querySelector('[data-testid=settings-content]').getBoundingClientRect().right > innerWidth-40")
+    assert abs(nav.bounding_box()["width"]-208)<2
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    if os.environ.get("RUIKI_SCREENSHOTS"): page.screenshot(path=str(Path(os.environ["RUIKI_SCREENSHOTS"])/"ruiki-wide-settings.png"))
+    page.set_viewport_size({"width":1366,"height":768})
+
     assert nav.bounding_box()["x"] < page.get_by_test_id("settings-content").bounding_box()["x"]
     assert page.get_by_role("button",name="Bảng màu & độ đục",exact=True).count()==0
     page.get_by_role("heading",name="Glass & độ đục").wait_for()
