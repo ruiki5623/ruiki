@@ -1,18 +1,54 @@
 # R28 integration candidate — WCE-01
+Status: INCOMPLETE; not a release. Development-only audit. No main/baseline or research branch mutation.
 
-Status: INCOMPLETE; not a release. Development-only audit. No changes to main or research branches.
+## Provenance
+Integration was created at desktop overlay tip 2a82aa47abb0a9bc6e5f7d7333d406d899573578.
+Git comparison confirms balanced AI, voice MVP and remote RAEE tips are ancestors
+(0 ahead; 5, 3 and 9 behind respectively). Local-only RAEE checkpoints must be
+synchronized separately; never recreate missing evidence.
 
-Base: 2a82aa47abb0a9bc6e5f7d7333d406d899573578 (desktop overlay). Git comparison confirms balanced AI, voice MVP and remote RAEE are ancestors (0 commits ahead; 5, 3 and 9 behind respectively). Local-only RAEE checkpoints are not included unless separately synchronized.
+## Evidence ledger
+- Commit f0e77cd2eade65d02ced5447cef0bb98ac8a92fc, GitHub Actions run 50532669942:
+  Linux 469 pass / 0 fail / 29 skip; Windows 471 pass / 0 fail / 27 skip;
+  Windows desktop 477 pass / 0 fail / 21 skip. All three jobs completed successfully.
+  Synthetic regression only, not real Windows desktop/model acceptance.
+- Commit 5cf6addd636305e47317a18a172c1c37a13a1609: interpreter lifecycle,
+  voice, full-session application exclusion, baseline profile alignment.
+  Local Linux/Python 3.12.16 focused R28 + profile tests: 35 total, 27 pass,
+  0 fail, 8 skip (Windows/Tk display). Fresh Windows CI required.
+- Development runner: Linux x86_64, Python 3.12.16, SQLite FTS5 functional,
+  Tk 9.0 importable; no Tk root or GPU probe in this run. Different from Windows
+  Python 3.13 target; no native compatibility inferred from this result.
+- WCE synthetic comparison tests: 5 pass / 0 fail locally.
 
-Inherited evidence: R28-OVERLAY.md reports Linux/X virtual display Python 3.13: 495 pass, 0 fail, 3 skip. This is not a new run. Previous Windows desktop CI failed; root cause not yet established.
+## Findings
+| ID | State | Evidence / next gate |
+|---|---|---|
+| INT-01 | CODE_FIXED, CI_PENDING | Session-wide exclusion list remains active when overlay is off; close safely on match or snapshot failure. Explicit list activation. Owned model stops on session exit; external servers not terminated. Test synthetic match, failure, cancellation and real host. |
+| INT-02 | FIX_VERIFIED | Windows Tk transparentcolor Tcl_Obj assertion normalized; run 50532669942 passed. |
+| INT-03 | HOST_PENDING | Actual UIA, OCR language, DPI, hotkeys, speech, transparent desktop and game-policy interaction require real Windows tests. No anti-cheat compatibility claim. |
+| INT-04 | HOST_PENDING | GPU offload, latency, correct model identity, quality, holdout and thermal behaviour unverified. |
+| INT-05 | BLOCKED_EVIDENCE | Remote RAEE research only; local-only RAEE checkpoints not synced. Historical no-idle-window result is not a new run. RAEE is not enabled by product. |
+| INT-06 | CI_PENDING | Final combined test and archive boundary; development WCE excluded by git archive and tested by integration CI. |
+| INT-07 | CODE_FIXED, CI_PENDING | Push-to-talk conversation routed to read-only model, not shell or approvals; no cross-turn memory; shares interpreter worker. |
+| INT-08 | LIMITATION | 8 GiB reference profile is not measured capacity; pinned launcher checks 10 GiB available RAM and 5 GiB free VRAM. WCE records optionally observed resources. |
+| INT-09 | CODE_FIXED | Reference plan matches installed baseline Qwen3.5-4B Q4_K_M and context 2048; no baseline mutation. |
+| INT-10/11 | CODE_FIXED, CI_PENDING | Close cancels microphone/hotkeys, drains worker before exit; late results suppressed. Model request has bounded deadline, does not abort external server work. |
+| INT-12 | LIMITATION | Foreground chat, translation and voice serialized within product desktop session. RAEE must remain separately invoked synthetic research, no automatic launch, no cross-process resource hard cap or thermal promotion. |
 
-## Open findings
-- R28-INT-01: application exclusion hides overlay/subtitles only; full Ruiki shutdown requirement unmet. Do not claim anti-cheat compatibility.
-- R28-INT-02: Windows desktop CI failure unresolved; inspect logs.
-- R28-INT-03: Windows real desktop transparency, hotkeys, DPI, UI Automation, OCR, microphone and TTS unverified.
-- R28-INT-04: live local model quality and GPU compatibility unverified.
-- R28-INT-05: RAEE local checkpoints not confirmed in remote history; real idle window unverified.
-- R28-INT-06: integrated regression and packaging exclusion gate pending.
+## WCE
+Run development tool under dev/ with optional --native --gui --resources; compare
+target host JSON with test environment using --compare. Symbol or assembly
+presence and language availability are prerequisite evidence, not workflow PASS.
+Statuses distinguish predicted compatibility, conditional, incompatible and unknown.
+No percentage or release assessment; see dev/README.md.
 
 ## Acceptance
-Run full regression on Windows and Linux, synthetic desktop smoke on Windows, and focused RAEE advisory checks. Record failures and skips separately. Compare target Windows build, Python/Tk, permissions, speech/OCR languages and GPU runtime before selective real-host checks. No automatic deployment or baseline mutation. WCE stays development-only; exclude audit tooling and test dependencies from production packaging. No release until required gates pass.
+- Full regression on Windows/Linux, Windows desktop smoke, RAEE synthetic advisory.
+- Archive boundary and extracted source-only product smoke.
+- Real-host synthetic fixtures: chat vs translation/voice serialization; cancel
+  microphone/OCR/model; process exclusion while session active; DPI/multiple screens;
+  UIA protected and unsupported fields; unavailable languages/devices; missing model;
+  GPU resource shortage; rollback without overwriting baseline.
+- Real target machine metrics, model quality/holdout and RAEE idle checks remain pending.
+- Do not promote, merge main, deploy or claim production readiness without evidence.

@@ -1,0 +1,44 @@
+import unittest
+from dev.wce_r28 import SCHEMA, GIB, compare, probe
+
+
+class WCETests(unittest.TestCase):
+    def setUp(self):
+        self.source=dict(schema=SCHEMA,system="Linux",python="3.13.4",fts5=True,tk="8.6")
+        self.target=dict(schema=SCHEMA,system="Windows",python="3.13.4",fts5=True,tk="8.6",
+                         process_snapshot=True,hotkeys=True,idle_monitor=True,
+                         powershell=True,uia=True,ocr_languages=["en-US"],
+                         stt_languages=["en-US"],tts_languages=["en-US"],
+                         vosk_languages=[],available_ram_bytes=12*GIB,free_vram_bytes=6*GIB)
+    def test_different_os_not_equivalent(self):
+        report=compare(self.source,self.target)
+        self.assertEqual(report["acceptance"],"NOT_ASSESSED")
+        self.assertFalse(report["comparison"]["system_match"])
+        finding=report["findings"]
+        self.assertEqual(finding["core"]["status"],"PREDICTED_COMPATIBLE")
+        self.assertEqual(finding["hotkeys"]["status"],"CONDITIONAL")
+        self.assertEqual(finding["ocr"]["status"],"INCOMPATIBLE")
+        self.assertTrue(all(not r["workflow_verified"] for r in finding.values()))
+    def test_missing_telemetry_not_pass(self):
+        self.target["free_vram_bytes"]=None
+        self.target["uia"]=None
+        self.assertEqual(compare(self.source,self.target)["findings"]["owned_gpu_model"]["status"],"UNKNOWN")
+        self.assertEqual(compare(self.source,self.target)["findings"]["selection"]["status"],"UNKNOWN")
+    def test_below_gate(self):
+        self.target["free_vram_bytes"]=4*GIB
+        self.assertEqual(compare(self.source,self.target)["findings"]["owned_gpu_model"]["status"],"INCOMPATIBLE")
+    def test_language_choice_and_vosk(self):
+        self.target["vosk_languages"]=["vi-VN"]
+        findings=compare(self.source,self.target)["findings"]
+        self.assertEqual(findings["stt"]["status"],"CONDITIONAL")
+        self.assertEqual(findings["tts"]["status"],"INCOMPATIBLE")
+        self.assertEqual(compare(self.source,self.target,language="en-US")["findings"]["ocr"]["status"],"CONDITIONAL")
+    def test_probe_no_hardware_by_default(self):
+        data=probe()
+        self.assertEqual(data["schema"],SCHEMA)
+        self.assertIsNone(data["free_vram_bytes"])
+        self.assertIsNone(data["stt_languages"])
+
+
+if __name__=="__main__":
+    unittest.main()

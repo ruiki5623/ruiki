@@ -1,0 +1,3 @@
+# WCE is a development-only tool; Git archives must not ship it.
+/dev export-ignore
+/docs/research/r28-integration-audit.md export-ignore

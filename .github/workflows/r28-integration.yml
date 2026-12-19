@@ -24,6 +24,10 @@ jobs:
           python-version: '3.13'
       - name: Compile source
         run: python -m compileall -q ruiki tests
+      - name: WCE development checks
+        run: python -B -m unittest dev.test_wce_r28 -v
+      - name: WCE primitive inventory (no inference or audio capture)
+        run: python -B dev/wce_r28.py --native
       - name: Full regression
         run: python -B -m unittest discover -s tests -v
       - name: RAEE synthetic advisory gate
@@ -43,3 +47,58 @@ jobs:
           python-version: '3.13'
       - name: Windows synthetic desktop regression
         run: python -B -m unittest discover -s tests -v
+
+  package-boundary:
+    runs-on: windows-latest
+    needs: [regression, windows-desktop]
+    timeout-minutes: 10
+    env:
+      RUIKI_UI_SMOKE: '1'
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Verify WCE is excluded and rehearse packaged entry points
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $archive = Join-Path $PWD 'Ruiki-product-candidate.zip'
+          git archive --format=zip "--output=$archive" HEAD
+          if ($LASTEXITCODE -ne 0) { throw 'git archive failed' }
+          python -B -c "import zipfile; z=zipfile.ZipFile('Ruiki-product-candidate.zip'); names=z.namelist(); assert not any(n.startswith('dev/') or n=='docs/research/r28-integration-audit.md' for n in names); assert 'ruiki/interpreter_windows.ps1' in names; z.close()"
+          if ($LASTEXITCODE -ne 0) { throw 'R28 package boundary failed' }
+          $manifest = @{
+            commit = (git rev-parse HEAD).Trim()
+            sha256 = (Get-FileHash -Algorithm SHA256 -LiteralPath $archive).Hash.ToLowerInvariant()
+            file = 'Ruiki-product-candidate.zip'
+            packaging = 'SOURCE_ONLY'
+            acceptance = 'NOT_ASSESSED'
+            inference = 'NOT_RUN'
+          }
+          $manifest | ConvertTo-Json | Set-Content -Encoding utf8 manifest.json
+          $target = Join-Path $env:RUNNER_TEMP "Ruiki R28 package $env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+          & "$env:SystemRoot/System32/WindowsPowerShell/v1.0/powershell.exe" -NoLogo -NoProfile -NonInteractive -File tests/windows_package_prepare.ps1 -Bundle $PWD.Path -Commit $manifest.commit -Destination $target
+          if ($LASTEXITCODE -ne 0) { throw 'R28 prepare failed' }
+          Push-Location -LiteralPath $target
+          try {
+            python -E -B -m ruiki.product --help
+            if ($LASTEXITCODE -ne 0) { throw 'R28 entry point failed' }
+            python -E -B -m unittest discover -s tests -p test_product_ui_r27.py -v
+            if ($LASTEXITCODE -ne 0) { throw 'R28 extracted desktop smoke failed' }
+          } finally { Pop-Location }
+          $manifest.wce_excluded = $true
+          $manifest.package_smoke = 'PASS_SYNTHETIC'
+          $manifest | ConvertTo-Json | Set-Content -Encoding utf8 manifest.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Ruiki-R28-integration-candidate
+          path: |
+            Ruiki-product-candidate.zip
+            manifest.json
+            Prepare-Ruiki.ps1
+          if-no-files-found: error
+          retention-days: 14
