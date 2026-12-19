@@ -99,10 +99,14 @@ class SupervisorTests(unittest.TestCase):
                 if marker:
                     (output / "raee.stop").touch()
                 platform = SimpleNamespace(**{**vars(raee_r28.os), "name": "nt"})
-                with patch.object(raee_r28, "WindowsMonitor") as monitor, \
+                # A non-Windows host conservatively reports a busy foreground.
+                # Supply the idle Windows fixture so Ctrl+C reaches sample().
+                with patch.object(raee_r28, "foreground_busy", return_value=False), \
+                        patch.object(raee_r28, "WindowsMonitor") as monitor, \
                         patch.object(raee_r28, "os", platform):
                     monitor.return_value.sample.side_effect = KeyboardInterrupt
                     self.assertEqual(raee_r28.main(["--output-dir", folder]), 130)
+                    self.assertEqual(monitor.return_value.sample.call_count, 0 if marker else 1)
                 report = json.loads((output / "raee-latest.json").read_text())
                 self.assertEqual(report["status"], "STOPPED_BY_OWNER")
                 self.assertFalse((output / "raee.lock").exists())

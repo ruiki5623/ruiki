@@ -70,3 +70,10 @@ Verified baseline via installed receipt, 60.36s through health including checks.
 RAEE short idle run reached REVIEW_REQUIRED after two queue attempts. Promotion prohibited. Native snapshot matched python.exe and rejected absent fixture. Exclusion closes the session. Resume and physical disconnects unverified.
 
 Optional lab packages tesserocr 2.13.0, Pillow 13.0.0, espeakng-loader 0.2.4, sounddevice 0.5.6, vosk 0.3.41, cryptography 51.0.1. Vietnamese OCR fixture passed with tessdata_fast vie SHA256 79df64caf7bcfb2a27df5042ecb6121e196eada34da774956995747636d5bfa1. Audio stream accepted Vietnamese synthesis. No acoustic verification, live region selection, Vietnamese STT, installer rollback or sustained endurance acceptance. NOT READY.
+
+Follow-up: the supervisor interrupt fixture now supplies an idle foreground
+on all platforms. Without it the conservative non-Windows gate can prevent
+the injected interrupt indefinitely. The test asserts the monitor call count
+for both stop paths. Windows rerun: 530 passed, one non-Windows-only skip.
+Package preparation at 530373a verified commit and digest rejection, successful
+staging and preservation of the previous directory.
