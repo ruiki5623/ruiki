@@ -1,0 +1,400 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  --background: #f8fafc;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+  --popover: #ffffff;
+  --popover-foreground: #0f172a;
+  --primary: #2563eb;
+  --primary-foreground: #ffffff;
+  --secondary: #f1f5f9;
+  --secondary-foreground: #334155;
+  --muted: #f1f5f9;
+  --muted-foreground: #64748b;
+  --accent: #7c3aed;
+  --accent-foreground: #ffffff;
+  --destructive: #ef4444;
+  --destructive-foreground: #fecaca;
+  --border: #e2e8f0;
+  --input: #e2e8f0;
+  --ring: #2563eb;
+  --chart-1: #2563eb;
+  --chart-2: #7c3aed;
+  --chart-3: #0891b2;
+  --chart-4: #059669;
+  --chart-5: #d97706;
+  --radius: 0.75rem;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #0f172a;
+  --sidebar-primary: #2563eb;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #f1f5f9;
+  --sidebar-accent-foreground: #0f172a;
+  --sidebar-border: #e2e8f0;
+  --sidebar-ring: #2563eb;
+  --glow-blue: #2563eb;
+  --glow-purple: #7c3aed;
+  --success: #059669;
+  --warning: #d97706;
+}
+
+.dark {
+  --background: #0f172a;
+  --foreground: #e2e8f0;
+  --card: #1e293b;
+  --card-foreground: #e2e8f0;
+  --popover: #1e293b;
+  --popover-foreground: #e2e8f0;
+  --primary: #3b82f6;
+  --primary-foreground: #ffffff;
+  --secondary: #1e293b;
+  --secondary-foreground: #cbd5e1;
+  --muted: #1e293b;
+  --muted-foreground: #94a3b8;
+  --accent: #7c3aed;
+  --accent-foreground: #ffffff;
+  --destructive: #ef4444;
+  --destructive-foreground: #fecaca;
+  --border: #334155;
+  --input: #334155;
+  --ring: #3b82f6;
+  --chart-1: #3b82f6;
+  --chart-2: #7c3aed;
+  --chart-3: #06b6d4;
+  --chart-4: #10b981;
+  --chart-5: #f59e0b;
+  --sidebar: #0b1120;
+  --sidebar-foreground: #e2e8f0;
+  --sidebar-primary: #3b82f6;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #1e293b;
+  --sidebar-accent-foreground: #e2e8f0;
+  --sidebar-border: #1e293b;
+  --sidebar-ring: #3b82f6;
+  --glow-blue: #3b82f6;
+  --glow-purple: #7c3aed;
+  --success: #10b981;
+  --warning: #f59e0b;
+}
+
+@theme inline {
+  --font-sans: var(--font-inter), 'Inter', system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), 'JetBrains Mono', monospace;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-glow-blue: var(--glow-blue);
+  --color-glow-purple: var(--glow-purple);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+
+  /* --- Lab.IoT Theme System: Semantic Color Shades --- */
+  --color-primary-50: var(--color-primary-50);
+  --color-primary-100: var(--color-primary-100);
+  --color-primary-200: var(--color-primary-200);
+  --color-primary-300: var(--color-primary-300);
+  --color-primary-400: var(--color-primary-400);
+  --color-primary-500: var(--color-primary-500);
+  --color-primary-600: var(--color-primary-600);
+  --color-primary-700: var(--color-primary-700);
+  --color-primary-800: var(--color-primary-800);
+  --color-primary-900: var(--color-primary-900);
+
+  --color-secondary-50: var(--color-secondary-50);
+  --color-secondary-100: var(--color-secondary-100);
+  --color-secondary-200: var(--color-secondary-200);
+  --color-secondary-300: var(--color-secondary-300);
+  --color-secondary-400: var(--color-secondary-400);
+  --color-secondary-500: var(--color-secondary-500);
+  --color-secondary-600: var(--color-secondary-600);
+  --color-secondary-700: var(--color-secondary-700);
+  --color-secondary-800: var(--color-secondary-800);
+  --color-secondary-900: var(--color-secondary-900);
+
+  --color-accent-50: var(--color-accent-50);
+  --color-accent-100: var(--color-accent-100);
+  --color-accent-200: var(--color-accent-200);
+  --color-accent-300: var(--color-accent-300);
+  --color-accent-400: var(--color-accent-400);
+  --color-accent-500: var(--color-accent-500);
+  --color-accent-600: var(--color-accent-600);
+  --color-accent-700: var(--color-accent-700);
+  --color-accent-800: var(--color-accent-800);
+  --color-accent-900: var(--color-accent-900);
+
+  --color-success-50: var(--color-success-50);
+  --color-success-100: var(--color-success-100);
+  --color-success-200: var(--color-success-200);
+  --color-success-300: var(--color-success-300);
+  --color-success-400: var(--color-success-400);
+  --color-success-500: var(--color-success-500);
+  --color-success-600: var(--color-success-600);
+  --color-success-700: var(--color-success-700);
+  --color-success-800: var(--color-success-800);
+  --color-success-900: var(--color-success-900);
+
+  --color-warning-50: var(--color-warning-50);
+  --color-warning-100: var(--color-warning-100);
+  --color-warning-200: var(--color-warning-200);
+  --color-warning-300: var(--color-warning-300);
+  --color-warning-400: var(--color-warning-400);
+  --color-warning-500: var(--color-warning-500);
+  --color-warning-600: var(--color-warning-600);
+  --color-warning-700: var(--color-warning-700);
+  --color-warning-800: var(--color-warning-800);
+  --color-warning-900: var(--color-warning-900);
+
+  --color-danger-50: var(--color-danger-50);
+  --color-danger-100: var(--color-danger-100);
+  --color-danger-200: var(--color-danger-200);
+  --color-danger-300: var(--color-danger-300);
+  --color-danger-400: var(--color-danger-400);
+  --color-danger-500: var(--color-danger-500);
+  --color-danger-600: var(--color-danger-600);
+  --color-danger-700: var(--color-danger-700);
+  --color-danger-800: var(--color-danger-800);
+  --color-danger-900: var(--color-danger-900);
+
+  --color-info-50: var(--color-info-50);
+  --color-info-100: var(--color-info-100);
+  --color-info-200: var(--color-info-200);
+  --color-info-300: var(--color-info-300);
+  --color-info-400: var(--color-info-400);
+  --color-info-500: var(--color-info-500);
+  --color-info-600: var(--color-info-600);
+  --color-info-700: var(--color-info-700);
+  --color-info-800: var(--color-info-800);
+  --color-info-900: var(--color-info-900);
+
+  /* Surface opacity tokens */
+  --color-surface-sidebar: var(--surface-sidebar);
+  --color-surface-header: var(--surface-header);
+  --color-surface-modal: var(--surface-modal);
+  --color-surface-card: var(--surface-card);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}
+
+
+/* ==== Background editor variables ==== */
+:root {
+  --bg-image: none;
+  --bg-dim: 0.35;
+  --bg-blur: 0px;
+  --bg-zoom: 1;
+  --surface-opacity-light: 0.82;
+  --surface-opacity-dark: 0.66;
+  --surface-blur-light: 12px;
+  --surface-blur-dark: 18px;
+  --surface-blur-current: var(--surface-blur-dark);
+}
+
+html[data-wallpaper="1"]:not(.glass):not(.dark) {
+  --background: rgba(248, 250, 252, calc(var(--surface-opacity-light) - 0.06));
+  --sidebar: rgba(255, 255, 255, var(--surface-opacity-light));
+  --card: rgba(255, 255, 255, var(--surface-opacity-light));
+  --secondary: rgba(241, 245, 249, calc(var(--surface-opacity-light) - 0.10));
+  --muted: rgba(241, 245, 249, calc(var(--surface-opacity-light) - 0.10));
+  --border: rgba(15, 23, 42, 0.10);
+  --input: rgba(15, 23, 42, 0.12);
+  --surface-blur-current: var(--surface-blur-light);
+}
+
+html.dark[data-wallpaper="1"]:not(.glass) {
+  --background: rgba(7, 11, 20, calc(var(--surface-opacity-dark) - 0.08));
+  --sidebar: rgba(7, 11, 20, calc(var(--surface-opacity-dark) - 0.06));
+  --card: rgba(30, 41, 59, var(--surface-opacity-dark));
+  --secondary: rgba(30, 41, 59, calc(var(--surface-opacity-dark) - 0.11));
+  --muted: rgba(30, 41, 59, calc(var(--surface-opacity-dark) - 0.11));
+  --border: rgba(255, 255, 255, 0.10);
+  --input: rgba(255, 255, 255, 0.12);
+  --surface-blur-current: var(--surface-blur-dark);
+}
+
+.app-bg {
+  position: relative;
+  min-height: 100dvh;
+}
+
+.app-bg::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  background-image: var(--bg-image);
+  background-size: cover;
+  background-position: center;
+  transform: scale(var(--bg-zoom));
+  filter: blur(var(--bg-blur));
+}
+
+.app-bg::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: rgba(0, 0, 0, var(--bg-dim));
+}
+
+
+html[data-wallpaper="1"] .app-bg .iot-sidebar,
+html[data-wallpaper="1"] .app-bg .iot-topbar,
+html[data-wallpaper="1"] .app-bg [class*="bg-card"],
+html[data-wallpaper="1"] .app-bg [class*="bg-sidebar"] {
+  -webkit-backdrop-filter: blur(var(--surface-blur-current)) saturate(1.12);
+  backdrop-filter: blur(var(--surface-blur-current)) saturate(1.12);
+}
+
+.iot-sidebar,
+.iot-main,
+.iot-topbar,
+.iot-main-content {
+  transition: width 180ms ease, margin-left 180ms ease, padding 180ms ease, opacity 180ms ease;
+}
+
+html[data-compact="1"] .iot-topbar {
+  height: 3.5rem;
+}
+
+html[data-compact="1"] .iot-main-content {
+  padding: 1rem;
+}
+
+html[data-sidebar-collapsed="1"] .iot-sidebar {
+  width: 5.25rem !important;
+}
+
+html[data-sidebar-collapsed="1"] .iot-main {
+  margin-left: 5.25rem !important;
+}
+
+html[data-sidebar-collapsed="1"] .iot-sidebar .iot-brand-copy,
+html[data-sidebar-collapsed="1"] .iot-sidebar .iot-sidebar-label,
+html[data-sidebar-collapsed="1"] .iot-sidebar .iot-nav-indicator,
+html[data-sidebar-collapsed="1"] .iot-sidebar .iot-rename-pencil {
+  display: none !important;
+}
+
+html[data-sidebar-collapsed="1"] .iot-sidebar .iot-nav-item,
+html[data-sidebar-collapsed="1"] .iot-sidebar .iot-brand-row {
+  justify-content: center;
+}
+
+html[data-sidebar-collapsed="1"] .iot-sidebar .iot-nav-item {
+  padding-left: 0.75rem;
+  padding-right: 0.75rem;
+}
+
+html[data-sidebar-collapsed="1"] .iot-sidebar .iot-nav-separator {
+  margin-left: 0.5rem;
+  margin-right: 0.5rem;
+}
+
+html[data-motion="0"] *,
+html[data-motion="0"] *::before,
+html[data-motion="0"] *::after {
+  animation-duration: 0ms !important;
+  transition-duration: 0ms !important;
+  scroll-behavior: auto !important;
+}
+
+/* Installed app / phone layout. Desktop keeps the resizable sidebar. */
+@media (max-width: 767px) {
+  .iot-main {
+    margin-left: 0 !important;
+  }
+
+  .iot-topbar {
+    height: calc(3.75rem + env(safe-area-inset-top));
+    padding: env(safe-area-inset-top) 0.75rem 0;
+  }
+
+  .iot-topbar .relative.w-72 {
+    display: none;
+  }
+
+  .iot-main-content {
+    padding: 1rem;
+    padding-bottom: calc(1rem + env(safe-area-inset-bottom));
+  }
+
+  .iot-workspace-editor {
+    flex-direction: column;
+  }
+
+  .iot-widget-sidebar {
+    position: static;
+    width: 100%;
+  }
+
+  .iot-widget-sidebar > div:last-child {
+    max-height: 16rem;
+  }
+}
+
+
+/* Ruiki: keep the Lab.IoT wallpaper and glass engine, isolate the fixed wallpaper layer. */
+.app-bg { isolation: isolate; }
+.app-bg::before, .app-bg::after { pointer-events: none; }
+html:not([data-wallpaper="1"]) .app-bg::after { display: none; }
+html[data-wallpaper="1"] body { background: transparent; }
+html[data-wallpaper="1"] .app-bg { background: transparent; }
+html[data-wallpaper="1"] .iot-main { background: var(--background); }
+html[data-wallpaper="1"] .iot-sidebar { background: color-mix(in srgb, var(--sidebar) calc(var(--opacity-sidebar, 1) * 100%), transparent); }
+html[data-wallpaper="1"] .iot-topbar { background: color-mix(in srgb, var(--background) calc(var(--opacity-header, .95) * 100%), transparent); }
+.ruiki-surface { background: color-mix(in srgb, var(--card) calc(var(--opacity-card, 1) * 100%), transparent); }
+:root { --primary: var(--color-primary-500, #6379bb); --ring: var(--primary); --sidebar-primary: var(--primary); --sidebar-ring: var(--primary); --font-inter: "Segoe UI", system-ui, sans-serif; --font-jetbrains: Consolas, monospace; }
+.dark { --primary: var(--color-primary-500, #a7b7e4); --ring: var(--primary); --sidebar-primary: var(--primary); --sidebar-ring: var(--primary); }
+.ruiki-nav button { cursor: pointer; }
+html[data-compact="1"] .ruiki-nav .iot-nav-item { padding-block: .4rem; }
+html[data-sidebar-collapsed="1"] .ruiki-resize { display: none; }
+@media (max-width: 767px) { html[data-sidebar-collapsed="1"] .iot-main { margin-left: 0 !important; } }
+
+.app-bg .iot-sidebar { background: color-mix(in srgb, var(--sidebar) calc(var(--opacity-sidebar, 1) * 100%), transparent); }
+.app-bg .iot-topbar { background: color-mix(in srgb, var(--background) calc(var(--opacity-header, .95) * 100%), transparent); }
+.app-bg .iot-main-content [class~="bg-card"] { background-color: color-mix(in srgb, var(--card) calc(var(--opacity-card, 1) * 100%), transparent); }

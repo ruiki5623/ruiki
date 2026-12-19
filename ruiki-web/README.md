@@ -1,0 +1,75 @@
+# Ruiki Workspace 0.4 — Lab.IoT native frontend port
+
+Independent local-first frontend preview based on Ruiki R28 integration candidate
+`90075e14bb2cfd594714d54a21b82cb68b41fe3f`. It does not change the Python Core,
+the baseline, model launcher, native desktop UI, or evidence gates.
+
+## Run on Windows (Node 24 recommended)
+
+From the repository root:
+
+```powershell
+Set-Location .\ruiki-web
+npm ci
+npm run build
+npm run start
+```
+
+Open http://127.0.0.1:3090. Stop with Ctrl+C. For development use `npm run dev`.
+The host is loopback-only. Port 3090 is intentionally separate from model port 8080.
+No admin, no global PATH changes. Node.js/npm must already be installed.
+
+## Source provenance and changes
+
+Owner-provided archive `labiot_v0.14.1_alpha_auth_fixed(2).zip`.
+SHA-256: 337f9f64ad13874c219d618360e08b39a25cfcb52f9a0240a6d7bfee4702ea29.
+
+- Original `app/globals.css`, `components/ui/{button,card,input,label,slider,switch}.tsx`,
+  `lib/utils.ts`, `lib/theme/{theme-config,color-palette}.ts`.
+- Actual AppearanceTab extracted from `app/settings/page.tsx` including local
+  wallpaper compression, preview, CSS variables, storage, dim/blur/zoom,
+  opacity, layout density, motion and sidebar preferences.
+- Original theme settings and theme/accent/background providers adapted
+  to use a consistent next-themes mode and isolated Ruiki browser storage keys.
+- Dashboard sidebar/layout adapted from original Lab.IoT components.
+  IoT and authentication provider dependencies removed; session navigation substituted.
+- RGB/HSV wheel and seven harmonies added as a React component based on the
+  owner's LED Studio implementation; no ESP32 commands are sent.
+- No IoT backend, credentials, .env, remote relay, telemetry SDK, device
+  control, user data or IoT authentication code was copied.
+- Wallpaper input is restricted to local PNG/JPEG/WebP up to 15 MB; original
+  storage optimization shrinks images for browser persistence.
+
+## Verification
+
+Linux sandbox, Node 24.24.0, npm 11.21.3:
+- npm install (lockfile generated) — PASS
+- npm run typecheck — PASS
+- npm run build — PASS
+- loopback HTTP — 200
+- Chromium headless smoke test — PASS: chat preview, navigation, dark/light,
+  custom accent, wallpaper upload and reload persistence, glass blur,
+  sidebar collapse and reload persistence, 390px horizontal overflow,
+  no page errors.
+- Visual screenshots reviewed at 1366 x 768. No Windows/native tests yet.
+
+Test reproduction (with Python Playwright and a compatible Chromium installed):
+```powershell
+# Keep npm run start active in a separate terminal
+python tests/smoke.py
+```
+Optional environment variable CHROMIUM_PATH selects the browser executable.
+The script uses a synthetic one-pixel image and does not access your files.
+
+## Boundaries / next checkpoint
+
+This is a runnable frontend preview, not a live assistant. Chat responses,
+translation, overlay and runtime intentionally show offline status. The existing
+R28 model/desktop bridge is not a public web API. Do not connect directly to
+the model port or bypass the existing product/evidence/confirmation boundary.
+Before real integration, Codex should design a narrow, authenticated loopback
+adapter around the existing product bridge, preserve human confirmation of
+actions, and rerun R28 regression on Windows. The modal opacity setting is
+reserved for future dialogs. Named personal preset import/export, image color
+extraction, native Mica/Acrylic and physical LED control are not implemented.
+Browser configuration is persisted locally; chat sessions are in-memory only.
