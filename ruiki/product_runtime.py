@@ -4,7 +4,9 @@ No persistent user state. No model output can submit input or confirm actions.
 A UI adapter may supply a typed input boundary; it does not parse model output
 to determine approval state.
 """
-from .chat import Router, Session, shell
+from contextlib import nullcontext
+from .chat import Session, shell
+from .product_router_r28 import ProductRouter as Router
 from .product_plan import ProductPlan
 from .session_goals_r27 import assess
 from .session_knowledge_r27 import MAX_FACTS
@@ -31,6 +33,13 @@ class ProductRuntime:
         self.plan=ProductPlan(self.session.knowledge,self.router)
         self._used=False
 
+    def cancel(self):
+        if not self.model_disabled:
+            self.router.cancel_session()
+
+    def request_scope(self, stop):
+        return nullcontext() if self.model_disabled else self.router.request_scope(stop)
+
     def view(self):
         """Detached host snapshot; call only in the session worker at input boundary."""
         session=self.session
@@ -56,5 +65,6 @@ class ProductRuntime:
                 on_complete(self.session.knowledge)
             return result
         finally:
+            self.cancel()
             self.plan.reset()
             self.session.reset()

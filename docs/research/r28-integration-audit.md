@@ -31,12 +31,18 @@ synchronized separately; never recreate missing evidence.
 | INT-03 | HOST_PENDING | Actual UIA, OCR language, DPI, hotkeys, speech, transparent desktop and game-policy interaction require real Windows tests. No anti-cheat compatibility claim. |
 | INT-04 | HOST_PENDING | GPU offload, latency, correct model identity, quality, holdout and thermal behaviour unverified. |
 | INT-05 | BLOCKED_EVIDENCE | Remote RAEE research only; local-only RAEE checkpoints not synced. Historical no-idle-window result is not a new run. RAEE is not enabled by product. |
-| INT-06 | CI_PENDING | Final combined test and archive boundary; development WCE excluded by git archive and tested by integration CI. |
+| INT-06 | PRIOR_CI_PASS; NEW_CI_PENDING | Run 50534304527 completed all four jobs including archive boundary for b0d92a7; fresh hardening CI required. |
 | INT-07 | CODE_FIXED, SYNTHETIC_CI_PASS | Push-to-talk conversation routed to read-only model, not shell or approvals; no cross-turn memory; shares interpreter worker. |
 | INT-08 | LIMITATION | 8 GiB reference profile is not measured capacity; pinned launcher checks 10 GiB available RAM and 5 GiB free VRAM. WCE records optionally observed resources. |
 | INT-09 | CODE_FIXED | Reference plan matches installed baseline Qwen3.5-4B Q4_K_M and context 2048; no baseline mutation. |
 | INT-10/11 | CODE_FIXED, SYNTHETIC_CI_PASS | Close cancels microphone/hotkeys, drains worker before exit; late results suppressed. Model request has bounded deadline, does not abort external server work. |
-| INT-12 | LIMITATION | Foreground chat, translation and voice serialized within product desktop session. RAEE must remain separately invoked synthetic research, no automatic launch, no cross-process resource hard cap or thermal promotion. |
+| INT-12 | CODE_FIXED; CI_PENDING | Shared nonblocking model-client gate covers route, translation, conversation, learning and planner. Windows session-local mutex informs explicitly invoked RAEE admission/continuation; no hard resource cap or server-side cancellation guarantee. |
+| INT-13 | CODE_FIXED; CI_PENDING | Explicit product runtime diagnostic observes current Python, Tk, SQLite, RAM/VRAM/driver, endpoint health, vi-VN/en-US language prerequisites and optional verified baseline. It never starts the model, installs dependencies, captures input or runs inference. WCE remains developer-only. |
+| INT-14 | CODE_FIXED; CI_PENDING | Product model and planner workers have cancellation events, deadline and child reaping; canceled requests cannot publish late results. No auto retries or external server termination. The external server may still finish work; Vosk driver/model initialization is not a hard-bounded subprocess. |
+| INT-15 | LIMITATION | Missing native vi-VN prerequisites yield explicit diagnostic status and text fallback. Optional Vosk configuration is observed, not model verified. No offline Vietnamese TTS/OCR model automatically downloaded; actual device/language accuracy still pending. |
+
+## R28 hardening checkpoint
+Previous package CI: run 50534304527, 4/4 jobs completed successfully, source-only candidate produced. New hardening is on the same integration branch only. Focused local R28 regression: 43 cases, 33 pass, 0 fail, 10 skip (Windows/Tk). Product-focused regression: 37 cases, 32 pass, 0 fail, 5 skip; includes overlap with R28 focused suite. Adaptive routing: 9 pass; planner budget: 4 pass. All locally available tests together: 102 cases, 89 pass, 0 fail, 13 skip (partial source checkout, not full repo regression). Linux Python 3.12.16; Windows-native signal and language inventory must be checked by fresh CI. No live GPU/model run, voice assessment or RAEE local-only checkpoint sync.
 
 ## WCE
 Run development tool under dev/ with optional --native --gui --resources; compare

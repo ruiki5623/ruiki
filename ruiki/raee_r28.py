@@ -14,6 +14,7 @@ from pathlib import Path
 import sys
 import tempfile
 import time
+from .foreground_r28 import foreground_busy
 
 SCHEMA = "ruiki.raee.01"
 MAX_REPORT_BYTES = 512 * 1024
@@ -29,6 +30,12 @@ def eligible(idle_seconds, cpu_percent, available_bytes, *, idle_minutes=15,
             and idle_seconds >= idle_minutes * 60
             and 0 <= cpu_percent <= cpu_limit
             and available_bytes >= 2 * 1024**3)
+
+
+def admitted(monitor, args):
+    return (not foreground_busy() and
+            eligible(*monitor.sample(), idle_minutes=args.idle_minutes,
+                     cpu_limit=args.cpu_percent))
 
 
 def review(batch, profile):
@@ -168,8 +175,7 @@ def run_worker(monitor, args):
         deadline = time.monotonic() + MAX_RUN_SECONDS
         peak_sample = 0
         while time.monotonic() < deadline:
-            if not eligible(*monitor.sample(), idle_minutes=args.idle_minutes,
-                            cpu_limit=args.cpu_percent):
+            if not admitted(monitor,args):
                 return {"status": "CANCELED_RESOURCE_OR_ACTIVITY"}
             if process.is_alive():
                 working = monitor.worker_bytes(process.sentinel)
@@ -179,8 +185,7 @@ def run_worker(monitor, args):
             if receiver.poll(POLL_SECONDS):
                 payload = receiver.recv_bytes(MAX_REPORT_BYTES)
                 result = json.loads(payload)
-                if not eligible(*monitor.sample(), idle_minutes=args.idle_minutes,
-                                cpu_limit=args.cpu_percent):
+                if not admitted(monitor,args):
                     return {"status": "CANCELED_RESOURCE_OR_ACTIVITY"}
                 if "error" in result:
                     return {"status": "WORKER_FAILED", "error": result["error"]}
@@ -259,8 +264,7 @@ def main(argv=None):
         end = time.monotonic() + args.watch_minutes * 60
         outcome = {"status": "NO_IDLE_WINDOW"}
         while time.monotonic() < end:
-            if eligible(*monitor.sample(), idle_minutes=args.idle_minutes,
-                        cpu_limit=args.cpu_percent):
+            if admitted(monitor,args):
                 outcome = run_worker(monitor, args)
                 break
             time.sleep(POLL_SECONDS)
@@ -269,7 +273,8 @@ def main(argv=None):
                              "cpu_admission_percent": args.cpu_percent,
                              "ram_sample_budget_gb": args.ram_gb,
                              "vram_requested_gb": args.vram_gb,
-                             "gpu_used": False, "thermal_gate": "NOT_IMPLEMENTED",
+                             "gpu_used": False, "foreground_signal": "WINDOWS_SESSION_MUTEX",
+                             "thermal_gate": "NOT_IMPLEMENTED",
                              "hard_resource_cap": False,
                              "promotion": "NOT_AUTHORIZED"},
                   **outcome}

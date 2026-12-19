@@ -29,7 +29,7 @@ def model_slot():
         _GATE.release()
 
 
-def bounded_proposal(task):
+def bounded_proposal(task, *, worker=None):
     """One outstanding planner worker per GUI process. Hard client wait bound.
     Timeout kills only this child; server-side cancellation is NOT guaranteed.
     Does not govern separate CLI/GUI processes or the existing model server.
@@ -39,10 +39,13 @@ def bounded_proposal(task):
     started=monotonic()
     with model_slot():
         try:
-            result=subprocess.run([sys.executable,"-B","-m","ruiki.planner_budget"],
-                                  cwd=ROOT,input=task.encode("utf-8"),
-                                  stdout=subprocess.PIPE,stderr=subprocess.PIPE,
-                                  timeout=DEADLINE_SECONDS,check=False,shell=False)
+            args=[sys.executable,"-B","-m","ruiki.planner_budget"]
+            if worker is None:
+                result=subprocess.run(args,cwd=ROOT,input=task.encode("utf-8"),
+                                      stdout=subprocess.PIPE,stderr=subprocess.PIPE,
+                                      timeout=DEADLINE_SECONDS,check=False,shell=False)
+            else:
+                result=worker(args,task.encode("utf-8"),DEADLINE_SECONDS,ROOT)
         except subprocess.TimeoutExpired:
             raise ValueError("PLANNER_DEADLINE") from None
         if result.returncode!=0:

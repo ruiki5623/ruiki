@@ -28,6 +28,8 @@ jobs:
         run: python -B -m unittest dev.test_wce_r28 -v
       - name: WCE primitive inventory (no inference or audio capture)
         run: python -B dev/wce_r28.py --native
+      - name: Product runtime prerequisite observation
+        run: python -B -m ruiki.product --diagnose
       - name: Full regression
         run: python -B -m unittest discover -s tests -v
       - name: RAEE synthetic advisory gate
@@ -87,6 +89,14 @@ jobs:
           try {
             python -E -B -m ruiki.product --help
             if ($LASTEXITCODE -ne 0) { throw 'R28 entry point failed' }
+            $pythonExe = (Get-Command python).Source
+            $nativePs = Join-Path $env:SystemRoot 'System32/WindowsPowerShell/v1.0/powershell.exe'
+            $diagnosis = & $nativePs -NoLogo -NoProfile -NonInteractive -File Start-Ruiki.ps1 -Python $pythonExe -Diagnose | Out-String
+            if ($LASTEXITCODE -ne 0) { throw 'R28 extracted diagnostic failed' }
+            $observed = $diagnosis | ConvertFrom-Json
+            if ($observed.schema -ne 'ruiki.runtime.diagnostics.01' -or $observed.acceptance -ne 'NOT_ASSESSED') {
+              throw 'R28 runtime diagnostic schema mismatch'
+            }
             python -E -B -m unittest discover -s tests -p test_product_ui_r27.py -v
             if ($LASTEXITCODE -ne 0) { throw 'R28 extracted desktop smoke failed' }
           } finally { Pop-Location }

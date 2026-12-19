@@ -417,12 +417,15 @@ class Router:
         fact_candidates(source,doc)
         return {'document':doc,'usage':result['usage']}
 
+    def _invoke(self, encoded):
+        try:
+            return subprocess.run([sys.executable,'-m','ruiki.chat','--worker'],input=encoded,text=True,encoding='utf-8',capture_output=True,timeout=self.deadline)
+        except subprocess.TimeoutExpired as exc: raise ValueError('MODEL_DEADLINE') from exc
+
     def _request(self,request,*,plain_chat,recall):
         encoded = json.dumps(request, ensure_ascii=False)
         if len(encoded.encode('utf-8')) > MAX_REQUEST: raise ValueError('REQUEST_SIZE')
-        try:
-            p=subprocess.run([sys.executable,'-m','ruiki.chat','--worker'],input=encoded,text=True,encoding='utf-8',capture_output=True,timeout=self.deadline)
-        except subprocess.TimeoutExpired as exc: raise ValueError('MODEL_DEADLINE') from exc
+        p=self._invoke(encoded)
         if p.returncode or len(p.stdout.encode('utf-8'))>(16384 if self.adaptive else 4096): raise ValueError('WORKER')
         result=worker_result(strict_json(p.stdout), adaptive=self.adaptive, recall=recall)
         if plain_chat and result['reply']['kind']!='answer':

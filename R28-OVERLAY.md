@@ -9,6 +9,29 @@ Từ thư mục chứa `ruiki`, với Python 3.13 và Tk, chạy một trong hai
 - `py -3.13 -B -m ruiki.product --no-model` để thử giao diện, linh vật và lệnh cục bộ. Không dịch được khi model tắt.
 - `py -3.13 -B -m ruiki.product` để dùng model cục bộ đã khởi động ở 127.0.0.1 cổng 8080, bí danh local. Có thể dùng `--start-owned-model --baseline L:\Ruiki\R25` nếu đã có bản baseline đúng cấu trúc và đã xác minh. Không tự tải model.
 
+## Chẩn đoán và điều phối tài nguyên (R28 tập trung)
+
+Chạy kiểm tra chỉ đọc, không khởi động model hay cài thêm mô-đun:
+
+    py -3.13 -B -m ruiki.product --diagnose
+    py -3.13 -B -m ruiki.product --diagnose --verify-baseline --baseline L:\Ruiki\R25
+
+Có thể dùng Start-Ruiki.ps1 với -Diagnose (và -VerifyBaseline nếu cần xác minh
+hash baseline, thao tác có thể đọc tệp model lớn). Trạng thái OBSERVED_ONLY là
+quan sát điều kiện, không phải nghiệm thu. Công cụ chỉ kiểm tra Python/Tk/FTS5,
+RAM/VRAM/driver nếu quan sát được, sức khỏe loopback và bộ ngôn ngữ vi-VN/en-US;
+không gọi inference, không bật micro, chụp màn hình hoặc phát âm thanh.
+Nếu thiếu STT/OCR, dùng văn bản hoặc cấu hình Vosk có sẵn; TTS thiếu thì câu trả
+lời đã nhận vẫn hiển thị. Không tự tải gói hoặc tự bật fallback bên ngoài.
+
+Chat, phiên dịch, giọng nói và lập kế hoạch AI dùng chung một model-client
+gate. Hủy hoặc thoát dừng worker do Ruiki sinh ra thay vì đợi toàn bộ timeout.
+Không cam kết máy chủ ngoài dừng inference khi client đã ngắt. Không tự retry.
+Trên Windows, mutex cục bộ theo phiên người dùng báo foreground đang dùng model;
+RAEE kiểm tra khi chờ và trong thử nghiệm, có thể mất một chu kỳ kiểm tra để
+dừng. RAEE vẫn chỉ chạy theo lệnh nghiên cứu riêng, không có hard cap toàn máy,
+không tự chạy/nâng cấp bản chính, không dừng dịch vụ ngoài.
+
 ## Linh vật
 
 Bấm **Overlay**, kiểm tra các tên .exe gợi ý rồi bấm **Bật / Áp dụng**. Kéo để di chuyển, bấm trái mở chat, bấm phải tắt. Đóng Ruiki để kết thúc phiên. Mặc định tắt, không lưu cài đặt. Đây là linh vật 2D vẽ bằng Tk, không cần AIRI hay VRM.

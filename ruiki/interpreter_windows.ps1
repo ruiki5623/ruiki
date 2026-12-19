@@ -3,6 +3,31 @@ $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
 $r = [Console]::In.ReadToEnd() | ConvertFrom-Json
 $language = [string]$r.language
+# Explicit capability observation only; no focused element, capture, mic or playback.
+if ($r.action -eq 'inventory') {
+    $result = @{ uia = $null; ocr = $null; stt = $null; tts = $null }
+    try { Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes; $result.uia = $true } catch { $result.uia = $false }
+    try {
+        Add-Type -AssemblyName System.Runtime.WindowsRuntime
+        $null = [Windows.Media.Ocr.OcrEngine,Windows.Foundation,ContentType=WindowsRuntime]
+        $null = [Windows.Globalization.Language,Windows.Globalization,ContentType=WindowsRuntime]
+        $lang = [Windows.Globalization.Language]::new($language)
+        $result.ocr = [bool]([Windows.Media.Ocr.OcrEngine]::TryCreateFromLanguage($lang))
+    } catch {}
+    try {
+        Add-Type -AssemblyName System.Speech
+        $result.stt = [bool]([System.Speech.Recognition.SpeechRecognitionEngine]::InstalledRecognizers() |
+            Where-Object { $_.Culture.Name -eq $language } | Select-Object -First 1)
+    } catch {}
+    try {
+        Add-Type -AssemblyName System.Speech
+        $voiceInventory = [System.Speech.Synthesis.SpeechSynthesizer]::new()
+        $result.tts = [bool]($voiceInventory.GetInstalledVoices() |
+            Where-Object { $_.Enabled -and $_.VoiceInfo.Culture.Name -eq $language } | Select-Object -First 1)
+    } catch {} finally { if ($voiceInventory) { $voiceInventory.Dispose() } }
+    [Console]::Write(($result | ConvertTo-Json -Compress))
+    exit 0
+}
 if ($r.action -eq 'selection') {
     try {
         Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes

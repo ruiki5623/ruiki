@@ -1,4 +1,5 @@
 """Bounded, opt-in interpretation. No shell commands, facts or session history from text."""
+from contextlib import nullcontext
 import json
 import os
 from pathlib import Path
@@ -44,7 +45,7 @@ def checked_text(text):
 
 def native(action, language, stop, text='', window=0):
     """Constant PowerShell source. Data travels through stdin, never command syntax."""
-    if sys.platform != 'win32' or action not in ('selection', 'region', 'listen', 'speak'):
+    if sys.platform != 'win32' or action not in ('selection', 'region', 'listen', 'speak', 'inventory'):
         raise ValueError('WINDOWS')
     if language not in LANG:
         raise ValueError('LANGUAGE')
@@ -53,7 +54,7 @@ def native(action, language, stop, text='', window=0):
     exe = Path(os.environ['SystemRoot']) / 'System32/WindowsPowerShell/v1.0/powershell.exe'
     script = Path(__file__).with_name('interpreter_windows.ps1').read_text(encoding='utf-8')
     data = json.dumps(dict(action=action, language=language, text=text, window=window)).encode('ascii')
-    until = time.monotonic() + {'selection': 7, 'region': 60, 'listen': 16, 'speak': 50}[action]
+    until = time.monotonic() + {'selection': 7, 'region': 60, 'listen': 16, 'speak': 50, 'inventory': 20}[action]
     with subprocess.Popen([str(exe), '-NoProfile', '-NoLogo', '-NonInteractive', '-STA',
                            '-Command', script], shell=False, creationflags=subprocess.CREATE_NO_WINDOW,
                           stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL) as proc:
@@ -149,11 +150,13 @@ def hotkeys(stop, events):
             api.UnregisterHotKey(None, key)
 
 
-def process(op, text, source, target, window, translate, stop, events, *, respond=None):
+def process(op, text, source, target, window, translate, stop, events, *, respond=None, request_scope=None):
     """Runs off the Tk thread. Selection is acquired only after activation."""
     try:
         if stop.is_set():
             raise ValueError('CANCEL')
+        def scope():
+            return request_scope(stop) if request_scope else nullcontext()
         if op == 'conversation':
             from .voice_conversation_r28 import VoiceConversation
             if respond is None:
@@ -161,7 +164,8 @@ def process(op, text, source, target, window, translate, stop, events, *, respon
 
             def answer(transcript):
                 events.put(('input', transcript))
-                return respond(transcript)
+                with scope():
+                    return respond(transcript)
 
             def speak(reply):
                 events.put(('voice_reply', reply))
@@ -200,7 +204,8 @@ def process(op, text, source, target, window, translate, stop, events, *, respon
         if stop.is_set():
             raise ValueError('CANCEL')
         events.put(('input', text))
-        result = checked_text(translate(text, source, target))
+        with scope():
+            result = checked_text(translate(text, source, target))
         if stop.is_set():
             raise ValueError('CANCEL')
         events.put(('result', result))
@@ -218,20 +223,26 @@ ERRORS = {
     'OCR': 'Kiểm tra gói OCR Windows của ngôn ngữ nguồn hoặc dán chữ vào ô trên.',
     'MIC': 'Kiểm tra micro và bộ nhận dạng giọng nói. Có thể dùng Vosk cục bộ.',
     'VOSK': 'Kiểm tra gói vosk, sounddevice và thư mục model giọng nói.',
-    'VOICE': 'Không có giọng đọc phù hợp. Kiểm tra giọng Windows đã cài.',
+    'VOICE': 'Không có giọng đọc phù hợp. Nếu đã trả lời, xem chữ ở ô kết quả. Kiểm tra giọng Windows đã cài.',
     'MODEL': 'Phiên không có model. Mở lại Ruiki với model để dịch.',
     'CANCEL': 'Đã dừng.',
+    'MODEL_CANCELED': 'Đã hủy yêu cầu model.',
+    'MODEL_BUSY': 'Model đang xử lý lượt khác. Hãy thử lại sau.',
+    'FOREGROUND_GATE_UNAVAILABLE': 'Không kiểm tra được quyền sử dụng model. Hãy đóng phiên và kiểm tra hệ thống.',
+    'MODEL_DEADLINE': 'Model đã quá thời hạn. Hãy thử lại.',
+    'TRANSPORT': 'Không kết nối được model cục bộ. Kiểm tra máy chủ.',
     'TRANSLATION_PAIR': 'Chọn hai ngôn ngữ khác nhau.',
 }
 
 
 class Interpreter:
-    def __init__(self, root, translator, companion, available, *, respond=None):
+    def __init__(self, root, translator, companion, available, *, respond=None, request_scope=None):
         import tkinter as tk
         from queue import Queue
         from threading import Event
         self.root, self.companion, self.available = root, companion, available
         self.translate, self.respond = translator, respond
+        self.request_scope = request_scope
         self.cancel_event = Event()
         self.window = self.timer = self.job = None
         self.stop_keys = Event()
@@ -341,8 +352,9 @@ class Interpreter:
         if sys.platform == 'win32':
             ttk.Label(frame, text='Nghe lệnh dùng micro đến khi nhận lệnh hoặc bấm Dừng. Esc hủy khoanh vùng.',
                       style='Muted.TLabel', wraplength=475).pack(anchor='w', pady=3)
-            self.keys = Thread(target=hotkeys, args=(self.stop_keys,self.events), daemon=True)
-            self.keys.start()
+            if self.translate is not None:
+                self.keys = Thread(target=hotkeys, args=(self.stop_keys,self.events), daemon=True)
+                self.keys.start()
         self.input.focus_set()
         self.timer = self.root.after(60, self.poll)
 
@@ -406,7 +418,8 @@ class Interpreter:
         if op == 'region':
             self.window.withdraw()
         self.job = Thread(target=process, args=(op,text,source,target,window,self.translate,
-                                                self.cancel_event,self.events), kwargs={'respond':self.respond},
+                                                self.cancel_event,self.events), kwargs={'respond':self.respond,
+                                                                                        'request_scope':self.request_scope},
                           daemon=True)
         self.job.start()
         return 'break'

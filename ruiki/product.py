@@ -18,6 +18,8 @@ def main():
     p.add_argument('--emotion',choices=['off','semi','on'],default='semi')
     mode=p.add_mutually_exclusive_group()
     mode.add_argument('--check',action='store_true',help='observe loopback health without starting a model')
+    mode.add_argument('--diagnose',action='store_true',help='read-only runtime prerequisites and language inventory; no model start or inference')
+    p.add_argument('--verify-baseline',action='store_true',help='with --diagnose, explicitly validate pinned baseline files')
     mode.add_argument('--start-owned-model',action='store_true',help='explicitly start verified R25 model; stop only this child when Ruiki exits')
     mode.add_argument('--no-model',action='store_true',help='explicit command-only session; no model discovery or requests')
     p.add_argument('--baseline',type=Path,default=BASELINE)
@@ -25,8 +27,14 @@ def main():
     p.add_argument('--save-checkpoint',type=Path,help='explicit synthetic encrypted slot export on normal CLI exit')
     a=p.parse_args()
     checkpoint=bool(a.load_checkpoint or a.save_checkpoint)
-    if checkpoint and (not a.cli or a.check):
+    if checkpoint and (not a.cli or a.check or a.diagnose):
         p.error('checkpoint options require --cli and a real session')
+    if a.verify_baseline and not a.diagnose:
+        p.error('--verify-baseline requires --diagnose')
+    if a.diagnose:
+        from .product_diagnostics_r28 import report
+        print(json.dumps(report(a.model_port,a.baseline,verify_baseline=a.verify_baseline),ensure_ascii=True,allow_nan=False))
+        return 0  # observation succeeded; not a release or feature PASS
     runtime=ProductRuntime(a.model_port,a.model,a.deadline,a.emotion,no_model=a.no_model)
     if a.start_owned_model and (a.model_port!=8080 or a.model!='local'):
         p.error('owned baseline requires port 8080 and model alias local')

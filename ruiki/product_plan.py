@@ -151,7 +151,8 @@ class ProductPlan:
                 profile,_=route(arg)
                 proposal=deterministic_proposal(arg)
                 if proposal is None:
-                    proposal=bounded_proposal(arg)
+                    worker=getattr(self.router,'planner_worker',None)
+                    proposal=bounded_proposal(arg,worker=worker) if worker else bounded_proposal(arg)
                 p=PlanRun.from_proposal(proposal,profile)
             if any(step.kind!='files' for step in p.steps):
                 raise ValueError('PRODUCT_PLAN_FILE_LOOKUP_ONLY')

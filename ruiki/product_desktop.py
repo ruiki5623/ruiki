@@ -133,7 +133,8 @@ def run_desktop(runtime, *, smoke=False):
 
     interpreter=Interpreter(root,None if runtime.model_disabled else runtime.router.translate,
                             companion,lambda: session_allowed() and pending is not None and pending[1]=='command',
-                            respond=None if runtime.model_disabled else voice_reply)
+                            respond=None if runtime.model_disabled else voice_reply,
+                            request_scope=runtime.request_scope)
     interpreter_button=ttk.Button(header,textvariable=interpreter.title,command=interpreter.show)
     interpreter_button.pack(side='left')
     ttk.Label(header,textvariable=endpoint,style='Muted.TLabel').pack(side='right')
@@ -585,6 +586,7 @@ def run_desktop(runtime, *, smoke=False):
         if closing:
             return
         closing=True
+        runtime.cancel()
         interpreter.close()
         companion.stop()
         cancel_timer('poll')
@@ -614,7 +616,9 @@ def run_desktop(runtime, *, smoke=False):
     try:
         root.mainloop()
     finally:
+        runtime.cancel()
         bridge.close()
+        interpreter.close()
         thread.join()
         # Cancel Tcl callbacks and break Python callback cycles on the Tk
         # thread; the next session's worker must never collect this UI.
