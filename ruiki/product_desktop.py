@@ -221,7 +221,7 @@ def run_desktop(runtime, *, smoke=False):
             return False
         if kind=='confirm' and text=='yes' and review_preview is None:
             return False
-        if interpreter.busy and kind=='command':
+        if (interpreter.busy or (interpreter.job and interpreter.job.is_alive())) and kind=='command':
             interpreter.show()
             return False
         try:
