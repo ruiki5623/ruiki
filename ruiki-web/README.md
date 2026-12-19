@@ -1,4 +1,4 @@
-# Ruiki Workspace 0.4.4 — Lab.IoT native frontend port
+# Ruiki Workspace 0.4.5 — Lab.IoT native frontend port
 
 Independent local-first frontend preview based on Ruiki R28 integration candidate
 `90075e14bb2cfd594714d54a21b82cb68b41fe3f`. It does not change the Python Core,
@@ -119,6 +119,20 @@ The script uses a synthetic four-quadrant image and does not access your files.
 - Preserve the existing Ruiki settings groups and theme storage; no new Core
   controls or Lab.IoT-specific MQTT/remote-access features.
 - Smoke coverage checks the unframed menu and full width on a 1920px display.
+
+## 0.4.5 — Runtime and interpreter preferences
+
+- Runtime is part of Settings → Chung. The top-bar shortcut opens the same
+  section, not a separate status panel. No fabricated performance metrics.
+- Appearance → Phiên dịch includes an ON/OFF preview, selection/region/manual
+  modes, source and target language, opacity, and preferred language packs.
+  The wallpaper sample uses the existing clipped preview, and stays local.
+- The preview uses a fixed sample sentence in Vietnamese, English, Japanese,
+  Chinese, Korean and French. No screen capture, OCR, AI translation or pack
+  downloads happen; actual language availability must be verified by Core.
+- Translation preferences persist using the existing workspace storage key,
+  with backward-compatible defaults. Preview starts OFF for existing users.
+  Manual text is not persisted or sent anywhere.
 
 ## Boundaries / next checkpoint
 

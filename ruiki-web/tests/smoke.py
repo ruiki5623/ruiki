@@ -18,6 +18,14 @@ with sync_playwright() as p:
     page=browser.new_page(viewport={"width":1366,"height":768})
     errors=[]; page.on("pageerror",lambda e: errors.append(str(e)))
     page.goto(URL);page.get_by_role("heading",name="Hôm nay bạn muốn làm gì?").wait_for()
+    # Runtime no longer has a separate workspace destination or duplicate panel.
+    assert page.locator("aside").get_by_role("button",name="Runtime",exact=True).count()==0
+    assert page.locator("aside").get_by_role("button",name="Phiên dịch",exact=True).count()==0
+    page.get_by_role("button",name="Mở Runtime trong cài đặt chung").click()
+    page.get_by_test_id("runtime-settings").wait_for()
+    assert page.get_by_test_id("runtime-settings").get_by_text("Core offline",exact=True).is_visible()
+    assert page.get_by_test_id("settings-navigation").get_by_role("button",name="Chung",exact=True).get_attribute("aria-current")=="page"
+    page.get_by_role("button",name="Trò chuyện",exact=True).click()
     # Agent is now a composer mode, not a separate sidebar page.
     assert page.locator("aside").get_by_role("button",name="Agent",exact=True).count()==0
     mode=page.get_by_role("combobox",name="Chế độ trò chuyện")
@@ -82,6 +90,32 @@ with sync_playwright() as p:
         f=Path(tmp)/"test.png";f.write_bytes(PNG)
         page.locator("#bg-upload").set_input_files(str(f))
         page.wait_for_function("document.documentElement.dataset.wallpaper === '1'")
+    # Translation is nested in Appearance, with saved preferences and a mock result.
+    page.get_by_role("button",name="Đến cài đặt phiên dịch").click()
+    preview=page.get_by_test_id("translation-preview")
+    preview.wait_for()
+    assert page.get_by_test_id("translation-wallpaper").evaluate("(e)=>getComputedStyle(e).backgroundImage.includes('data:image/')")
+    t_switch=page.get_by_role("switch",name="Bật hoặc tắt phiên dịch preview")
+    assert t_switch.get_attribute("aria-checked")=="false"
+    t_switch.click()
+    page.get_by_test_id("translation-result").get_by_text("Chào mừng đến với Ruiki.",exact=True).wait_for()
+    page.get_by_role("button",name="Vùng màn hình",exact=False).click()
+    assert page.get_by_test_id("translation-source").evaluate("(e)=>getComputedStyle(e).outlineStyle")=="dashed"
+    page.get_by_role("combobox",name="Ngôn ngữ nguồn").select_option("ja")
+    page.get_by_role("combobox",name="Ngôn ngữ đích").select_option("ko")
+    page.get_by_test_id("translation-result").get_by_text("Ruiki에 오신 것을 환영합니다.",exact=True).wait_for()
+    page.get_by_role("checkbox",name="Ưu tiên gói 한국어").check()
+    opacity=page.get_by_role("slider",name="Độ đục khung dịch")
+    opacity.press("End");opacity.press("PageDown")
+    assert opacity.get_attribute("aria-valuenow")=="90"
+    if os.environ.get("RUIKI_SCREENSHOTS"): page.locator("#translation-settings").screenshot(path=str(Path(os.environ["RUIKI_SCREENSHOTS"])/"ruiki-translation.png"))
+    page.get_by_role("button",name="Nhập văn bản",exact=False).click()
+    page.get_by_role("textbox",name="Văn bản cần dịch").fill("Test")
+    page.get_by_role("button",name="Dịch",exact=True).click()
+    page.get_by_text("Chưa thể dịch: Ruiki Core chưa kết nối.",exact=True).wait_for()
+    t_switch.click()
+    assert page.get_by_test_id("translation-result").count()==0
+    assert page.get_by_role("button",name="Dịch",exact=True).is_disabled()
     page.get_by_role("slider",name="Độ mờ kính giao diện").focus()
     page.keyboard.press("End")
     page.wait_for_function("document.documentElement.style.getPropertyValue('--surface-blur-dark') === '32px'")
@@ -92,6 +126,13 @@ with sync_playwright() as p:
     assert page.evaluate("document.documentElement.style.getPropertyValue('--primary')")=="#E19C7B"
     page.get_by_role("button",name="Thu gọn thanh bên").click()
     page.get_by_role("button",name="Cài đặt",exact=True).click();page.get_by_role("button",name="Giao diện & Glass",exact=True).click()
+    # Retained across reload: preferences don't imply a downloaded pack.
+    assert page.get_by_role("switch",name="Bật hoặc tắt phiên dịch preview").get_attribute("aria-checked")=="false"
+    assert page.get_by_role("button",name="Nhập văn bản",exact=False).get_attribute("aria-pressed")=="true"
+    assert page.get_by_role("combobox",name="Ngôn ngữ nguồn").input_value()=="ja"
+    assert page.get_by_role("combobox",name="Ngôn ngữ đích").input_value()=="ko"
+    assert page.get_by_role("checkbox",name="Ưu tiên gói 한국어").is_checked()
+    assert page.get_by_role("slider",name="Độ đục khung dịch").get_attribute("aria-valuenow")=="90"
     page.locator("canvas").wait_for()
     if os.environ.get("RUIKI_SCREENSHOTS"): page.screenshot(path=str(Path(os.environ["RUIKI_SCREENSHOTS"])/"ruiki-appearance.png"),full_page=True)
     # Chat settings are nested and have three independent actual surfaces.
@@ -170,6 +211,7 @@ with sync_playwright() as p:
     assert legacy.get_by_role("textbox",name="Custom accent hex").input_value()=="#D92335"
     assert legacy.get_by_role("slider",name="Độ đục thanh bên").get_attribute("aria-valuenow")=="51"
     assert legacy.get_by_role("slider",name="Độ đục thẻ").get_attribute("aria-valuenow")=="64"
+    assert legacy.get_by_role("switch",name="Bật hoặc tắt phiên dịch preview").get_attribute("aria-checked")=="false"
     legacy.get_by_role("button",name="Chat",exact=True).click()
     assert legacy.get_by_role("textbox",name="HEX Tin nhắn của bạn").input_value()=="#D92335"
     legacy.reload()
@@ -182,5 +224,5 @@ with sync_playwright() as p:
     assert legacy.get_by_role("button",name="Tím",exact=True).get_attribute("aria-pressed")=="true"
     legacy.close()
     assert not errors, errors
-    print("PASS: vertical settings, merged glass, red/purple accent tokens, legacy settings migration, chat/agent mode switching, attachment metadata preview, disabled offline mic, chat preview, navigation, light/dark, accent, wallpaper upload/persistence, glass blur, sidebar collapse/persistence, independent chat/composer colors and alpha, overlay toggle/alpha/crop/persistence, full-width slider, mobile overflow, no page errors")
+    print("PASS: Runtime consolidation, translation preview/settings/persistence, vertical settings, merged glass, red/purple accent tokens, legacy settings migration, chat/agent mode switching, attachment metadata preview, disabled offline mic, chat preview, navigation, light/dark, accent, wallpaper upload/persistence, glass blur, sidebar collapse/persistence, independent chat/composer colors and alpha, overlay toggle/alpha/crop/persistence, full-width slider, mobile overflow, no page errors")
     browser.close()

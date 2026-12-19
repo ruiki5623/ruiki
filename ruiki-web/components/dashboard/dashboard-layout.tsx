@@ -1,11 +1,11 @@
 "use client"
 // Adapted from original Lab.IoT DashboardLayout: resizable sidebar, mobile drawer, app-bg.
 import { useEffect, useRef, useState } from "react"
-import { PanelLeft, PanelRight, Menu } from "lucide-react"
+import { PanelLeft, Activity, Menu } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Sidebar, type Page, type Session } from "./sidebar"
-export function DashboardLayout({children,page,onNavigate,onNew,sessions,sessionId,onSession}:{children:React.ReactNode;page:Page;onNavigate:(page:Page)=>void;onNew:()=>void;sessions:Session[];sessionId:string;onSession:(id:string)=>void}) {
-  const [sidebarWidth,setSidebarWidth]=useState(248),[mobileNavOpen,setMobileNavOpen]=useState(false),[collapsed,setCollapsed]=useState(false),[runtime,setRuntime]=useState(false)
+export function DashboardLayout({children,page,onNavigate,onNew,sessions,sessionId,onSession,onOpenRuntime}:{children:React.ReactNode;page:Page;onNavigate:(page:Page)=>void;onNew:()=>void;sessions:Session[];sessionId:string;onSession:(id:string)=>void;onOpenRuntime:()=>void}) {
+  const [sidebarWidth,setSidebarWidth]=useState(248),[mobileNavOpen,setMobileNavOpen]=useState(false),[collapsed,setCollapsed]=useState(false)
   const resizeRef=useRef<{startX:number;width:number}|null>(null)
   useEffect(()=>{const raw=localStorage.getItem("ruiki-ui-sidebar-width");if(raw&&Number.isFinite(Number(raw)))setSidebarWidth(Math.max(210,Math.min(340,Number(raw))));const sync=()=>setCollapsed(document.documentElement.dataset.sidebarCollapsed==="1");sync();const observer=new MutationObserver(sync);observer.observe(document.documentElement,{attributes:true,attributeFilter:["data-sidebar-collapsed"]});return()=>observer.disconnect()},[])
   useEffect(()=>setMobileNavOpen(false),[page])
@@ -19,9 +19,9 @@ export function DashboardLayout({children,page,onNavigate,onNew,sessions,session
       <header className="iot-topbar sticky top-0 z-20 flex h-16 shrink-0 items-center gap-3 border-b border-border bg-background/80 px-5 backdrop-blur-xl">
         <Button aria-label="Mở menu" variant="ghost" size="icon" className="md:hidden" onClick={()=>setMobileNavOpen(v=>!v)}><Menu/></Button>
         <Button aria-label="Thu gọn thanh bên" variant="ghost" size="icon" className="hidden md:inline-flex" onClick={toggle}><PanelLeft/></Button>
-        <span className="text-sm font-medium">{page==="Chat"?"Workspace":page==="Settings"?"Cài đặt":page}</span><span className="flex-1"/><span className="hidden text-xs text-muted-foreground sm:block">R28 · Preview</span><Button variant="ghost" size="icon" aria-label="Runtime panel" onClick={()=>setRuntime(v=>!v)}><PanelRight/></Button>
+        <span className="text-sm font-medium">{page==="Chat"?"Workspace":page==="Settings"?"Cài đặt":page}</span><span className="flex-1"/><span className="hidden text-xs text-muted-foreground sm:block">R28 · Preview</span><Button variant="ghost" size="icon" aria-label="Mở Runtime trong cài đặt chung" title="Runtime · Cài đặt chung" onClick={onOpenRuntime}><Activity/></Button>
       </header>
-      <div className="flex flex-1 min-w-0"><main className="iot-main-content min-w-0 flex-1 p-4 md:p-6">{children}</main>{runtime&&<aside className="fixed right-0 top-16 z-30 w-60 border-l border-border bg-sidebar p-5 shadow-xl lg:sticky lg:top-16 lg:self-start lg:shadow-none"><h2 className="font-semibold">Runtime</h2><p className="my-3 text-xs text-muted-foreground">Backend chưa kết nối</p>{["CPU","RAM","GPU / VRAM","RAEE","Evidence Gate"].map(x=><div key={x} className="flex justify-between border-b border-border py-3 text-xs">{x}<span className="text-muted-foreground">—</span></div>)}</aside>}</div>
+      <div className="flex flex-1 min-w-0"><main className="iot-main-content min-w-0 flex-1 p-4 md:p-6">{children}</main></div>
     </div>
   </div>
 }

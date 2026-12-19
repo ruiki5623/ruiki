@@ -1,12 +1,14 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import { defaultTranslation, normalizeTranslation, type TranslationPreferences } from "./translation-preferences"
 
 export type ChatSurface = "assistant" | "user" | "composer"
 export type SurfaceStyle = { color: string | null; opacity: number }
 export type WorkspacePreferences = {
   chat: Record<ChatSurface, SurfaceStyle>
   overlay: { enabled: boolean; opacity: number }
+  translation: TranslationPreferences
 }
 
 const KEY = "ruiki-ui-workspace-preferences-v1"
@@ -17,6 +19,7 @@ export const defaultWorkspacePreferences: WorkspacePreferences = {
     composer: { color: null, opacity: 66 },
   },
   overlay: { enabled: true, opacity: 95 },
+  translation: defaultTranslation,
 }
 
 export const isHexColor = (value: unknown): value is string =>
@@ -40,6 +43,7 @@ export function normalizeWorkspacePreferences(value: unknown): WorkspacePreferen
   }
   return {
     chat: { assistant: surface("assistant"), user: surface("user"), composer: surface("composer") },
+    translation: normalizeTranslation(input.translation),
     overlay: {
       enabled: typeof input.overlay?.enabled === "boolean" ? input.overlay.enabled : true,
       opacity: percent(input.overlay?.opacity, 95),
