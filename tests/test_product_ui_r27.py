@@ -46,6 +46,28 @@ class ProductUITests(TestCase):
                 self.assertEqual(events[i-1][0],'approval')
 
     @skipUnless(os.environ.get('RUIKI_UI_SMOKE')=='1','display smoke explicitly enabled')
+    def test_excluded_process_closes_session_even_with_overlay_off(self):
+        from ruiki.overlay_r28 import Companion
+        runtime=ProductRuntime(no_model=True)
+        original=Companion.__init__
+        emergency=[]
+        def initialize(pet,root,open_chat):
+            original(pet,root,open_chat,check=lambda names: 'fixture.exe' in names)
+            pet.windows=True  # synthetic Windows policy; no native window or process accessed
+            def arm():
+                assert not pet.enabled
+                pet.configure_exclusions('fixture.exe')
+            def fallback():
+                emergency.append(True)
+                root.tk.call(root.protocol('WM_DELETE_WINDOW'))
+            root.after(100,arm)
+            root.after(4000,fallback)
+        with mock.patch.object(Companion,'__init__',initialize):
+            run_desktop(runtime)
+        self.assertFalse(emergency,'session did not close on excluded process')
+        self.assertEqual(runtime.session.knowledge.facts(),[])
+
+    @skipUnless(os.environ.get('RUIKI_UI_SMOKE')=='1','display smoke explicitly enabled')
     def test_real_tk_smoke(self):
         r=ProductRuntime()
         with mock.patch.object(r.router,'route') as model:

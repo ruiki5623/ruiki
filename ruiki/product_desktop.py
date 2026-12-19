@@ -114,10 +114,28 @@ def run_desktop(runtime, *, smoke=False):
             entry.focus_set()
 
     companion=Companion(root,open_chat)
-    ttk.Button(header,textvariable=companion.button,command=companion.settings).pack(side='left',padx=14)
+    overlay_button=ttk.Button(header,textvariable=companion.button,command=companion.settings)
+    overlay_button.pack(side='left',padx=14)
+
+    def session_allowed():
+        if closing:
+            return False
+        # Process-name policy belongs to the whole session, not to overlay visibility.
+        if companion.windows and companion.block_reason() is not None:
+            close()
+            root.withdraw()
+            return False
+        return True
+
+    def voice_reply(text):
+        # Read-only conversation: never pass recognized speech into shell or approvals.
+        return runtime.router.route(text)['reply']['text']
+
     interpreter=Interpreter(root,None if runtime.model_disabled else runtime.router.translate,
-                            companion,lambda: not closing and pending is not None and pending[1]=='command')
-    ttk.Button(header,textvariable=interpreter.title,command=interpreter.show).pack(side='left')
+                            companion,lambda: session_allowed() and pending is not None and pending[1]=='command',
+                            respond=None if runtime.model_disabled else voice_reply)
+    interpreter_button=ttk.Button(header,textvariable=interpreter.title,command=interpreter.show)
+    interpreter_button.pack(side='left')
     ttk.Label(header,textvariable=endpoint,style='Muted.TLabel').pack(side='right')
     ttk.Separator(root).pack(fill='x',padx=18)
 
@@ -217,11 +235,11 @@ def run_desktop(runtime, *, smoke=False):
 
     def submit(text,kind='command'):
         nonlocal pending,review_preview,quiet_turn
-        if closing or pending is None or pending[1]!=kind:
+        if not session_allowed() or pending is None or pending[1]!=kind:
             return False
         if kind=='confirm' and text=='yes' and review_preview is None:
             return False
-        if (interpreter.busy or (interpreter.job and interpreter.job.is_alive())) and kind=='command':
+        if interpreter.working and kind=='command':
             interpreter.show()
             return False
         try:
@@ -537,7 +555,10 @@ def run_desktop(runtime, *, smoke=False):
                     failed=True
                     append(value+'\n','warning')
                 elif kind=='done':
+                    interpreter.close()
                     companion.stop()
+                    overlay_button.configure(state='disabled')
+                    interpreter_button.configure(state='disabled')
                     pending=None
                     controls()
                     status.set('Phiên đã đóng')
@@ -549,8 +570,12 @@ def run_desktop(runtime, *, smoke=False):
         if not closing:
             schedule('poll',50)
 
+    def policy_tick():
+        if session_allowed():
+            schedule('policy',500)
+
     def finish():
-        if thread.is_alive():
+        if thread.is_alive() or interpreter.draining:
             schedule('finish',100)
         else:
             root.quit()
@@ -564,6 +589,7 @@ def run_desktop(runtime, *, smoke=False):
         companion.stop()
         cancel_timer('poll')
         cancel_timer('watchdog')
+        cancel_timer('policy')
         bridge.close()
         pending=None
         controls()
@@ -579,9 +605,10 @@ def run_desktop(runtime, *, smoke=False):
     controls()
     thread=Thread(target=worker,name='ruiki-product-session',daemon=False)
     thread.start()
-    handlers.update(poll=poll,finish=finish,watchdog=watchdog)
+    handlers.update(poll=poll,finish=finish,watchdog=watchdog,policy=policy_tick)
     root.protocol('WM_DELETE_WINDOW',close)
     schedule('poll',50)
+    schedule('policy',500)
     if smoke:
         schedule('watchdog',15000)
     try:
@@ -597,6 +624,7 @@ def run_desktop(runtime, *, smoke=False):
         finally:
             handlers.clear()
             interpreter.close()
+            interpreter.join_workers()
             companion.close()
             root.destroy()
     if smoke and (smoke_error or failed or smoke_stage!=5):

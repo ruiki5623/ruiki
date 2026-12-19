@@ -1,17 +1,18 @@
 """Conservative local inference resource planning for Ruiki.
 
-Planning only: no model downloads, GPU probing, or runtime changes.
+Reference plan for the R25 balanced baseline, not detected host capacity.
+No model downloads, GPU probing, or runtime changes.
 """
 from dataclasses import dataclass
 
 
 @dataclass(frozen=True)
 class LocalAIProfile:
-    model_id: str = "Qwen3-4B-Instruct-2507"
+    model_id: str = "Qwen3.5-4B"
     quantization: str = "Q4_K_M"
     vram_total_mib: int = 8192
     vram_reserve_mib: int = 1536
-    context_tokens: int = 4096
+    context_tokens: int = 2048
     max_parallel_requests: int = 1
     cpu_auxiliary_services: bool = True
     allow_cpu_offload: bool = False

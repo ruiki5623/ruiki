@@ -101,6 +101,79 @@ class InterpreterTests(unittest.TestCase):
         self.assertEqual(self.run_op('text',stop),[('error','CANCEL')])
         self.translate.assert_not_called()
 
+    def test_cancel_during_model_discards_late_translation(self):
+        stop = threading.Event()
+        def late(*args):
+            stop.set()
+            return 'late'
+        self.assertEqual(self.run_op('text',stop,late),
+                         [('input','demo'),('error','CANCEL')])
+
+    def test_disabled_model_does_not_acquire_input(self):
+        events = queue.Queue()
+        with patch.object(ip,'native') as native, patch.object(ip,'microphone') as mic:
+            for op in ('selection','region','listen','wake','text','conversation'):
+                ip.process(op,'demo','en-US','vi-VN',42,None,threading.Event(),events)
+                self.assertEqual(events.get_nowait(),('error','MODEL'))
+            native.assert_not_called()
+            mic.assert_not_called()
+
+    def test_voice_conversation_never_dispatches_commands(self):
+        events = queue.Queue()
+        respond = Mock(return_value='/reset')
+        with patch.object(ip,'microphone',return_value='/confirm yes') as mic, \
+             patch.object(ip,'native',return_value='ok') as native:
+            ip.process('conversation','','en-US','vi-VN',0,None,threading.Event(),events,
+                       respond=respond)
+        respond.assert_called_once_with('/confirm yes')
+        self.assertEqual(mic.call_args.args[0],'vi-VN')
+        self.assertEqual(native.call_args.args[:2],('speak','vi-VN'))
+        self.assertEqual(list(events.queue),[('input','/confirm yes'),
+                                             ('voice_reply','/reset'),('voice_done',None)])
+
+    def test_voice_cancel_during_model_never_speaks(self):
+        events = queue.Queue()
+        stop = threading.Event()
+        def late(_):
+            stop.set()
+            return 'late response'
+        with patch.object(ip,'microphone',return_value='hello'), patch.object(ip,'native') as native:
+            ip.process('conversation','','en-US','vi-VN',0,None,stop,events,respond=late)
+        native.assert_not_called()
+        self.assertEqual(list(events.queue),[('input','hello'),('error','CANCEL')])
+
+    @unittest.skipUnless(os.environ.get('RUIKI_UI_SMOKE')=='1','Tk display required')
+    def test_close_and_reopen_waits_for_worker(self):
+        import tkinter as tk
+        root = tk.Tk()
+        self.addCleanup(root.destroy)
+        pet = Companion(root,Mock(),check=Mock(return_value=False))
+        self.addCleanup(pet.close)
+        entered, release = threading.Event(), threading.Event()
+        def slow(*args):
+            entered.set()
+            release.wait(3)
+            return 'late'
+        ui = ip.Interpreter(root,slow,pet,lambda:True)
+        self.addCleanup(ui.close)
+        self.addCleanup(release.set)
+        with patch.object(ip,'hotkeys'):
+            ui.show()
+            ui.input.insert('1.0','test')
+            ui.begin('text')
+            self.assertTrue(entered.wait(2))
+            ui.close()
+            self.assertTrue(ui.cancel_event.is_set())
+            self.assertTrue(ui.working)
+            ui.show()
+            self.assertIsNone(ui.window)
+            release.set()
+            ui.join_workers()
+            ui.show()
+            self.assertIsNotNone(ui.window)
+            self.assertEqual(ui.result.get('1.0','end-1c'),'')
+            ui.close()
+
     @unittest.skipUnless(sys.platform == 'win32', 'PowerShell parser')
     def test_script_syntax(self):
         exe=Path(os.environ['SystemRoot'])/'System32/WindowsPowerShell/v1.0/powershell.exe'

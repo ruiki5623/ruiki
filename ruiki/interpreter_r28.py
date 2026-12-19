@@ -99,17 +99,24 @@ def microphone(language, stop, wake=False):
     if stop.is_set():
         raise ValueError('CANCEL')
     with sd.RawInputStream(samplerate=16000, channels=1, dtype='int16', blocksize=1600) as audio:
-        start = time.monotonic()
+        start = last_audio = time.monotonic()
         while not stop.is_set():
+            now = time.monotonic()
+            if not wake and now-start > 12:
+                return checked_text(json.loads(decoder.FinalResult()).get('text', ''))
+            if audio.read_available < 1600:
+                if now-last_audio > 5:
+                    raise ValueError('MIC')
+                stop.wait(.05)
+                continue
             data, overflow = audio.read(1600)
+            last_audio = time.monotonic()
             if overflow:
                 raise ValueError('MIC')
             if decoder.AcceptWaveform(bytes(data)):
                 text = json.loads(decoder.Result()).get('text', '')
                 if text.strip() and (not wake or voice_command(text)):
                     return checked_text(text)
-            if not wake and time.monotonic()-start > 12:
-                return checked_text(json.loads(decoder.FinalResult()).get('text', ''))
     raise ValueError('CANCEL')
 
 
@@ -142,11 +149,31 @@ def hotkeys(stop, events):
             api.UnregisterHotKey(None, key)
 
 
-def process(op, text, source, target, window, translate, stop, events):
+def process(op, text, source, target, window, translate, stop, events, *, respond=None):
     """Runs off the Tk thread. Selection is acquired only after activation."""
     try:
         if stop.is_set():
             raise ValueError('CANCEL')
+        if op == 'conversation':
+            from .voice_conversation_r28 import VoiceConversation
+            if respond is None:
+                raise ValueError('MODEL')
+
+            def answer(transcript):
+                events.put(('input', transcript))
+                return respond(transcript)
+
+            def speak(reply):
+                events.put(('voice_reply', reply))
+                native('speak', target, stop, reply)
+
+            VoiceConversation(lambda: microphone(target, stop), answer, speak).turn(stop=stop)
+            if stop.is_set():
+                raise ValueError('CANCEL')
+            events.put(('voice_done', None))
+            return
+        if op != 'speak' and translate is None:
+            raise ValueError('MODEL')
         if op == 'wake':
             command = microphone('vi-VN', stop, wake=True)
             if stop.is_set() or not voice_command(command):
@@ -173,9 +200,9 @@ def process(op, text, source, target, window, translate, stop, events):
         if stop.is_set():
             raise ValueError('CANCEL')
         events.put(('input', text))
-        if translate is None:
-            raise ValueError('MODEL')
         result = checked_text(translate(text, source, target))
+        if stop.is_set():
+            raise ValueError('CANCEL')
         events.put(('result', result))
     except Exception as exc:
         code = str(exc) if isinstance(exc, ValueError) else 'ERROR'
@@ -199,12 +226,13 @@ ERRORS = {
 
 
 class Interpreter:
-    def __init__(self, root, translator, companion, available):
+    def __init__(self, root, translator, companion, available, *, respond=None):
         import tkinter as tk
         from queue import Queue
         from threading import Event
         self.root, self.companion, self.available = root, companion, available
-        self.translate = translator
+        self.translate, self.respond = translator, respond
+        self.cancel_event = Event()
         self.window = self.timer = self.job = None
         self.stop_keys = Event()
         self.events = Queue()
@@ -212,6 +240,20 @@ class Interpreter:
         self.busy = False
         self.controls = []
         self.keys = None
+
+    @property
+    def working(self):
+        return self.busy or bool(self.job and self.job.is_alive())
+
+    @property
+    def draining(self):
+        return self.working or bool(self.keys and self.keys.is_alive())
+
+    def join_workers(self):
+        # Call only on shutdown, after close has signalled both workers.
+        for worker in (self.job, self.keys):
+            if worker is not None:
+                worker.join()
 
     def show(self):
         import tkinter as tk
@@ -222,10 +264,14 @@ class Interpreter:
             self.window.deiconify()
             self.window.lift()
             return
+        if self.draining:
+            self.title.set('Đang dừng')
+            return
+        self.title.set('Phiên dịch')
         self.stop_keys = Event()
         self.events = Queue()
         win = self.window = tk.Toplevel(self.root, bg='#101722')
-        win.title('Ruiki · Phiên dịch')
+        win.title('Ruiki · Phiên dịch & giọng nói')
         win.protocol('WM_DELETE_WINDOW', self.close)
         frame = ttk.Frame(win, padding=14)
         frame.pack(fill='both', expand=True)
@@ -278,6 +324,8 @@ class Interpreter:
         if sys.platform == 'win32':
             button(row, 'Khoanh vùng', lambda: self.begin('region'))
             button(row, 'Nghe “Này Ruiki”', lambda: self.begin('wake'))
+            if self.respond is not None:
+                button(row, 'Trò chuyện', lambda: self.begin('conversation'))
         self.cancel_btn = ttk.Button(row, text='Dừng', command=self.cancel, state='disabled')
         self.cancel_btn.pack(side='right')
         self.result = field()
@@ -325,19 +373,21 @@ class Interpreter:
 
     def begin(self, op, window=0):
         from threading import Thread, Event
-        if self.busy or (self.job and self.job.is_alive()):
+        if self.working or self.window is None:
             return 'break'
         if not self.available():
-            self.message.set('Chờ phiên chat sẵn sàng hoặc xử lý yêu cầu xác nhận trước.')
+            if self.window is not None:
+                self.message.set('Chờ phiên chat sẵn sàng hoặc xử lý yêu cầu xác nhận trước.')
             return 'break'
-        if self.companion.enabled and not self.companion.visible and op != 'text':
+        if self.companion.enabled and not self.companion.visible:
             self.message.set('Đã tạm dừng vì overlay đang tự ẩn.')
             return 'break'
-        if not self.translate and op in ('wake','listen'):
+        if (op == 'conversation' and self.respond is None) or (
+                op not in ('conversation','speak') and self.translate is None):
             self.message.set(ERRORS['MODEL'])
             return 'break'
         source, target = self.source.get(), self.target.get()
-        if source == target:
+        if source == target and op not in ('conversation','speak'):
             self.message.set(ERRORS['TRANSLATION_PAIR'])
             return 'break'
         box = self.result if op == 'speak' else self.input
@@ -349,25 +399,27 @@ class Interpreter:
         self.cancel_event = Event()
         self.message.set({'wake': '● Micro bật · Bôi đen rồi nói “Này Ruiki dịch dùm tôi chỗ này”.',
                           'listen': '● Micro bật · Nói một câu bằng ngôn ngữ nguồn.',
+                          'conversation': '● Micro bật · Nói một câu bằng ngôn ngữ đích. Chỉ hội thoại, không chạy lệnh.',
                           'selection': 'Đang đọc đoạn đã chọn…', 'region': 'Kéo để chọn vùng, Esc để hủy.',
                           'speak': 'Đang đọc…'}.get(op,'Đang dịch…'))
-        self.title.set('● Micro' if op in ('listen','wake') else 'Đang dịch')
+        self.title.set('● Micro' if op in ('listen','wake','conversation') else 'Đang dịch')
         if op == 'region':
             self.window.withdraw()
         self.job = Thread(target=process, args=(op,text,source,target,window,self.translate,
-                                                self.cancel_event,self.events), daemon=True)
+                                                self.cancel_event,self.events), kwargs={'respond':self.respond},
+                          daemon=True)
         self.job.start()
         return 'break'
 
     def cancel(self):
-        if self.busy:
-            self.cancel_event.set()
+        self.cancel_event.set()
+        if self.busy and self.window is not None:
             self.title.set('Đang dừng')
             self.message.set('Đang dừng…')
 
     def poll(self):
         from queue import Empty
-        if self.busy and self.operation != 'text' and self.companion.enabled and not self.companion.visible:
+        if self.busy and self.companion.enabled and not self.companion.visible:
             self.cancel()
         while True:
             try:
@@ -384,8 +436,13 @@ class Interpreter:
                 if not self.cancel_event.is_set():
                     if self.operation != 'text':
                         self.fill(self.input,data)
-                    self.title.set('Đang dịch')
-                    self.message.set('Đang dịch qua model cục bộ…')
+                    self.title.set('Đang trả lời' if self.operation == 'conversation' else 'Đang dịch')
+                    self.message.set('Đang xử lý qua model cục bộ…')
+                continue
+            if kind == 'voice_reply':
+                if not self.cancel_event.is_set():
+                    self.fill(self.result,data)
+                    self.message.set('Đang đọc câu trả lời chưa kiểm chứng…')
                 continue
             if self.cancel_event.is_set():
                 kind, data = 'error', 'CANCEL'
@@ -404,15 +461,18 @@ class Interpreter:
                         self.message.set('Đã dịch. Bật overlay để xem phụ đề nổi.')
             elif kind == 'spoken':
                 self.message.set('Đã đọc.')
+            elif kind == 'voice_done':
+                self.message.set('Hội thoại thử nghiệm, chưa kiểm chứng. Không thực thi lệnh.')
         self.timer = self.root.after(60, self.poll)
 
     def close(self):
         self.stop_keys.set()
+        self.cancel()
         if self.keys:
             self.keys.join(.3)
-            self.keys = None
+            if not self.keys.is_alive():
+                self.keys = None
         if self.window is not None:
-            self.cancel()
             self.root.after_cancel(self.timer)
             self.companion.clear_caption()
             self.window.destroy()

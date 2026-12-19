@@ -13,7 +13,7 @@ Từ thư mục chứa `ruiki`, với Python 3.13 và Tk, chạy một trong hai
 
 Bấm **Overlay**, kiểm tra các tên .exe gợi ý rồi bấm **Bật / Áp dụng**. Kéo để di chuyển, bấm trái mở chat, bấm phải tắt. Đóng Ruiki để kết thúc phiên. Mặc định tắt, không lưu cài đặt. Đây là linh vật 2D vẽ bằng Tk, không cần AIRI hay VRM.
 
-Trên Windows, bảng tên tiến trình được đọc khoảng mỗi giây khi cần. So khớp tên tệp đầy đủ, không phân biệt hoa thường. Linh vật và phụ đề tự ẩn khi có tên khớp hoặc lỗi đọc, hiện lại linh vật sau khi hết điều kiện. Tên trùng có thể gây ẩn nhầm. Danh sách trống bỏ qua dò tiến trình. Chỉ ẩn lớp nổi, không tắt Ruiki hay bảo đảm tương thích với game. Hãy đóng Ruiki trước khi mở ứng dụng cấm overlay. Ngoài Windows, bản xem thử có nền đặc.
+Trên nhánh tập trung, Windows kiểm tra danh sách tiến trình khoảng mỗi 500 ms sau khi áp dụng danh sách, kể cả khi tắt overlay. Có thể áp dụng mà không bật linh vật. Phiên sẽ đóng có kiểm soát khi tên khớp hoặc snapshot lỗi; dữ liệu RAM bị xóa, micro/hotkeys dừng và lượt đang xử lý cần kết thúc trước khi thoát. Model do Ruiki tự khởi động được dừng khi thoát; không kết thúc model ngoài do người dùng quản lý, game hay dịch vụ khác. Tên phải khớp chính xác, không phân biệt hoa thường; danh sách trống bỏ qua dò. Có độ trễ và không bảo đảm tương thích anti-cheat: hãy đóng Ruiki trước khi mở ứng dụng cấm overlay. Ngoài Windows, bản xem thử có nền đặc.
 
 ## Phiên dịch
 
@@ -24,6 +24,7 @@ Mở **Phiên dịch** khi chat đang chờ lệnh. Chọn ngôn ngữ nguồn v
 - Ctrl+Alt+R mở khung kéo chọn vùng. Esc hủy. Cần bộ nhận dạng OCR Windows cho ngôn ngữ nguồn. Chỉ chụp một lần vùng đã chọn vào RAM. Không tự chuyển từ dịch chữ sang chụp màn hình.
 - **Nói một câu** nhận giọng theo ngôn ngữ nguồn. **Đọc bản dịch** dùng giọng Windows có sẵn. **Nghe “Này Ruiki”** dùng micro tiếng Việt sau khi bấm, chờ một lệnh hoặc đến khi bấm Dừng. Chọn chữ rồi nói “Này Ruiki dịch dùm tôi chỗ này”. Sau khi nhận lệnh, micro dừng và Ruiki thử đọc chữ ở cửa sổ đang có tiêu điểm. Không tự nghe lại. Câu gọi nhận theo mẫu, có thể bỏ sót hoặc nhận nhầm. Đóng phiên dịch để dừng nghe và bỏ đăng ký phím tắt.
 - Cần bộ nhận dạng System.Speech phù hợp. Nếu thiếu, tùy chọn dùng thư viện Python `vosk` và `sounddevice` cùng model giải nén tại đường dẫn đặt trong biến môi trường `RUIKI_VOSK_VI` hoặc `RUIKI_VOSK_EN` tương ứng. Không tải model tự động. Giọng đọc vẫn phụ thuộc System.Speech.
+- **Trò chuyện** (Windows, cần model) nhận một câu bằng ngôn ngữ đích, trả lời qua model cục bộ theo đường hội thoại chỉ đọc và đọc câu trả lời bằng TTS. Không gửi bản ghi vào shell, không xác nhận hay thực thi lệnh, không ghép lịch sử chat chính. Bấm một lần cho mỗi lượt; dùng chung worker với phiên dịch. Chưa xác minh STT/TTS trên máy chủ đích.
 - **Phụ đề nổi** cần bật cả overlay. Hiện tối đa 230 ký tự trong 12 giây hoặc đến khi bấm vào phụ đề. Dừng dịch bỏ kết quả đang chờ, không thu hồi được dữ liệu đã gửi cho model. Không phiên dịch liên tục âm thanh hệ thống.
 
 ## Kiểm thử ngày 20/12/2026

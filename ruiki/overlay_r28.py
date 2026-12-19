@@ -192,11 +192,21 @@ class Companion:
             if self.visible:
                 draw(self.canvas, mode)
 
+    def configure_exclusions(self, text):
+        # Session policy survives toggling the companion window off.
+        self.names, self.source = exclusions(text), text
+
+    def block_reason(self):
+        # A failed snapshot cannot prove that the configured applications are absent.
+        try:
+            return 'EXCLUDED_PROCESS' if self.names and self.check(self.names) else None
+        except (OSError, AttributeError):
+            return 'PROCESS_SNAPSHOT_UNAVAILABLE'
+
     def start(self, text):
         import tkinter as tk
-        names = exclusions(text)
+        self.configure_exclusions(text)
         self.stop()
-        self.names, self.source = names, text
         if self.window is None:
             try:
                 self._build()
@@ -214,11 +224,11 @@ class Companion:
         if not self.enabled:
             return
         # Check before the first map, including when an excluded game is minimized.
-        try:
-            blocked = bool(self.names) and self.check(self.names)
-            reason = 'Tự ẩn theo danh sách' if blocked else 'Đang hiện'
-        except (OSError, AttributeError):
-            blocked, reason = True, 'Đang ẩn vì không đọc được danh sách tiến trình'
+        block = self.block_reason()
+        blocked = block is not None
+        reason = ('Đang ẩn vì không đọc được danh sách tiến trình'
+                  if block == 'PROCESS_SNAPSHOT_UNAVAILABLE' else
+                  'Tự ẩn theo danh sách' if blocked else 'Đang hiện')
         if self.status.get() != reason:
             self.status.set(reason)
             self.button.set('Overlay · Ẩn' if blocked else 'Overlay · Bật')
@@ -319,6 +329,14 @@ class Companion:
             if self.enabled:
                 dismiss()
 
+        def apply_list():
+            try:
+                self.configure_exclusions(field.get('1.0', 'end-1c'))
+            except ValueError as exc:
+                messagebox.showwarning('Overlay', str(exc), parent=dialog)
+                return
+            dismiss()
+
         def add():
             path = filedialog.askopenfilename(parent=dialog, filetypes=[('Ứng dụng', '*.exe')])
             if path and dialog.winfo_exists():
@@ -329,15 +347,18 @@ class Companion:
         ttk.Label(frame, textvariable=self.status, foreground=MINT).pack(anchor='w')
         ttk.Label(frame, text='Bấm để mở chat  ·  Kéo để di chuyển  ·  Chuột phải để tắt',
                   style='Muted.TLabel').pack(anchor='w', pady=(4, 14))
-        ttk.Label(frame, text='Tự ẩn khi ứng dụng đang chạy (mỗi dòng một tên .exe)').pack(anchor='w')
+        ttk.Label(frame, text='Ứng dụng loại trừ trong phiên (mỗi dòng một tên .exe)').pack(anchor='w')
         field = tk.Text(frame, bg=PANEL, fg=ICE, insertbackground=ICE, relief='flat',
                         width=48, height=6, padx=8, pady=6, wrap='none')
         field.pack(fill='both', expand=True, pady=6)
         field.insert('1.0', self.source)
         if self.windows:
             ttk.Button(frame, text='+ Chọn ứng dụng…', command=add).pack(anchor='w')
-            note = ('Chỉ ẩn linh vật, Ruiki vẫn chạy. Tên tiến trình phải khớp. '
-                    'Kiểm tra có độ trễ. Với game hạn chế overlay, hãy tắt trước khi chơi.')
+            ttk.Button(frame, text='Áp dụng danh sách, không bật overlay',
+                       command=apply_list).pack(anchor='w')
+            note = ('Sau khi áp dụng, phiên Ruiki sẽ yêu cầu đóng nếu ứng dụng có tên khớp đang chạy '
+                    'hoặc không đọc được tiến trình, kể cả khi overlay tắt. Phiên RAM sẽ mất. '
+                    'Kiểm tra có độ trễ và chưa chứng nhận anti-cheat: hãy đóng Ruiki trước khi chơi.')
         else:
             field.configure(state='disabled')
             note = 'Bản xem thử ngoài Windows dùng nền đặc và không dò tiến trình.'

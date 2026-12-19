@@ -99,6 +99,20 @@ class OverlayDesktopTests(unittest.TestCase):
         self.assertIsNone(pet.timer)
         self.open.assert_not_called()
 
+    def test_policy_retained_without_overlay(self):
+        pet = self.pet
+        pet.configure_exclusions('game.exe')
+        self.assertFalse(pet.enabled)
+        self.assertIsNone(pet.window)
+        self.blocked.return_value=True
+        self.assertEqual(pet.block_reason(),'EXCLUDED_PROCESS')
+        pet.stop()
+        self.assertEqual(pet.block_reason(),'EXCLUDED_PROCESS')
+        self.blocked.side_effect=OSError('snapshot')
+        self.assertEqual(pet.block_reason(),'PROCESS_SNAPSHOT_UNAVAILABLE')
+        pet.configure_exclusions('')
+        self.assertIsNone(pet.block_reason())
+
     def test_drag_click_open_and_right_click_stop(self):
         pet = self.pet
         pet.start('')
