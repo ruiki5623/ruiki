@@ -1,4 +1,4 @@
-# Ruiki Workspace 0.4.6 — Lab.IoT native frontend port
+# Ruiki Workspace 0.4.7 — Lab.IoT native frontend port
 
 Independent local-first frontend preview based on Ruiki R28 integration candidate
 `90075e14bb2cfd594714d54a21b82cb68b41fe3f`. It does not change the Python Core,
@@ -142,6 +142,14 @@ The script uses a synthetic four-quadrant image and does not access your files.
   short, its own menu can scroll. Mobile retains the stacked layout.
 - Browser regression checks sticky positioning while scrolling 1000/1500px
   and clicking another settings category while scrolled down.
+
+## 0.4.7 — in-place translation preview
+
+- Added a fourth interpreter mode: Thay thế văn bản. The translated sample
+  occupies the original text slot, without a separate result bubble.
+  Toggling preview OFF restores the original sample.
+- Mode is persisted with existing translation preferences. No changes to
+  source applications, screen capture, clipboard or real OCR/translation.
 
 ## Boundaries / next checkpoint
 

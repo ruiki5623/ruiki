@@ -1,6 +1,6 @@
 "use client"
 
-import { ScanText, MousePointer2, Keyboard, Languages, ArrowRight } from "lucide-react"
+import { ScanText, MousePointer2, Keyboard, Languages, ArrowRight, Replace } from "lucide-react"
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
@@ -8,7 +8,7 @@ import { Slider } from "@/components/ui/slider"
 import { cn } from "@/lib/utils"
 import { languages, translationModes, type TranslationPreferences } from "@/lib/translation-preferences"
 
-const modeIcons = { selection: MousePointer2, region: ScanText, manual: Keyboard }
+const modeIcons = { selection: MousePointer2, region: ScanText, replace: Replace, manual: Keyboard }
 
 export function TranslationSettings({ value, onChange }: {
   value: TranslationPreferences
@@ -16,6 +16,7 @@ export function TranslationSettings({ value, onChange }: {
 }) {
   const source = languages.find(l => l.id === (value.source === "auto" ? "en" : value.source))!
   const target = languages.find(l => l.id === value.target)!
+  const replacing = value.enabled && value.mode === "replace"
   const [text, setText] = useState("")
   const [status, setStatus] = useState("")
   return <Card className="ruiki-surface scroll-mt-24" id="translation-settings">
@@ -33,21 +34,22 @@ export function TranslationSettings({ value, onChange }: {
         <div className="ruiki-preview-wallpaper" data-testid="translation-wallpaper" aria-hidden="true"/>
         <div className="relative mx-auto max-w-xl space-y-3">
           <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground"><span>{translationModes.find(m=>m.id===value.mode)?.label}</span><span>Mô phỏng</span></div>
-          <div data-testid="translation-source" className={cn("rounded-lg border border-border bg-card p-4 text-sm",value.enabled&&value.mode==="region"&&"outline-2 outline-dashed outline-primary outline-offset-2")}>
-            <div className="mb-2 text-xs text-muted-foreground">{source.label}</div>
-            <span className={cn(value.enabled&&value.mode==="selection"&&"rounded bg-primary/20 px-1")}>{source.sample}</span>
+          <div data-testid="translation-source" className={cn("rounded-lg border border-border bg-card p-4 text-sm",value.enabled&&value.mode==="region"&&"outline-2 outline-dashed outline-primary outline-offset-2",replacing&&"ruiki-chat-message border-primary/40")} style={replacing?{backgroundColor:`color-mix(in srgb, var(--ruiki-chat-surface) ${value.opacity}%, transparent)`}:undefined}>
+            <div className="mb-2 text-xs text-muted-foreground">{replacing ? target.label : source.label}</div>
+            <span data-testid={replacing?"translation-replacement":"translation-original"} className={cn(value.enabled&&value.mode==="selection"&&"rounded bg-primary/20 px-1")}>{replacing?target.sample:source.sample}</span>
           </div>
-          {value.enabled&&<div className="ruiki-chat-message ml-auto max-w-sm rounded-lg border border-border p-4" style={{backgroundColor:`color-mix(in srgb, var(--ruiki-chat-surface) ${value.opacity}%, transparent)`}} data-testid="translation-result">
+          {value.enabled&&!replacing&&<div className="ruiki-chat-message ml-auto max-w-sm rounded-lg border border-border p-4" style={{backgroundColor:`color-mix(in srgb, var(--ruiki-chat-surface) ${value.opacity}%, transparent)`}} data-testid="translation-result">
             <div className="mb-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground"><Languages className="size-4 text-primary"/>{source.label}<ArrowRight className="size-3"/>{target.label}</div>
             <p className="text-sm font-medium">{target.sample}</p>
             <p className="mt-2 text-xs text-muted-foreground">Bản dịch mẫu cố định</p>
           </div>}
+          {replacing&&<p className="text-xs text-muted-foreground">Bản dịch mẫu thay tại chỗ. Không sửa văn bản của ứng dụng gốc.</p>}
           {!value.enabled&&<p className="text-xs text-muted-foreground" data-testid="translation-off">Preview đang tắt.</p>}
         </div>
       </div>
       <div className="space-y-3">
         <h3 className="text-sm font-semibold">Chế độ dịch</h3>
-        <div className="grid gap-2 xl:grid-cols-3">
+        <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
           {translationModes.map(mode=>{const Icon=modeIcons[mode.id];return <button type="button" key={mode.id} aria-pressed={value.mode===mode.id} onClick={()=>{onChange({...value,mode:mode.id});setStatus("")}} className={cn("flex min-w-0 items-start gap-3 rounded-lg border border-border p-3 text-left hover:bg-secondary",value.mode===mode.id&&"border-primary bg-primary/5")}><Icon className="mt-0.5 size-4 shrink-0 text-primary"/><span className="min-w-0"><span className="block text-sm font-medium">{mode.label}</span><span className="mt-1 block text-xs text-muted-foreground">{mode.description}</span></span></button>})}
         </div>
       </div>

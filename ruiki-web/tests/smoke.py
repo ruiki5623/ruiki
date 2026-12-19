@@ -133,6 +133,25 @@ with sync_playwright() as p:
     t_switch.click()
     assert page.get_by_test_id("translation-result").count()==0
     assert page.get_by_role("button",name="Dịch",exact=True).is_disabled()
+    # Replacement translates the mock slot itself, with no duplicate bubble.
+    page.get_by_role("button",name="Thay thế văn bản",exact=False).click()
+    original=page.get_by_test_id("translation-original")
+    original.wait_for()
+    assert original.inner_text()=="Ruikiへようこそ。"
+    original_pos=original.bounding_box()
+    t_switch.click()
+    replacement=page.get_by_test_id("translation-replacement")
+    replacement.wait_for()
+    assert replacement.inner_text()=="Ruiki에 오신 것을 환영합니다."
+    assert page.get_by_test_id("translation-result").count()==0
+    assert original.count()==0
+    assert abs(replacement.bounding_box()["x"]-original_pos["x"])<2
+    assert abs(replacement.bounding_box()["y"]-original_pos["y"])<2
+    if os.environ.get("RUIKI_SCREENSHOTS"): page.locator("#translation-settings").screenshot(path=str(Path(os.environ["RUIKI_SCREENSHOTS"])/"ruiki-translation-replacement.png"))
+    t_switch.click()
+    original.wait_for()
+    assert original.inner_text()=="Ruikiへようこそ。"
+
     page.get_by_role("slider",name="Độ mờ kính giao diện").focus()
     page.keyboard.press("End")
     page.wait_for_function("document.documentElement.style.getPropertyValue('--surface-blur-dark') === '32px'")
@@ -145,7 +164,7 @@ with sync_playwright() as p:
     page.get_by_role("button",name="Cài đặt",exact=True).click();page.get_by_role("button",name="Giao diện & Glass",exact=True).click()
     # Retained across reload: preferences don't imply a downloaded pack.
     assert page.get_by_role("switch",name="Bật hoặc tắt phiên dịch preview").get_attribute("aria-checked")=="false"
-    assert page.get_by_role("button",name="Nhập văn bản",exact=False).get_attribute("aria-pressed")=="true"
+    assert page.get_by_role("button",name="Thay thế văn bản",exact=False).get_attribute("aria-pressed")=="true"
     assert page.get_by_role("combobox",name="Ngôn ngữ nguồn").input_value()=="ja"
     assert page.get_by_role("combobox",name="Ngôn ngữ đích").input_value()=="ko"
     assert page.get_by_role("checkbox",name="Ưu tiên gói 한국어").is_checked()
@@ -241,5 +260,5 @@ with sync_playwright() as p:
     assert legacy.get_by_role("button",name="Tím",exact=True).get_attribute("aria-pressed")=="true"
     legacy.close()
     assert not errors, errors
-    print("PASS: sticky navigation during scrolling, Runtime consolidation, translation preview/settings/persistence, vertical settings, merged glass, red/purple accent tokens, legacy settings migration, chat/agent mode switching, attachment metadata preview, disabled offline mic, chat preview, navigation, light/dark, accent, wallpaper upload/persistence, glass blur, sidebar collapse/persistence, independent chat/composer colors and alpha, overlay toggle/alpha/crop/persistence, full-width slider, mobile overflow, no page errors")
+    print("PASS: sticky navigation during scrolling, Runtime consolidation, translation preview/in-place replacement/settings/persistence, vertical settings, merged glass, red/purple accent tokens, legacy settings migration, chat/agent mode switching, attachment metadata preview, disabled offline mic, chat preview, navigation, light/dark, accent, wallpaper upload/persistence, glass blur, sidebar collapse/persistence, independent chat/composer colors and alpha, overlay toggle/alpha/crop/persistence, full-width slider, mobile overflow, no page errors")
     browser.close()

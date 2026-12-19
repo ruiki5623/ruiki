@@ -11,6 +11,7 @@ export const languages = [
 export const translationModes = [
   { id: "selection", label: "Văn bản bôi đen", description: "Dịch đoạn chữ đang được chọn." },
   { id: "region", label: "Vùng màn hình", description: "Dịch chữ trong vùng màn hình được khoanh." },
+  { id: "replace", label: "Thay thế văn bản", description: "Hiển thị bản dịch ngay vị trí chữ gốc." },
   { id: "manual", label: "Nhập văn bản", description: "Nhập nội dung cần dịch trực tiếp." },
 ] as const
 
