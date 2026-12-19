@@ -36,7 +36,7 @@ không tự chạy/nâng cấp bản chính, không dừng dịch vụ ngoài.
 
 Bấm **Overlay**, kiểm tra các tên .exe gợi ý rồi bấm **Bật / Áp dụng**. Kéo để di chuyển, bấm trái mở chat, bấm phải tắt. Đóng Ruiki để kết thúc phiên. Mặc định tắt, không lưu cài đặt. Đây là linh vật 2D vẽ bằng Tk, không cần AIRI hay VRM.
 
-Trên nhánh tập trung, Windows kiểm tra danh sách tiến trình khoảng mỗi 500 ms sau khi áp dụng danh sách, kể cả khi tắt overlay. Có thể áp dụng mà không bật linh vật. Phiên sẽ đóng có kiểm soát khi tên khớp hoặc snapshot lỗi; dữ liệu RAM bị xóa, micro/hotkeys dừng và lượt đang xử lý cần kết thúc trước khi thoát. Model do Ruiki tự khởi động được dừng khi thoát; không kết thúc model ngoài do người dùng quản lý, game hay dịch vụ khác. Tên phải khớp chính xác, không phân biệt hoa thường; danh sách trống bỏ qua dò. Có độ trễ và không bảo đảm tương thích anti-cheat: hãy đóng Ruiki trước khi mở ứng dụng cấm overlay. Ngoài Windows, bản xem thử có nền đặc.
+Trên nhánh tập trung, Windows kiểm tra danh sách tiến trình khoảng mỗi 500 ms sau khi áp dụng danh sách, kể cả khi tắt overlay. Có thể áp dụng mà không bật linh vật. Khi tên khớp hoặc không đọc được danh sách, giao diện tạm ẩn, giữ phiên RAM, từ chối yêu cầu đang chờ duyệt và yêu cầu dừng tác vụ AI, micro, phím tắt. Khi danh sách an toàn và tác vụ đã dừng, giao diện tự trở lại. Cần mở lại phiên dịch bằng tay. Backend có thể vẫn chiếm VRAM. Model do Ruiki tự khởi động được dừng khi thoát; không kết thúc model ngoài do người dùng quản lý, game hay dịch vụ khác. Tên phải khớp chính xác, không phân biệt hoa thường; danh sách trống bỏ qua dò. Có độ trễ và không bảo đảm tương thích anti-cheat: hãy đóng Ruiki trước khi mở ứng dụng cấm overlay. Ngoài Windows, bản xem thử có nền đặc.
 
 ## Phiên dịch
 

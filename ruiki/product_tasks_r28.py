@@ -13,15 +13,26 @@ from .foreground_r28 import foreground_slot
 class TaskGate:
     def __init__(self):
         self._closed = Event()
+        self._paused = Event()
         self._active = Lock()
         self._local = local()
 
     def close(self):
         self._closed.set()
 
+    def pause(self):
+        self._paused.set()
+
+    def resume(self):
+        # The desktop also waits for the input boundary and audio shutdown.
+        if self._active.locked() or self._closed.is_set():
+            return False
+        self._paused.clear()
+        return True
+
     def cancelled(self):
         stop = getattr(self._local, "stop", None)
-        return self._closed.is_set() or (stop is not None and stop.is_set())
+        return self._closed.is_set() or self._paused.is_set() or (stop is not None and stop.is_set())
 
     @contextmanager
     def scope(self, stop):

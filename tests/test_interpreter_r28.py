@@ -17,6 +17,14 @@ from test_chat import Handler
 
 
 class InterpreterTests(unittest.TestCase):
+    def test_hotkey_close_does_not_rearm_poll(self):
+        ui = Mock(busy=False, events=queue.Queue())
+        ui.events.put(('hotkey', ('selection', 1)))
+        ui.begin.side_effect = lambda *args: setattr(ui, 'window', None)
+        ip.Interpreter.poll(ui)
+        ui.begin.assert_called_once()
+        ui.root.after.assert_not_called()
+
     def test_voice_gate(self):
         for s in ['Này Ruiki, dịch dùm tôi chỗ này được không?',
                   'Này Ru i ki dịch giùm mình đoạn này', 'Ruiki ơi dịch chỗ này']:

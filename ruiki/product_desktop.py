@@ -115,8 +115,12 @@ def _desktop_loop(runtime, *, smoke=False):
     ttk.Label(header,text='  R28  /  LOCAL',style='Muted.TLabel').pack(side='left')
     quiet_turn=False
 
+    paused = False
+    restore_overlay = False
+    previous_state = None
+
     def open_chat():
-        if closing:
+        if closing or paused:
             return
         if root.state() in ('withdrawn','iconic'):
             root.deiconify()
@@ -128,15 +132,32 @@ def _desktop_loop(runtime, *, smoke=False):
     overlay_button=ttk.Button(header,textvariable=companion.button,command=companion.settings)
     overlay_button.pack(side='left',padx=14)
 
+    def decline_paused_review():
+        nonlocal pending, review_preview
+        if paused and pending is not None and pending[1] == 'confirm':
+            bridge.submit(pending, 'no')
+            pending = review_preview = None
+            set_review(None)
+
     def session_allowed():
+        nonlocal paused, restore_overlay, previous_state
         if closing:
             return False
-        # Process-name policy belongs to the whole session, not to overlay visibility.
         if companion.windows and companion.block_reason() is not None:
-            close()
-            root.withdraw()
+            if not paused:
+                paused = True
+                previous_state = root.state()
+                restore_overlay = companion.enabled
+                if not runtime.model_disabled:
+                    runtime.router.gate.pause()
+                root.withdraw()
+                companion.stop()
+                if companion.editor is not None:
+                    companion.editor.withdraw()
+                interpreter.close()
+                decline_paused_review()
             return False
-        return True
+        return not paused
 
     interpreter=Interpreter(root,None if runtime.model_disabled else runtime.router.translate,
                             companion,lambda: session_allowed() and pending is not None and pending[1]=='command',
@@ -515,6 +536,9 @@ def _desktop_loop(runtime, *, smoke=False):
                     set_review(value)
                 elif kind=='input' and not closing:
                     pending=value
+                    if paused and value[1] == 'confirm':
+                        decline_paused_review()
+                        continue
                     if value[1]=='command':
                         review_preview=None
                         set_review(None)
@@ -570,6 +594,9 @@ def _desktop_loop(runtime, *, smoke=False):
                     pending=None
                     controls()
                     status.set('Phiên đã đóng')
+                    cancel_timer('policy')
+                    if paused:
+                        close()
                     if smoke and not closing:
                         smoke_error='worker ended early'
                         close()
@@ -579,7 +606,24 @@ def _desktop_loop(runtime, *, smoke=False):
             schedule('poll',50)
 
     def policy_tick():
-        if session_allowed():
+        nonlocal paused
+        if closing:
+            return
+        if paused:
+            if (companion.block_reason() is None and not interpreter.draining
+                    and pending is not None and pending[1] == 'command'
+                    and (runtime.model_disabled or runtime.router.gate.resume())):
+                paused = False
+                if previous_state != 'withdrawn':
+                    root.state(previous_state)
+                if restore_overlay:
+                    companion.start(companion.source)
+                if companion.editor is not None:
+                    companion.editor.deiconify()
+                controls()
+        else:
+            session_allowed()
+        if not closing:
             schedule('policy',500)
 
     def finish():

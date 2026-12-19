@@ -464,6 +464,9 @@ class Interpreter:
                 break
             if kind == 'hotkey':
                 self.begin(*data)
+                # A policy change in available() may close this very window.
+                if self.window is None:
+                    return
                 continue
             if kind == 'conflict':
                 self.hint.set('Không đăng ký được Ctrl+Alt+'+data+'. Phím có thể đang được dùng.')

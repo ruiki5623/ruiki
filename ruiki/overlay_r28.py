@@ -356,8 +356,8 @@ class Companion:
             ttk.Button(frame, text='+ Chọn ứng dụng…', command=add).pack(anchor='w')
             ttk.Button(frame, text='Áp dụng danh sách, không bật overlay',
                        command=apply_list).pack(anchor='w')
-            note = ('Sau khi áp dụng, phiên Ruiki sẽ yêu cầu đóng nếu ứng dụng có tên khớp đang chạy '
-                    'hoặc không đọc được tiến trình, kể cả khi overlay tắt. Phiên RAM sẽ mất. '
+            note = ('Sau khi áp dụng, Ruiki sẽ tạm dừng nếu ứng dụng có tên khớp đang chạy '
+                    'hoặc không đọc được tiến trình, kể cả khi overlay tắt. Giữ phiên RAM. Khi tiếp tục, hãy mở lại phiên dịch nếu cần. '
                     'Kiểm tra có độ trễ và chưa chứng nhận anti-cheat: hãy đóng Ruiki trước khi chơi.')
         else:
             field.configure(state='disabled')

@@ -15,6 +15,22 @@ from ruiki import raee_r28
 
 
 class TaskTests(unittest.TestCase):
+    def test_pause_cancels_active_slot_without_reviving_closed_session(self):
+        gate = TaskGate()
+        with self.assertRaisesRegex(ValueError, 'MODEL_CANCELED'):
+            with gate.slot():
+                gate.pause()
+                self.assertFalse(gate.resume())
+        with self.assertRaisesRegex(ValueError, 'MODEL_CANCELED'):
+            with gate.slot():
+                self.fail('paused admission')
+        self.assertTrue(gate.resume())
+        with gate.slot():
+            self.assertFalse(gate.cancelled())
+        gate.close()
+        self.assertFalse(gate.resume())
+        self.assertTrue(gate.cancelled())
+
     def test_scope_cancel_and_reuse(self):
         gate = TaskGate()
         token = Event()

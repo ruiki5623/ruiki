@@ -53,11 +53,13 @@ class ProductUITests(TestCase):
                 self.assertEqual(events[i-1][0],'approval')
 
     @skipUnless(os.environ.get('RUIKI_UI_SMOKE')=='1','display smoke explicitly enabled')
-    def test_excluded_process_closes_session_even_with_overlay_off(self):
+    def test_exclusion_preserves_session_even_with_overlay_off(self):
         from ruiki.overlay_r28 import Companion
         runtime=ProductRuntime(no_model=True)
         original=Companion.__init__
         emergency=[]
+        states=[]
+        runtime.session.remember("fixture", "retained")
         def initialize(pet,root,open_chat):
             original(pet,root,open_chat,check=lambda names: 'fixture.exe' in names)
             pet.windows=True  # synthetic Windows policy; no native window or process accessed
@@ -67,13 +69,24 @@ class ProductUITests(TestCase):
             def fallback():
                 emergency.append(True)
                 root.tk.call(root.protocol('WM_DELETE_WINDOW'))
+            def observe():
+                if not states and root.state() == 'withdrawn':
+                    states.append(list(runtime.session.history))
+                    pet.configure_exclusions('')
+                elif states and root.state() != 'withdrawn':
+                    states.append(list(runtime.session.history))
+                    root.tk.call(root.protocol('WM_DELETE_WINDOW'))
+                    return
+                root.after(50, observe)
             root.after(100,arm)
+            root.after(250,observe)
             timer = root.after(4000, fallback)
             root.bind('<Destroy>', lambda event: root.after_cancel(timer)
                       if event.widget is root else None, add='+')
         with mock.patch.object(Companion,'__init__',initialize):
             run_desktop(runtime)
-        self.assertFalse(emergency,'session did not close on excluded process')
+        self.assertFalse(emergency, 'pause or resume timed out')
+        self.assertEqual(states, [[['fixture', 'retained']]] * 2)
         self.assertEqual(runtime.session.knowledge.facts(),[])
 
     @skipUnless(os.environ.get('RUIKI_UI_SMOKE')=='1','display smoke explicitly enabled')
