@@ -446,3 +446,20 @@ R003 Superpowers, R008 Taste Skill, R234 Scientific Agent Skills and R235 Diagra
 | G06 — UI | R008/R235/R260 vs current UI baseline | Separate presentation from semantic correctness; reduced-motion support; no Core dependency | Layout correctness, render time, CPU/RAM, accessibility |
 
 License entries are upstream metadata/README indicators, not legal clearance. Review actual license files at pinned revisions, selected code, transitive dependencies, Windows compatibility and resource measurements before any adoption. AGPL-3.0 OpenViking is a study-only reference pending license review; do not copy or install it. Upstream token/cost claims are not Ruiki benchmark results. No runtime execution, installation, baseline alteration, policy change, holdout access or automatic promotion in this registration.
+
+
+## 14 — Emotion, personality & Neuro-sama-inspired VTuber research (new leads, 2026-12-20)
+
+These seven entries are **research leads only (E0 / pending upstream verification)**. Repository URLs were nominated during discussion; names, current maintenance, actual source, licenses, transitive dependencies, Windows support, privacy, and VRAM costs require verification at pinned revisions. No code copied, dependency approved, software installed, or runtime capability claimed. Neuro-sama-inspired projects are community recreations, not Vedal's official Neuro-sama source. The emotion policy must remain separate from authorization and safety controls.
+
+| ID | Repository | Research hypothesis | Status |
+|---|---|---|---|
+| R261 | [pioneerjeff-labs/emotion-engine](https://github.com/pioneerjeff-labs/emotion-engine) | PAD, affective memory, decay; investigate Python API | E0 — pending verification; study only |
+| R262 | [NotProniss/mood-engine](https://github.com/NotProniss/mood-engine) | Offline mood state and event rules; investigate agent adapter | E0 — pending verification; study only |
+| R263 | [n-yokomachi/affectus](https://github.com/n-yokomachi/affectus) | Plutchik-style affect dimensions and decay; inspect platform support | E0 — pending verification; study only |
+| R264 | [chuchuyei/SentiCore](https://github.com/chuchuyei/SentiCore) | High-dimensional affect/personality dynamics; inspect copyleft obligations | E0 — pending verification; study only |
+| R265 | [moeru-ai/airi](https://github.com/moeru-ai/airi) | Neuro-sama-inspired multimodal avatar/voice architecture | E0 — pending verification; study only |
+| R266 | [kimjammer/Neuro](https://github.com/kimjammer/Neuro) | Community Neuro-sama recreation; voice, memory and stream pipeline | E0 — pending verification; study only |
+| R267 | [HRNPH/AIwaifu](https://github.com/HRNPH/AIwaifu) | Neuro-sama-inspired AI VTuber architecture; inspect GPL obligations | E0 — pending verification; study only |
+
+Next gate: validate canonical repository identity and license files, pin upstream commit, inspect dependencies/security and Windows/local inference compatibility, then run isolated synthetic tests before any adoption.
