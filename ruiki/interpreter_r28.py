@@ -43,6 +43,23 @@ def checked_text(text):
     return text.strip()
 
 
+def offline_vi(action, data, stop):
+    from .product_tasks_r28 import run_owned_worker
+    try:
+        result = run_owned_worker(
+            [sys.executable, '-B', '-m', 'ruiki.offline_vi_r28', action],
+            data, 50 if action == 'speak' else 20,
+            cancelled=stop.is_set, deadline_code='TIMEOUT',
+            cwd=Path(__file__).resolve().parents[1])
+    except ValueError as exc:
+        if str(exc) == 'MODEL_CANCELED':
+            raise ValueError('CANCEL') from exc
+        raise
+    if result.returncode:
+        raise ValueError('VOICE' if action == 'speak' else 'OCR')
+    return checked_text(result.stdout.decode('utf-8'))
+
+
 def native(action, language, stop, text='', window=0):
     """Constant PowerShell source. Data travels through stdin, never command syntax."""
     if sys.platform != 'win32' or action not in ('selection', 'region', 'listen', 'speak', 'inventory'):
@@ -53,7 +70,8 @@ def native(action, language, stop, text='', window=0):
         raise ValueError('CANCEL')
     exe = Path(os.environ['SystemRoot']) / 'System32/WindowsPowerShell/v1.0/powershell.exe'
     script = Path(__file__).with_name('interpreter_windows.ps1').read_text(encoding='utf-8')
-    data = json.dumps(dict(action=action, language=language, text=text, window=window)).encode('ascii')
+    offline = bool(language == 'vi-VN' and action == 'region' and os.environ.get('RUIKI_TESSDATA_VI'))
+    data = json.dumps(dict(offline=offline, action=action, language=language, text=text, window=window)).encode('ascii')
     until = time.monotonic() + {'selection': 7, 'region': 60, 'listen': 16, 'speak': 50, 'inventory': 20}[action]
     with subprocess.Popen([str(exe), '-NoProfile', '-NoLogo', '-NonInteractive', '-STA',
                            '-Command', script], shell=False, creationflags=subprocess.CREATE_NO_WINDOW,
@@ -68,6 +86,11 @@ def native(action, language, stop, text='', window=0):
                 break
             except subprocess.TimeoutExpired:
                 data = None
+    if (proc.returncode == 6 and action == 'speak' and language == 'vi-VN'
+            and os.environ.get('RUIKI_ESPEAK_VI') == '1'):
+        return offline_vi(action, checked_text(text).encode('utf-8'), stop)
+    if offline and not proc.returncode and raw.startswith(b'\x89PNG\r\n\x1a\n'):
+        return offline_vi(action, raw, stop)
     if proc.returncode:
         raise ValueError({2: 'CANCEL', 3: 'SELECTION', 4: 'OCR', 5: 'MIC',
                           6: 'VOICE', 7: 'LIMIT'}.get(proc.returncode, 'NATIVE'))

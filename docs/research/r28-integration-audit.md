@@ -60,3 +60,13 @@ No percentage or release assessment; see dev/README.md.
   GPU resource shortage; rollback without overwriting baseline.
 - Real target machine metrics, model quality/holdout and RAEE idle checks remain pending.
 - Do not promote, merge main, deploy or claim production readiness without evidence.
+
+## Target run after 00fb94c
+
+Windows 11 build 26300, Python 3.13.18, i7-10700, 51,474,604,032 bytes physical RAM, RTX 3060 8192 MiB. Native WCE observed Tk, FTS5, UIA and English OCR/STT/TTS only. Sandbox obscured speech inventory, blocked loopback and failed temporary replacement with WinError 650. Native run with crypto and Tk enabled ran 531 tests in 35.768s, 530 passed, non-Windows fallback skipped. WCE tests 7 passed. UI fixtures release Tk references on their owner thread. Logs checked for unraisable exceptions.
+
+Verified baseline via installed receipt, 60.36s through health including checks. Three direct requests took 865/184/289ms and generated 60.15/57.71/57.36 tokens/s. First unaccented Vietnamese arithmetic prompt produced an irrelevant response. Server working set 3659919360 to 3873574912 bytes, CPU 15.875 to 16.3125 cumulative seconds, GPU total used 4367 MiB. Insufficient for leak or quality acceptance.
+
+RAEE short idle run reached REVIEW_REQUIRED after two queue attempts. Promotion prohibited. Native snapshot matched python.exe and rejected absent fixture. Exclusion closes the session. Resume and physical disconnects unverified.
+
+Optional lab packages tesserocr 2.13.0, Pillow 13.0.0, espeakng-loader 0.2.4, sounddevice 0.5.6, vosk 0.3.41, cryptography 51.0.1. Vietnamese OCR fixture passed with tessdata_fast vie SHA256 79df64caf7bcfb2a27df5042ecb6121e196eada34da774956995747636d5bfa1. Audio stream accepted Vietnamese synthesis. No acoustic verification, live region selection, Vietnamese STT, installer rollback or sustained endurance acceptance. NOT READY.

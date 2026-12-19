@@ -88,7 +88,7 @@ try {
     $null = [Windows.Globalization.Language,Windows.Globalization,ContentType=WindowsRuntime]
     $lang = [Windows.Globalization.Language]::new($language)
     $ocr = [Windows.Media.Ocr.OcrEngine]::TryCreateFromLanguage($lang)
-    if (!$ocr) { exit 4 }
+    if (!$ocr -and !$r.offline) { exit 4 }
 
     # Select in the same coordinate system used for CopyFromScreen.
     $bounds = [Windows.Forms.SystemInformation]::VirtualScreen
@@ -140,6 +140,12 @@ try {
     $graphics.CopyFromScreen(($bounds.Left+$box.Left),($bounds.Top+$box.Top),0,0,$box.Size)
     $memory = [IO.MemoryStream]::new()
     $bitmap.Save($memory,[Drawing.Imaging.ImageFormat]::Png)
+    if (!$ocr -and $r.offline) {
+        $output = [Console]::OpenStandardOutput()
+        $output.Write($memory.GetBuffer(), 0, [int]$memory.Length)
+        $output.Flush()
+        exit 0
+    }
     $memory.Position = 0
     $stream = [IO.WindowsRuntimeStreamExtensions]::AsRandomAccessStream($memory)
     $decoder = Wait-Result ([Windows.Graphics.Imaging.BitmapDecoder]::CreateAsync($stream)) ([Windows.Graphics.Imaging.BitmapDecoder])

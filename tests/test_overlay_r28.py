@@ -56,6 +56,11 @@ class OverlayTests(unittest.TestCase):
 
 @unittest.skipUnless(os.environ.get('RUIKI_UI_SMOKE') == '1', 'Tk display required')
 class OverlayDesktopTests(unittest.TestCase):
+    def release_tk(self):
+        import gc
+        self.pet = self.root = None
+        gc.collect()
+
     def setUp(self):
         import tkinter as tk
         self.root = tk.Tk()
@@ -64,6 +69,7 @@ class OverlayDesktopTests(unittest.TestCase):
         self.blocked = Mock(return_value=False)
         self.pet = Companion(self.root, self.open, check=self.blocked)
         self.root.update()
+        self.addCleanup(self.release_tk)
         self.addCleanup(self.root.destroy)
         self.addCleanup(self.pet.close)
 

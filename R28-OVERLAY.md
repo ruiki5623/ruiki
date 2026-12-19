@@ -63,3 +63,7 @@ Chưa nghiệm thu độ trong suốt, thứ tự cửa sổ, hotkey, nhận d�
 Hội thoại bằng giọng nói dùng chung lịch sử RAM với chat khi giao diện đang chờ lệnh. Nội dung nhận dạng không thể xác nhận hành động. /reset trong chat xóa lịch sử chung. Bản dịch riêng không ghi vào lịch sử. Câu trả lời hợp lệ được lưu trước khi phát âm, kể cả khi loa lỗi.
 
 Kiểm thử Python 3.13.18 với RUIKI_UI_SMOKE=1 chạy 529 test, 21 SKIP. Đã kiểm tra log sau khi sửa vòng đời biến Tk và hủy bộ hẹn giờ thử nghiệm. Kiểm tra lịch sử dùng phản hồi giả lập. Chưa nghiệm thu micro và loa thật.
+
+## Tiếng Việt offline tùy chọn
+
+Chỉ dùng gói đã kiểm tra trong môi trường Python riêng. Không tải từ ứng dụng. Khi Windows thiếu OCR vi-VN, đặt RUIKI_TESSDATA_VI là đường dẫn tuyệt đối đến thư mục chứa vie.traineddata của tessdata_fast. Cần tesserocr và Pillow. Vùng đã chọn đi qua pipe dạng PNG trong RAM. Khi SAPI báo lỗi giọng vi-VN, đặt RUIKI_ESPEAK_VI=1 để dùng espeakng-loader và sounddevice. STT cần vosk, sounddevice và RUIKI_VOSK_VI trỏ đến thư mục model đã có. Cài thư viện không đồng nghĩa có model. Không đóng gói các thư viện hoặc dữ liệu thử vào bản phát hành.

@@ -146,6 +146,8 @@ class InterpreterTests(unittest.TestCase):
     def test_close_and_reopen_waits_for_worker(self):
         import tkinter as tk
         root = tk.Tk()
+        import gc
+        self.addCleanup(gc.collect)
         self.addCleanup(root.destroy)
         pet = Companion(root,Mock(),check=Mock(return_value=False))
         self.addCleanup(pet.close)
@@ -186,6 +188,8 @@ class InterpreterTests(unittest.TestCase):
     def test_selected_fragment_caption_hide(self):
         import tkinter as tk
         root=tk.Tk()
+        import gc
+        self.addCleanup(gc.collect)
         self.addCleanup(root.destroy)
         blocked=Mock(return_value=False)
         pet=Companion(root,Mock(),check=blocked)
