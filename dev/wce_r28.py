@@ -1,5 +1,6 @@
 """Development-only Windows compatibility evidence; never launches Ruiki."""
 import argparse
+from contextlib import closing
 import importlib.util
 import json
 import os
@@ -44,7 +45,7 @@ try {
 
 def fts5():
     try:
-        with sqlite3.connect(":memory:") as db:
+        with closing(sqlite3.connect(":memory:")) as db:
             db.execute("CREATE VIRTUAL TABLE test USING fts5(body)")
             db.execute("INSERT INTO test VALUES ('ruiki')")
             return db.execute("SELECT count(*) FROM test WHERE test MATCH 'ruiki'").fetchone()[0] == 1

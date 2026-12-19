@@ -53,3 +53,20 @@ class WCETests(unittest.TestCase):
 
 if __name__=="__main__":
     unittest.main()
+
+
+class DatabaseLifetimeTests(unittest.TestCase):
+    def test_probe_closes_database_even_on_error(self):
+        from unittest.mock import patch
+        from dev import wce_r28
+        import sqlite3
+
+        for fail in (False, True):
+            with self.subTest(fail=fail), patch.object(wce_r28.sqlite3, "connect") as connect:
+                db = connect.return_value
+                if fail:
+                    db.execute.side_effect = sqlite3.OperationalError("FTS5 unavailable")
+                else:
+                    db.execute.return_value.fetchone.return_value = (1,)
+                self.assertEqual(wce_r28.fts5(), not fail)
+                db.close.assert_called_once_with()

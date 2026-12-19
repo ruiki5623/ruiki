@@ -2,6 +2,10 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
+from types import SimpleNamespace
+from unittest.mock import patch
+
+from ruiki import raee_r28
 
 from ruiki.raee_r28 import eligible, review, write_latest, SCHEMA
 
@@ -70,6 +74,39 @@ class ReportTests(unittest.TestCase):
             write_latest(path, {"schema": SCHEMA, "status": "second"})
             self.assertEqual(json.loads(path.read_text())["status"], "second")
             self.assertEqual(list(Path(folder).iterdir()), [path])
+
+
+class SupervisorTests(unittest.TestCase):
+    def test_spent_session_budget_prevents_worker_start(self):
+        with TemporaryDirectory() as folder:
+            args = SimpleNamespace(output_dir=Path(folder), min_free_disk_mib=1)
+            with patch.object(raee_r28.mp, "get_context") as context:
+                result = raee_r28.run_worker(None, args, session_end=0)
+            self.assertEqual(result["status"], "CANCELED_DEADLINE")
+            context.assert_not_called()
+
+    def test_insufficient_worker_temp_volume_blocks_execution(self):
+        with TemporaryDirectory() as folder:
+            args = SimpleNamespace(output_dir=Path(folder), min_free_disk_mib=1)
+            with patch.object(raee_r28.shutil, "disk_usage", side_effect=[
+                    SimpleNamespace(free=2 * 1024**2), SimpleNamespace(free=0)]):
+                self.assertEqual(raee_r28.stop_reason(args, float("inf")), "CANCELED_DISK")
+
+    def test_stop_marker_and_ctrl_c_save_report_and_release_lock(self):
+        for marker in (True, False):
+            with self.subTest(marker=marker), TemporaryDirectory() as folder:
+                output = Path(folder)
+                if marker:
+                    (output / "raee.stop").touch()
+                platform = SimpleNamespace(**{**vars(raee_r28.os), "name": "nt"})
+                with patch.object(raee_r28, "WindowsMonitor") as monitor, \
+                        patch.object(raee_r28, "os", platform):
+                    monitor.return_value.sample.side_effect = KeyboardInterrupt
+                    self.assertEqual(raee_r28.main(["--output-dir", folder]), 130)
+                report = json.loads((output / "raee-latest.json").read_text())
+                self.assertEqual(report["status"], "STOPPED_BY_OWNER")
+                self.assertFalse((output / "raee.lock").exists())
+                self.assertEqual((output / "raee.stop").exists(), marker)
 
 
 if __name__ == "__main__":

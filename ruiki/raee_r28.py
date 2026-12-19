@@ -4,38 +4,96 @@ No generated code, model calls, network, promotion, or live workspace access.
 Run explicitly; one experiment per invocation, then exit.
 """
 import argparse
+from collections import Counter
 import ctypes
 from ctypes import wintypes
 import json
 import math
+from .foreground_r28 import foreground_busy
 import multiprocessing as mp
 import os
 from pathlib import Path
 import sys
+import subprocess
+import shutil
 import tempfile
 import time
-from .foreground_r28 import foreground_busy
 
 SCHEMA = "ruiki.raee.01"
 MAX_REPORT_BYTES = 512 * 1024
 MAX_RUN_SECONDS = 120
 POLL_SECONDS = 1.0
+MIN_FREE_DISK_MIB = 512
 
 
-def eligible(idle_seconds, cpu_percent, available_bytes, *, idle_minutes=15,
-             cpu_limit=60):
-    """Admission only; missing/invalid telemetry fails closed."""
-    return (all(type(x) in (int, float) and math.isfinite(x)
-                for x in (idle_seconds, cpu_percent, available_bytes))
-            and idle_seconds >= idle_minutes * 60
-            and 0 <= cpu_percent <= cpu_limit
-            and available_bytes >= 2 * 1024**3)
+def admission_reasons(idle_seconds, cpu_percent, available_bytes, *, idle_minutes=15,
+                      cpu_limit=60):
+    reasons = []
+    for name, value, valid, sufficient in (
+        ("idle", idle_seconds, lambda x: x >= 0, lambda x: x >= idle_minutes * 60),
+        ("cpu", cpu_percent, lambda x: 0 <= x <= 100, lambda x: x <= cpu_limit),
+        ("ram", available_bytes, lambda x: x >= 0, lambda x: x >= 2 * 1024**3),
+    ):
+        if type(value) not in (int, float) or not math.isfinite(value) or not valid(value):
+            reasons.append(name + "_unavailable")
+        elif not sufficient(value):
+            reasons.append(name + "_threshold")
+    return reasons
+
+
+def gpu_sample():
+    executable = Path(os.environ["SystemRoot"]) / "System32" / "nvidia-smi.exe"
+    data = subprocess.run(
+        [str(executable), "--query-gpu=temperature.gpu,memory.free",
+         "--format=csv,noheader,nounits"], capture_output=True, text=True,
+        encoding="ascii", timeout=3, check=True, creationflags=subprocess.CREATE_NO_WINDOW)
+    rows = [tuple(map(int, line.split(","))) for line in data.stdout.splitlines() if line.strip()]
+    if not rows or any(len(row) != 2 or not 0 <= row[0] <= 150 or row[1] < 0 for row in rows):
+        raise ValueError("INVALID_GPU_TELEMETRY")
+    return max(row[0] for row in rows), min(row[1] for row in rows)
+
+
+def eligible(idle_seconds, cpu_percent, available_bytes, *, idle_minutes=15, cpu_limit=60):
+    return not admission_reasons(idle_seconds, cpu_percent, available_bytes,
+                                 idle_minutes=idle_minutes, cpu_limit=cpu_limit)
 
 
 def admitted(monitor, args):
-    return (not foreground_busy() and
-            eligible(*monitor.sample(), idle_minutes=args.idle_minutes,
-                     cpu_limit=args.cpu_percent))
+    return not observe_admission(monitor, args, new_diagnostics())
+
+
+def observe_admission(monitor, args, diagnostics):
+    if foreground_busy():
+        diagnostics["reasons"]["foreground_busy"] += 1
+        return ["foreground_busy"]
+    try:
+        sample = monitor.sample()
+    except OSError:
+        diagnostics["sample_failures"] += 1
+        diagnostics["reasons"]["system_telemetry_unavailable"] += 1
+        return ["system_telemetry_unavailable"]
+    diagnostics["samples"] += 1
+    reasons = admission_reasons(*sample, idle_minutes=args.idle_minutes,
+                                cpu_limit=args.cpu_percent)
+    values = dict(zip(("idle_seconds", "cpu_percent", "available_ram_bytes"), sample))
+    if getattr(args, "gpu_max_temp_c", None) is not None:
+        try:
+            temperature, free_mib = gpu_sample()
+        except (OSError, ValueError, KeyError, subprocess.SubprocessError):
+            reasons.append("gpu_telemetry_unavailable")
+        else:
+            values.update(gpu_max_temperature_c=temperature, gpu_min_free_vram_mib=free_mib)
+            if temperature > args.gpu_max_temp_c:
+                reasons.append("gpu_temperature_threshold")
+            if free_mib < args.vram_gb * 1024:
+                reasons.append("gpu_vram_threshold")
+    diagnostics["reasons"].update(reasons)
+    for key, value in values.items():
+        if type(value) in (int, float) and math.isfinite(value):
+            extremes = diagnostics["extrema"].setdefault(key, {"min": value, "max": value})
+            extremes["min"] = min(extremes["min"], value)
+            extremes["max"] = max(extremes["max"], value)
+    return reasons
 
 
 def review(batch, profile):
@@ -142,17 +200,26 @@ class WindowsMonitor:
         return info.WorkingSetSize
 
 
-def _worker(sender):
+def _worker(sender, task, gate):
     try:
+        if gate is not None and not gate.wait(MAX_RUN_SECONDS):
+            return
         kernel = ctypes.WinDLL("kernel32", use_last_error=True)
         kernel.GetCurrentProcess.restype = wintypes.HANDLE
         kernel.SetPriorityClass.argtypes = [wintypes.HANDLE, wintypes.DWORD]
         if not kernel.SetPriorityClass(kernel.GetCurrentProcess(), 0x00004000):
             raise OSError("PRIORITY_UNAVAILABLE")
         from .goal_review_r27 import batch_experiment, profile_snapshot
-        batch = batch_experiment()
-        profile = profile_snapshot(samples=20)
-        report = {"batch": batch, "profile": profile, "proposal": review(batch, profile)}
+        if task == "batch":
+            report = {"batch": batch_experiment()}
+        elif task == "profile":
+            report = {"profile": profile_snapshot(samples=20)}
+        elif task == "combined":
+            batch = batch_experiment()
+            profile = profile_snapshot(samples=20)
+            report = {"batch": batch, "profile": profile, "proposal": review(batch, profile)}
+        else:
+            raise ValueError("UNKNOWN_TASK")
         payload = json.dumps(report, allow_nan=False).encode("utf-8")
         if len(payload) > MAX_REPORT_BYTES:
             raise ValueError("REPORT_LIMIT")
@@ -163,42 +230,81 @@ def _worker(sender):
         sender.close()
 
 
-def run_worker(monitor, args):
+def stop_reason(args, end):
+    if (args.output_dir / "raee.stop").exists():
+        return "STOPPED_BY_OWNER"
+    if time.monotonic() >= end:
+        return "CANCELED_DEADLINE"
+    minimum = args.min_free_disk_mib * 1024**2
+    try:
+        if any(shutil.disk_usage(path).free < minimum
+               for path in (args.output_dir, tempfile.gettempdir())):
+            return "CANCELED_DISK"
+    except OSError:
+        return "CANCELED_DISK_TELEMETRY"
+    return None
+
+
+def run_worker(monitor, args, session_end, task="combined", diagnostics=None):
+    if diagnostics is None:
+        diagnostics = new_diagnostics()
+    deadline = min(session_end, time.monotonic() + MAX_RUN_SECONDS)
+    if reason := stop_reason(args, deadline):
+        return {"status": reason}
     ctx = mp.get_context("spawn")
     receiver, sender = ctx.Pipe(duplex=False)
-    process = ctx.Process(target=_worker, args=(sender,), daemon=True)
+    gate = ctx.Event() if task != "combined" else None
+    process = ctx.Process(target=_worker, args=(sender, task, gate), daemon=True)
     started = False
+    job = None
     try:
+        if gate is not None:
+            from .raee_job_r28 import WorkerJob
+            try:
+                job = WorkerJob(args.cpu_percent, args.ram_gb * 1024**3)
+            except OSError as exc:
+                return {"status": "CANCELED_JOB_OBJECT", "winerror": exc.winerror}
         process.start()
         started = True
         sender.close()
-        deadline = time.monotonic() + MAX_RUN_SECONDS
+        if job is not None:
+            try:
+                job.assign(process.sentinel)
+            except OSError as exc:
+                return {"status": "CANCELED_JOB_OBJECT", "winerror": exc.winerror}
+            gate.set()
         peak_sample = 0
-        while time.monotonic() < deadline:
-            if not admitted(monitor,args):
-                return {"status": "CANCELED_RESOURCE_OR_ACTIVITY"}
+        while True:
+            if reason := stop_reason(args, deadline):
+                return {"status": reason}
+            if reasons := observe_admission(monitor, args, diagnostics):
+                return {"status": "CANCELED_RESOURCE_OR_ACTIVITY", "reasons": reasons}
             if process.is_alive():
                 working = monitor.worker_bytes(process.sentinel)
                 peak_sample = max(peak_sample, working)
                 if working > args.ram_gb * 1024**3:
                     return {"status": "CANCELED_MEMORY"}
-            if receiver.poll(POLL_SECONDS):
+            remaining = max(0, deadline - time.monotonic())
+            if receiver.poll(min(POLL_SECONDS, remaining)):
                 payload = receiver.recv_bytes(MAX_REPORT_BYTES)
                 result = json.loads(payload)
-                if not admitted(monitor,args):
-                    return {"status": "CANCELED_RESOURCE_OR_ACTIVITY"}
+                if reason := stop_reason(args, deadline):
+                    return {"status": reason}
+                if reasons := observe_admission(monitor, args, diagnostics):
+                    return {"status": "CANCELED_RESOURCE_OR_ACTIVITY", "reasons": reasons}
                 if "error" in result:
                     return {"status": "WORKER_FAILED", "error": result["error"]}
                 return {"status": "REVIEW_REQUIRED", "worker_peak_sample_bytes": peak_sample,
-                        "evidence": result}
+                        "evidence": result, "os_job_limits_applied": job is not None}
             if not process.is_alive():
                 return {"status": "WORKER_EXITED"}
-        return {"status": "CANCELED_DEADLINE"}
     except (OSError, EOFError, ValueError):
         return {"status": "WORKER_OR_TELEMETRY_FAILED"}
     finally:
         receiver.close()
         sender.close()
+        if job is not None:
+            job.close()
         if started:
             if process.is_alive():
                 process.terminate()
@@ -211,7 +317,7 @@ def run_worker(monitor, args):
                 process.close()
 
 
-def write_latest(path, report):
+def write_latest(path, report, *, schema=SCHEMA):
     """Replace only a recognized RAEE report in a trusted existing directory."""
     if path.is_symlink() or not path.parent.is_dir():
         raise ValueError("INVALID_REPORT_PATH")
@@ -220,7 +326,7 @@ def write_latest(path, report):
             raise ValueError("UNKNOWN_REPORT")
         with path.open(encoding="utf-8") as source:
             old = json.load(source)
-        if not isinstance(old, dict) or old.get("schema") != SCHEMA:
+        if not isinstance(old, dict) or old.get("schema") != schema:
             raise ValueError("UNKNOWN_REPORT")
     payload = json.dumps(report, ensure_ascii=True, allow_nan=False, indent=2)
     if len(payload.encode("utf-8")) > MAX_REPORT_BYTES:
@@ -239,6 +345,10 @@ def write_latest(path, report):
             temp.unlink()
 
 
+def new_diagnostics():
+    return {"samples": 0, "sample_failures": 0, "reasons": Counter(), "extrema": {}}
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output-dir", required=True, type=Path)
@@ -247,7 +357,19 @@ def main(argv=None):
     parser.add_argument("--ram-gb", type=int, choices=range(1, 33), default=22)
     parser.add_argument("--vram-gb", type=int, choices=range(0, 9), default=6)
     parser.add_argument("--watch-minutes", type=int, choices=range(1, 481), default=480)
+    parser.add_argument("--min-free-disk-mib", type=int, default=MIN_FREE_DISK_MIB)
+    parser.add_argument("--gpu-max-temp-c", type=int, choices=range(40, 96),
+                        help="require NVIDIA telemetry, thermal ceiling, and VRAM headroom")
+    parser.add_argument("--queue", action="store_true", help="run or resume the fixed synthetic task registry")
+    parser.add_argument("--retry-budget", type=int, choices=range(3), default=1)
+    parser.add_argument("--short-session", action="store_true",
+                        help="use a two-minute session and one-minute native idle gate")
     args = parser.parse_args(argv)
+    if args.short_session:
+        args.idle_minutes = 1
+        args.watch_minutes = 2
+    if args.min_free_disk_mib < 1:
+        parser.error("--min-free-disk-mib must be positive")
     if os.name != "nt":
         parser.error("Windows interactive session required")
     if not args.output_dir.is_dir() or args.output_dir.is_symlink():
@@ -260,26 +382,49 @@ def main(argv=None):
         parser.error("RAEE already running or stale lock; inspect before removing")
     os.close(fd)
     try:
-        monitor = WindowsMonitor()
         end = time.monotonic() + args.watch_minutes * 60
         outcome = {"status": "NO_IDLE_WINDOW"}
-        while time.monotonic() < end:
-            if admitted(monitor,args):
-                outcome = run_worker(monitor, args)
-                break
-            time.sleep(POLL_SECONDS)
+        diagnostics = new_diagnostics()
+        try:
+            monitor = WindowsMonitor()
+            while time.monotonic() < end:
+                if reason := stop_reason(args, end):
+                    if reason != "CANCELED_DEADLINE":
+                        outcome = {"status": reason}
+                        diagnostics["reasons"][reason] += 1
+                    break
+                reasons = observe_admission(monitor, args, diagnostics)
+                if reasons == ["system_telemetry_unavailable"]:
+                    outcome = {"status": "SUPERVISOR_FAILED", "error": reasons[0]}
+                    break
+                if not reasons:
+                    if args.queue:
+                        from .raee_queue_r28 import run_queue
+                        outcome = run_queue(monitor, args, end, diagnostics)
+                    else:
+                        outcome = run_worker(monitor, args, end, diagnostics=diagnostics)
+                    break
+                time.sleep(min(POLL_SECONDS, max(0, end - time.monotonic())))
+        except KeyboardInterrupt:
+            outcome = {"status": "STOPPED_BY_OWNER"}
+        except (OSError, ValueError, RuntimeError) as exc:
+            outcome = {"status": "SUPERVISOR_FAILED", "error": type(exc).__name__}
         report = {"schema": SCHEMA, "timestamp_unix": int(time.time()),
                   "policy": {"idle_minutes": args.idle_minutes,
                              "cpu_admission_percent": args.cpu_percent,
                              "ram_sample_budget_gb": args.ram_gb,
                              "vram_requested_gb": args.vram_gb,
-                             "gpu_used": False, "foreground_signal": "WINDOWS_SESSION_MUTEX",
-                             "thermal_gate": "NOT_IMPLEMENTED",
-                             "hard_resource_cap": False,
+                             "session_budget_minutes": args.watch_minutes,
+                             "minimum_free_disk_mib": args.min_free_disk_mib,
+                             "gpu_used": False, "gpu_max_temperature_c": args.gpu_max_temp_c,
+                             "job_limits_required_for_queue": args.queue,
                              "promotion": "NOT_AUTHORIZED"},
+                  "admission_diagnostics": diagnostics,
                   **outcome}
         write_latest(path, report)
         print(report["status"], flush=True)
+        if outcome["status"] == "STOPPED_BY_OWNER":
+            return 130
         return 0 if outcome["status"] == "REVIEW_REQUIRED" else 2
     except KeyboardInterrupt:
         print("STOPPED_BY_OWNER", flush=True)
