@@ -139,6 +139,22 @@ def probe(*, gui=False, native=False, resources=False):
     return result
 
 
+def architecture(value):
+    if type(value) is not str or not value.strip():
+        return None
+    name = value.casefold().strip()
+    return {"amd64":"x86_64","x64":"x86_64","aarch64":"arm64"}.get(name,name)
+
+
+def python_family(value):
+    if type(value) is not str:
+        return None
+    parts = value.split(".")
+    if len(parts) < 2 or not all(p.isdecimal() for p in parts[:2]):
+        return None
+    return ".".join(parts[:2])
+
+
 def compare(source, target, *, language="vi-VN"):
     if source.get("schema") != SCHEMA or target.get("schema") != SCHEMA or language not in LANG:
         raise ValueError("WCE_SCHEMA_OR_LANGUAGE")
@@ -195,9 +211,12 @@ def compare(source, target, *, language="vi-VN"):
         row("owned_gpu_model","INCOMPATIBLE","Below pinned launcher's minimum observed headroom.")
     else:
         row("owned_gpu_model","CONDITIONAL","Minimum headroom observed; hashes, actual offload, model quality and throughput not verified.")
+    sa, ta = architecture(source.get("architecture")), architecture(target.get("architecture"))
+    sp, tp = python_family(source.get("python")), python_family(target.get("python"))
     return {"schema":SCHEMA,"scope":"DEVELOPMENT_ONLY","acceptance":"NOT_ASSESSED",
             "comparison":{"system_match":source.get("system")==target.get("system"),
-                          "architecture_match":bool(source.get("architecture")) and source.get("architecture")==target.get("architecture"),
+                          "architecture_match":sa is not None and sa==ta,
+                          "python_family_match":sp is not None and sp==tp,
                           "python_match":bool(source.get("python")) and source.get("python")==target.get("python"),
                           "tk_match":bool(source.get("tk")) and source.get("tk")==target.get("tk")},
             "target_language":language,"findings":findings}

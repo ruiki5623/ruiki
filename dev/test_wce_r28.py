@@ -19,6 +19,17 @@ class WCETests(unittest.TestCase):
         self.assertEqual(finding["hotkeys"]["status"],"CONDITIONAL")
         self.assertEqual(finding["ocr"]["status"],"INCOMPATIBLE")
         self.assertTrue(all(not r["workflow_verified"] for r in finding.values()))
+    def test_architecture_alias_and_python_patch_distinction(self):
+        self.source["architecture"]="x86_64"
+        self.target["architecture"]="AMD64"
+        self.target["python"]="3.13.17"
+        result=compare(self.source,self.target)["comparison"]
+        self.assertTrue(result["architecture_match"])
+        self.assertTrue(result["python_family_match"])
+        self.assertFalse(result["python_match"])
+        self.source.pop("architecture")
+        self.assertFalse(compare(self.source,self.target)["comparison"]["architecture_match"])
+
     def test_missing_telemetry_not_pass(self):
         self.target["free_vram_bytes"]=None
         self.target["uia"]=None

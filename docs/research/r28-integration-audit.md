@@ -15,25 +15,27 @@ synchronized separately; never recreate missing evidence.
 - Commit 5cf6addd636305e47317a18a172c1c37a13a1609: interpreter lifecycle,
   voice, full-session application exclusion, baseline profile alignment.
   Local Linux/Python 3.12.16 focused R28 + profile tests: 35 total, 27 pass,
-  0 fail, 8 skip (Windows/Tk display). Fresh Windows CI required.
+  0 fail, 8 skip (Windows/Tk display). GitHub Actions run 50533505101 subsequently passed: Linux 473 pass / 0 fail / 32 skip; Windows 475 pass / 0 fail / 30 skip; Windows desktop 484 pass / 0 fail / 21 skip (505 cases per job).
 - Development runner: Linux x86_64, Python 3.12.16, SQLite FTS5 functional,
   Tk 9.0 importable; no Tk root or GPU probe in this run. Different from Windows
   Python 3.13 target; no native compatibility inferred from this result.
-- WCE synthetic comparison tests: 5 pass / 0 fail locally.
+- WCE synthetic comparison tests: 6 pass / 0 fail locally after architecture alias normalization.
+- WCE run 50533892760 inspected actual CI hosts: Linux x86_64/Python 3.13.18/Tk 8.6 and Windows 10.0.26100 AMD64/Python 3.13.17/Tk 8.6, both FTS5 operational. Same x86-64 architecture and Python family, not identical OS or patch version.
+- Windows CI detected Toolhelp snapshot, hotkey and idle monitor symbols, PowerShell, and UIA assembly. For vi-VN, OCR, System.Speech STT and TTS language inventory reported only en-US; Vosk optional models not detected. Hence Vietnamese features are unavailable by the observed dependency inventory on that runner. This is not a measurement of the owner’s Windows computer. No GPU or free RAM probe in the CI inventory. WCE comparison predicts core portability, native functions conditional, Vietnamese language prerequisites incompatible on that runner, actual GPU unknown. No workflow verification claimed by the primitive probe.
 
 ## Findings
 | ID | State | Evidence / next gate |
 |---|---|---|
-| INT-01 | CODE_FIXED, CI_PENDING | Session-wide exclusion list remains active when overlay is off; close safely on match or snapshot failure. Explicit list activation. Owned model stops on session exit; external servers not terminated. Test synthetic match, failure, cancellation and real host. |
+| INT-01 | CODE_FIXED, SYNTHETIC_CI_PASS | Session-wide exclusion list remains active when overlay is off; close safely on match or snapshot failure. Explicit list activation. Owned model stops on session exit; external servers not terminated. Synthetic match, failure and cancellation fixtures passed; real host pending. |
 | INT-02 | FIX_VERIFIED | Windows Tk transparentcolor Tcl_Obj assertion normalized; run 50532669942 passed. |
 | INT-03 | HOST_PENDING | Actual UIA, OCR language, DPI, hotkeys, speech, transparent desktop and game-policy interaction require real Windows tests. No anti-cheat compatibility claim. |
 | INT-04 | HOST_PENDING | GPU offload, latency, correct model identity, quality, holdout and thermal behaviour unverified. |
 | INT-05 | BLOCKED_EVIDENCE | Remote RAEE research only; local-only RAEE checkpoints not synced. Historical no-idle-window result is not a new run. RAEE is not enabled by product. |
 | INT-06 | CI_PENDING | Final combined test and archive boundary; development WCE excluded by git archive and tested by integration CI. |
-| INT-07 | CODE_FIXED, CI_PENDING | Push-to-talk conversation routed to read-only model, not shell or approvals; no cross-turn memory; shares interpreter worker. |
+| INT-07 | CODE_FIXED, SYNTHETIC_CI_PASS | Push-to-talk conversation routed to read-only model, not shell or approvals; no cross-turn memory; shares interpreter worker. |
 | INT-08 | LIMITATION | 8 GiB reference profile is not measured capacity; pinned launcher checks 10 GiB available RAM and 5 GiB free VRAM. WCE records optionally observed resources. |
 | INT-09 | CODE_FIXED | Reference plan matches installed baseline Qwen3.5-4B Q4_K_M and context 2048; no baseline mutation. |
-| INT-10/11 | CODE_FIXED, CI_PENDING | Close cancels microphone/hotkeys, drains worker before exit; late results suppressed. Model request has bounded deadline, does not abort external server work. |
+| INT-10/11 | CODE_FIXED, SYNTHETIC_CI_PASS | Close cancels microphone/hotkeys, drains worker before exit; late results suppressed. Model request has bounded deadline, does not abort external server work. |
 | INT-12 | LIMITATION | Foreground chat, translation and voice serialized within product desktop session. RAEE must remain separately invoked synthetic research, no automatic launch, no cross-process resource hard cap or thermal promotion. |
 
 ## WCE

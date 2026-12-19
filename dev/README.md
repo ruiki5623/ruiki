@@ -15,7 +15,8 @@ On the test host, use the target JSON generated above:
 
 The tool reports host differences, primitive dependencies, predicted core
 compatibility, conditional features, incompatible dependencies and unknowns.
-Neither a matching OS/build nor a successful symbol or language inventory
+Architecture aliases (AMD64/x86_64, ARM64/AArch64) are normalized separately
+from OS and exact Python version. Neither a matching OS/build nor a successful symbol or language inventory
 proves an end-to-end feature. No percentage or release PASS is calculated.
 The resource probe is optional and does not start inference.
 
