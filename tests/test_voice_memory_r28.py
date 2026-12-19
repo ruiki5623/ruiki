@@ -33,3 +33,27 @@ class VoiceMemoryTests(unittest.TestCase):
     def test_model_disabled(self):
         with self.assertRaisesRegex(ValueError, 'MODEL_DISABLED'):
             ProductRuntime(no_model=True).voice_reply('hello')
+
+    def test_prior_user_values_remain_visible_without_explicit_facts(self):
+        import json
+        from ruiki.chat import request_route
+
+        self.session.remember("My test code is LIME47. Say OK.", "OK")
+        for reset in (False, True):
+            if reset:
+                self.session.reset()
+            task = 'What is my test code?'
+            history, context = self.session.knowledge.adaptive_select(task, self.session.history)
+            with patch('ruiki.chat.http.client.HTTPConnection') as connect:
+                client = connect.return_value
+                response = client.getresponse.return_value
+                response.status = 200
+                response.getheader.return_value = 'identity'
+                response.read.return_value = json.dumps({'choices': [
+                    {'finish_reason': 'stop', 'message': {'content': 'fixture'}}]}).encode()
+                request_route(8080, 'local', task, adaptive=True, plain_chat=True,
+                              session_context=context, history=history)
+                messages = json.loads(client.request.call_args.args[2])['messages']
+                self.assertEqual('earlier user messages' in messages[0]['content'], not reset)
+                self.assertNotIn('LIME47', messages[0]['content'])
+                self.assertEqual('LIME47' in str(messages[1:]), not reset)

@@ -116,10 +116,23 @@ def microphone(language, stop, wake=False):
     try:
         import sounddevice as sd
         import vosk
-    except ImportError as e:
+    except (ImportError, OSError) as e:
         raise ValueError('VOSK') from e
-    model = vosk.Model(path)
-    decoder = vosk.KaldiRecognizer(model, 16000)
+    if stop.is_set():
+        raise ValueError('CANCEL')
+    try:
+        model = vosk.Model(path)
+        decoder = vosk.KaldiRecognizer(model, 16000)
+    except Exception as exc:
+        # The Vosk binding reports invalid model data as a plain Exception.
+        raise ValueError('VOSK') from exc
+    try:
+        return _listen_vosk(sd, decoder, stop, wake)
+    except (sd.PortAudioError, OSError) as exc:
+        raise ValueError('CANCEL' if stop.is_set() else 'MIC') from exc
+
+
+def _listen_vosk(sd, decoder, stop, wake):
     if stop.is_set():
         raise ValueError('CANCEL')
     with sd.RawInputStream(samplerate=16000, channels=1, dtype='int16', blocksize=1600) as audio:
@@ -128,12 +141,16 @@ def microphone(language, stop, wake=False):
             now = time.monotonic()
             if not wake and now-start > 12:
                 return checked_text(json.loads(decoder.FinalResult()).get('text', ''))
+            if not audio.active:
+                raise ValueError('MIC')
             if audio.read_available < 1600:
                 if now-last_audio > 5:
                     raise ValueError('MIC')
                 stop.wait(.05)
                 continue
             data, overflow = audio.read(1600)
+            if stop.is_set():
+                raise ValueError('CANCEL')
             last_audio = time.monotonic()
             if overflow:
                 raise ValueError('MIC')
