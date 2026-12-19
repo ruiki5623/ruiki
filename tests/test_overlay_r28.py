@@ -85,7 +85,7 @@ class OverlayDesktopTests(unittest.TestCase):
         self.assertTrue(pet.window.overrideredirect())
         if sys.platform == 'win32':
             self.assertTrue(pet.window.attributes('-topmost'))
-            self.assertEqual(pet.window.attributes('-transparentcolor').lower(), KEY)
+            self.assertEqual(str(pet.window.attributes('-transparentcolor')).lower(), KEY)
         self.blocked.side_effect = OSError('unavailable')
         self.tick()
         self.assertFalse(pet.window.winfo_ismapped())
