@@ -5,6 +5,8 @@ import os
 from pathlib import Path
 import re
 import socket
+import errno
+import time
 import subprocess
 import sys
 from urllib.parse import parse_qs, urlencode, urlsplit
@@ -128,15 +130,26 @@ def require_resources(res):
 
 
 def port_available(port):
-    """Advisory loopback bind probe; not a reservation or endpoint identity."""
+    """Advisory exclusive bind. Unexpected errors retain their OS error code."""
     with socket.socket() as sock:
-        if os.name=="nt" and hasattr(socket,"SO_EXCLUSIVEADDRUSE"):
-            sock.setsockopt(socket.SOL_SOCKET,socket.SO_EXCLUSIVEADDRUSE,1)
+        if os.name == "nt" and hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
+            sock.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
         try:
-            sock.bind(("127.0.0.1",port))
-        except OSError:
-            return False
+            sock.bind(("127.0.0.1", port))
+        except OSError as exc:
+            if exc.errno == errno.EADDRINUSE or getattr(exc, "winerror", None) == 10048:
+                return False
+            raise
     return True
+
+
+def wait_for_model_port(port):
+    for attempt in range(4):
+        if port_available(port):
+            return
+        if attempt < 3:
+            time.sleep(.25)
+    raise ValueError("PORT_BUSY")
 
 
 def stop_owned(process):
@@ -160,8 +173,7 @@ def owned_model(baseline):
     if receipt.get("server_sha256") != SERVER_SHA or layers != 99:
         raise ValueError("BASELINE_RUNTIME_MISMATCH")
     require_resources(resources())
-    if not port_available(8080):
-        raise ValueError("PORT_BUSY")
+    wait_for_model_port(8080)
     args = [str(server), "-m", str(model), "--host", "127.0.0.1", "--port", "8080",
             "-c", "2048", "-ngl", "99", "-np", "1", "--alias", "local",
             "--jinja", "--reasoning-budget", "0"]

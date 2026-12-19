@@ -10,6 +10,8 @@ from .product_bridge import InputBridge
 from .interpreter_r28 import Interpreter
 from .overlay_r28 import Companion
 from .emotion import needs_restraint
+from .desktop import open_browser
+from .music_intent_r28 import music_search
 
 BG='#101722'
 PANEL='#182333'
@@ -271,6 +273,20 @@ def _desktop_loop(runtime, *, smoke=False):
         if interpreter.working and kind=='command':
             interpreter.show()
             return False
+        if kind == 'command':
+            target = music_search(text)
+            if target is not None:
+                ticket = pending
+                if (messagebox.askyesno('Tìm bài hát',
+                        'Mở kết quả tìm bài hát trên YouTube?\n' + target, parent=root)
+                        and session_allowed() and pending == ticket):
+                    try:
+                        open_browser(target)
+                    except (OSError, RuntimeError, ValueError):
+                        status.set('Không mở được trình duyệt.')
+                    else:
+                        status.set('Đã gửi yêu cầu mở kết quả YouTube.')
+                return True
         try:
             bridge.submit(pending,text)
         except ValueError as exc:
