@@ -398,3 +398,28 @@ html[data-sidebar-collapsed="1"] .ruiki-resize { display: none; }
 .app-bg .iot-sidebar { background: color-mix(in srgb, var(--sidebar) calc(var(--opacity-sidebar, 1) * 100%), transparent); }
 .app-bg .iot-topbar { background: color-mix(in srgb, var(--background) calc(var(--opacity-header, .95) * 100%), transparent); }
 .app-bg .iot-main-content [class~="bg-card"] { background-color: color-mix(in srgb, var(--card) calc(var(--opacity-card, 1) * 100%), transparent); }
+
+/* R28 UI 0.4.1: independent chat surfaces, and a clipped wallpaper sample.
+   The preview inherits the live wallpaper variables instead of storing another image. */
+:root { --ruiki-chat-surface: #ffffff; }
+.dark { --ruiki-chat-surface: #1e293b; }
+.ruiki-wallpaper-preview { background: var(--background); }
+.ruiki-preview-wallpaper {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(140deg, color-mix(in srgb, var(--ruiki-chat-surface) 75%, var(--primary)), var(--ruiki-chat-surface));
+  pointer-events: none;
+}
+html[data-wallpaper="1"] .ruiki-preview-wallpaper {
+  inset: auto 0 0 auto;
+  width: max(200%, 100vw);
+  height: max(200%, 100dvh);
+  background-image: linear-gradient(rgb(0 0 0 / var(--bg-dim)), rgb(0 0 0 / var(--bg-dim))), var(--bg-image);
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  transform: scale(var(--bg-zoom));
+  transform-origin: right bottom;
+  filter: blur(var(--bg-blur));
+}

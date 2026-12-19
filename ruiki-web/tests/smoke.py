@@ -2,9 +2,17 @@
 import os, tempfile
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-import base64
+import struct, zlib
 URL="http://127.0.0.1:3090"
-PNG=base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a6a8AAAAASUVORK5CYII=")
+# A synthetic 2x2 quadrant image enables crop checks without user files.
+def chunk(typ, data):
+    return struct.pack(">I", len(data)) + typ + data + struct.pack(">I", zlib.crc32(typ + data))
+w,h=600,400
+rows=[]
+for y in range(h):
+    left,right=((105,53,126),(37,111,156)) if y<h//2 else ((21,112,86),(180,103,64))
+    rows.append(b"\x00"+bytes(left)*(w//2)+bytes(right)*(w//2))
+PNG=b"\x89PNG\r\n\x1a\n"+chunk(b"IHDR",struct.pack(">IIBBBBB",w,h,8,2,0,0,0))+chunk(b"IDAT",zlib.compress(b"".join(rows)))+chunk(b"IEND",b"")
 with sync_playwright() as p:
     browser=p.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH") or None,headless=True,args=["--no-sandbox"])
     page=browser.new_page(viewport={"width":1366,"height":768})
@@ -12,7 +20,7 @@ with sync_playwright() as p:
     page.goto(URL);page.get_by_role("heading",name="Hôm nay bạn muốn làm gì?").wait_for()
     page.get_by_role("textbox",name="Nhập yêu cầu").fill("Kiểm tra UI")
     page.get_by_role("button",name="Gửi",exact=True).click();page.get_by_text("Yêu cầu được ghi nhận",exact=False).wait_for()
-    page.get_by_role("button",name="Giao diện",exact=True).click();page.get_by_role("heading",name="Appearance Studio").wait_for()
+    page.get_by_role("button",name="Cài đặt",exact=True).click();page.get_by_role("button",name="Giao diện",exact=True).click();page.get_by_role("heading",name="Appearance Studio").wait_for()
     page.get_by_role("button",name="Sáng",exact=False).first.click();page.wait_for_function("!document.documentElement.classList.contains('dark')")
     page.get_by_role("button",name="Tối",exact=False).first.click();page.wait_for_function("document.documentElement.classList.contains('dark')")
     page.get_by_role("textbox",name="Custom accent hex").fill("#E19C7B")
@@ -31,14 +39,64 @@ with sync_playwright() as p:
     page.wait_for_function("document.documentElement.dataset.sidebarCollapsed === '1' && document.documentElement.dataset.wallpaper === '1'")
     assert page.evaluate("document.documentElement.style.getPropertyValue('--primary')")=="#E19C7B"
     page.get_by_role("button",name="Thu gọn thanh bên").click()
-    page.get_by_role("button",name="Giao diện",exact=True).click()
+    page.get_by_role("button",name="Cài đặt",exact=True).click();page.get_by_role("button",name="Giao diện",exact=True).click()
     page.locator("canvas").wait_for()
     if os.environ.get("RUIKI_SCREENSHOTS"): page.screenshot(path=str(Path(os.environ["RUIKI_SCREENSHOTS"])/"ruiki-appearance.png"),full_page=True)
+    # Chat settings are nested and have three independent actual surfaces.
+    page.get_by_role("button",name="Chat",exact=True).click()
+    page.get_by_role("textbox",name="HEX Tin nhắn Ruiki").fill("#112233")
+    page.get_by_role("textbox",name="HEX Tin nhắn của bạn").fill("#AA1122")
+    page.get_by_role("textbox",name="HEX Khung nhập chat").fill("#224466")
+    assistant_slider=page.get_by_role("slider",name="Độ đục Tin nhắn Ruiki")
+    assistant_slider.press("Home")
+    assert page.get_by_test_id("preview-assistant").evaluate("(e)=>getComputedStyle(e).opacity")=="1"
+    assistant_slider.press("End")
+    for _ in range(4): assistant_slider.press("PageDown")
+    page.get_by_role("slider",name="Độ đục Tin nhắn của bạn").press("End")
+    page.get_by_role("slider",name="Độ đục Khung nhập chat").press("Home")
+    previews={kind:page.get_by_test_id("preview-"+kind).evaluate("(e)=>getComputedStyle(e).backgroundColor") for kind in ("assistant","user","composer")}
+    assert len(set(previews.values()))==3,previews
+    if os.environ.get("RUIKI_SCREENSHOTS"): page.screenshot(path=str(Path(os.environ["RUIKI_SCREENSHOTS"])/"ruiki-chat-settings.png"),full_page=True)
+    page.get_by_role("button",name="Trò chuyện",exact=True).click()
+    page.get_by_role("textbox",name="Nhập yêu cầu").fill("Kiểm tra màu chat");page.get_by_role("button",name="Gửi",exact=True).click()
+    for kind in ("assistant","user"):
+        assert page.get_by_test_id("chat-message-"+kind).last.evaluate("(e)=>getComputedStyle(e).backgroundColor")==previews[kind]
+    assert page.get_by_test_id("chat-composer").evaluate("(e)=>getComputedStyle(e).backgroundColor")==previews["composer"]
+    # Overlay uses full track, clipped wallpaper and a dedicated ON/OFF switch.
+    page.get_by_role("button",name="Cài đặt",exact=True).click();page.get_by_role("button",name="Overlay",exact=True).click()
+    page.get_by_test_id("overlay-bubble").wait_for()
+    wallpaper=page.get_by_test_id("overlay-wallpaper")
+    assert wallpaper.evaluate("(e)=>getComputedStyle(e).backgroundImage.includes('data:image/')")
+    box=page.get_by_test_id("overlay-preview").bounding_box()
+    wall=wallpaper.bounding_box()
+    assert wall["width"]>box["width"] and abs(wall["x"]+wall["width"]-(box["x"]+box["width"]))<3
+    track=page.locator('[data-slot="slider-track"]').bounding_box()
+    assert track["width"]>=box["width"]*.96,(track,box)
+    overlay_switch=page.get_by_role("switch",name="Bật hoặc tắt overlay preview")
+    overlay_switch.click();assert page.get_by_test_id("overlay-bubble").count()==0
+    page.get_by_role("slider",name="Độ đục overlay").press("Home")
+    page.get_by_role("slider",name="Độ đục overlay").press("End")
+    page.get_by_role("slider",name="Độ đục overlay").press("PageDown")
+    page.reload()
+    page.get_by_role("button",name="Cài đặt",exact=True).click();page.get_by_role("button",name="Overlay",exact=True).click()
+    assert page.get_by_role("switch",name="Bật hoặc tắt overlay preview").get_attribute("aria-checked")=="false"
+    assert page.get_by_role("slider",name="Độ đục overlay").get_attribute("aria-valuenow")=="90"
+    page.get_by_role("switch",name="Bật hoặc tắt overlay preview").click()
+    page.get_by_test_id("overlay-bubble").wait_for()
+    assert page.get_by_test_id("overlay-bubble").evaluate("(e)=>getComputedStyle(e).opacity")=="1"
+    if os.environ.get("RUIKI_SCREENSHOTS"): page.screenshot(path=str(Path(os.environ["RUIKI_SCREENSHOTS"])/"ruiki-overlay-settings.png"),full_page=True)
+    page.get_by_role("button",name="Giao diện",exact=True).click();page.get_by_role("button",name="Chat",exact=True).click()
+    for kind in ("assistant","user","composer"):
+        assert page.get_by_test_id("preview-"+kind).evaluate("(e)=>getComputedStyle(e).backgroundColor")==previews[kind]
     page.get_by_role("button",name="Phiên mới").click()
     if os.environ.get("RUIKI_SCREENSHOTS"): page.screenshot(path=str(Path(os.environ["RUIKI_SCREENSHOTS"])/"ruiki-home.png"),full_page=True)
     page.set_viewport_size({"width":390,"height":844})
-    page.get_by_role("button",name="Mở menu").click();page.get_by_role("button",name="Giao diện",exact=True).click()
+    page.get_by_role("button",name="Mở menu").click();page.get_by_role("button",name="Cài đặt",exact=True).click()
+    page.get_by_role("button",name="Giao diện",exact=True).click();page.get_by_role("button",name="Chat",exact=True).click()
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.get_by_role("button",name="Overlay",exact=True).click()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    if os.environ.get("RUIKI_SCREENSHOTS"): page.screenshot(path=str(Path(os.environ["RUIKI_SCREENSHOTS"])/"ruiki-overlay-mobile.png"),full_page=True)
     assert not errors, errors
-    print("PASS: chat preview, navigation, light/dark, accent, wallpaper upload/persistence, glass blur, sidebar collapse/persistence, mobile overflow, no page errors")
+    print("PASS: chat preview, navigation, light/dark, accent, wallpaper upload/persistence, glass blur, sidebar collapse/persistence, independent chat/composer colors and alpha, overlay toggle/alpha/crop/persistence, full-width slider, mobile overflow, no page errors")
     browser.close()

@@ -1,4 +1,4 @@
-# Ruiki Workspace 0.4 — Lab.IoT native frontend port
+# Ruiki Workspace 0.4.1 — Lab.IoT native frontend port
 
 Independent local-first frontend preview based on Ruiki R28 integration candidate
 `90075e14bb2cfd594714d54a21b82cb68b41fe3f`. It does not change the Python Core,
@@ -59,7 +59,25 @@ Test reproduction (with Python Playwright and a compatible Chromium installed):
 python tests/smoke.py
 ```
 Optional environment variable CHROMIUM_PATH selects the browser executable.
-The script uses a synthetic one-pixel image and does not access your files.
+The script uses a synthetic four-quadrant image and does not access your files.
+
+## 0.4.1 — chat and overlay settings
+
+- The sidebar has one Settings entry. Settings → Appearance contains the
+  original Lab.IoT appearance and palette controls plus a Chat tab.
+- Chat: independent HEX/color-picker background and 0–100% opacity for
+  Ruiki messages, user messages, and the composer. Changes are live in the
+  preview and the existing workspace; text/controls stay opaque.
+- Settings → Overlay: explicit ON/OFF preview switch, full-width 0–100%
+  opacity slider, and a bottom-right crop of the active wallpaper using the
+  existing CSS variables (dim, blur, zoom). A theme gradient is shown when
+  wallpaper is disabled; no duplicate wallpaper is stored.
+- Chat appearance and overlay preview settings persist in browser localStorage,
+  separately from existing Lab.IoT appearance preferences. Chat content
+  still remains in memory only.
+- Chromium regression passes independent colors and opacity, saved settings,
+  overlay ON/OFF, cropped background, full-width slider, mobile overflow,
+  and no page errors. Native Windows overlay is still not connected.
 
 ## Boundaries / next checkpoint
 
