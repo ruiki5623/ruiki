@@ -1,4 +1,4 @@
-# Ruiki Workspace 0.4.1 — Lab.IoT native frontend port
+# Ruiki Workspace 0.4.2 — Lab.IoT native frontend port
 
 Independent local-first frontend preview based on Ruiki R28 integration candidate
 `90075e14bb2cfd594714d54a21b82cb68b41fe3f`. It does not change the Python Core,
@@ -78,6 +78,18 @@ The script uses a synthetic four-quadrant image and does not access your files.
 - Chromium regression passes independent colors and opacity, saved settings,
   overlay ON/OFF, cropped background, full-width slider, mobile overflow,
   and no page errors. Native Windows overlay is still not connected.
+
+## 0.4.2 — compact chat composer
+
+- Agent is now a mode in the composer, not a sidebar destination. The
+  mode selection belongs to the active in-memory session and switching it
+  preserves that session's messages. New sessions start in Chat mode.
+- Composer includes a file picker (+), Chat/Agent selector, offline mic
+  indicator, and accent-colored send action. Attachments are metadata-only
+  previews (name/size); files are never read or uploaded, and nothing
+  executes. The mic is disabled until a voice adapter connects.
+- Existing chat background and opacity preferences apply to the new composer.
+  The text area grows with input, capped at 180 CSS pixels.
 
 ## Boundaries / next checkpoint
 

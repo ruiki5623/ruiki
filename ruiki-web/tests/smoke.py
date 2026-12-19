@@ -18,8 +18,28 @@ with sync_playwright() as p:
     page=browser.new_page(viewport={"width":1366,"height":768})
     errors=[]; page.on("pageerror",lambda e: errors.append(str(e)))
     page.goto(URL);page.get_by_role("heading",name="Hôm nay bạn muốn làm gì?").wait_for()
+    # Agent is now a composer mode, not a separate sidebar page.
+    assert page.locator("aside").get_by_role("button",name="Agent",exact=True).count()==0
+    mode=page.get_by_role("combobox",name="Chế độ trò chuyện")
+    assert mode.input_value()=="chat"
+    mode.select_option("agent")
+    page.get_by_role("heading",name="Bạn muốn thực hiện tác vụ gì?").wait_for()
+    assert page.get_by_role("button",name="Micro — chưa kết nối").is_disabled()
+    with page.expect_file_chooser() as chooser:
+        page.get_by_role("button",name="Đính kèm tệp preview").click()
+    chooser.value.set_files([{"name":"demo.txt","mimeType":"text/plain","buffer":b"synthetic attachment"}])
+    page.get_by_text("demo.txt",exact=True).wait_for()
+    page.get_by_role("button",name="Bỏ tệp demo.txt").click()
+    assert page.get_by_text("demo.txt",exact=True).count()==0
+    page.locator('input[aria-label="Chọn tệp preview"]').set_input_files([{"name":"check.txt","mimeType":"text/plain","buffer":b"synthetic attachment"}])
+    page.get_by_role("textbox",name="Nhập yêu cầu").fill("Agent test")
+    page.get_by_role("button",name="Gửi",exact=True).click()
+    page.get_by_text("Ruiki · Agent · UI demo",exact=True).wait_for()
+    assert page.get_by_test_id("chat-message-user").last.get_by_text("check.txt",exact=True).is_visible()
+    mode.select_option("chat")
+    if os.environ.get("RUIKI_SCREENSHOTS"): page.screenshot(path=str(Path(os.environ["RUIKI_SCREENSHOTS"])/"ruiki-composer.png"),full_page=True)
     page.get_by_role("textbox",name="Nhập yêu cầu").fill("Kiểm tra UI")
-    page.get_by_role("button",name="Gửi",exact=True).click();page.get_by_text("Yêu cầu được ghi nhận",exact=False).wait_for()
+    page.get_by_role("button",name="Gửi",exact=True).click();page.get_by_text("Yêu cầu được ghi nhận",exact=False).last.wait_for()
     page.get_by_role("button",name="Cài đặt",exact=True).click();page.get_by_role("button",name="Giao diện",exact=True).click();page.get_by_role("heading",name="Appearance Studio").wait_for()
     page.get_by_role("button",name="Sáng",exact=False).first.click();page.wait_for_function("!document.documentElement.classList.contains('dark')")
     page.get_by_role("button",name="Tối",exact=False).first.click();page.wait_for_function("document.documentElement.classList.contains('dark')")
@@ -97,6 +117,11 @@ with sync_playwright() as p:
     page.get_by_role("button",name="Overlay",exact=True).click()
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     if os.environ.get("RUIKI_SCREENSHOTS"): page.screenshot(path=str(Path(os.environ["RUIKI_SCREENSHOTS"])/"ruiki-overlay-mobile.png"),full_page=True)
+    page.get_by_role("button",name="Mở menu").click()
+    page.get_by_role("button",name="Trò chuyện",exact=True).click()
+    page.get_by_role("combobox",name="Chế độ trò chuyện").select_option("agent")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    if os.environ.get("RUIKI_SCREENSHOTS"): page.screenshot(path=str(Path(os.environ["RUIKI_SCREENSHOTS"])/"ruiki-composer-mobile.png"),full_page=True)
     assert not errors, errors
-    print("PASS: chat preview, navigation, light/dark, accent, wallpaper upload/persistence, glass blur, sidebar collapse/persistence, independent chat/composer colors and alpha, overlay toggle/alpha/crop/persistence, full-width slider, mobile overflow, no page errors")
+    print("PASS: chat/agent mode switching, attachment metadata preview, disabled offline mic, chat preview, navigation, light/dark, accent, wallpaper upload/persistence, glass blur, sidebar collapse/persistence, independent chat/composer colors and alpha, overlay toggle/alpha/crop/persistence, full-width slider, mobile overflow, no page errors")
     browser.close()

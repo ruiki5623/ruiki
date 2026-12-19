@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react"
 import { useTheme } from "next-themes"
-import { ArrowUp, RotateCcw } from "lucide-react"
+import { ArrowUp, RotateCcw, Plus, Mic, MessageSquare, ChevronDown } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -60,8 +60,14 @@ export function ChatAppearanceTab({ chat, onChange }: {
           <article className="ruiki-chat-message rounded-xl border border-border p-3 text-sm" style={surfaceStyle("assistant", chat.assistant)} data-testid="preview-assistant">
             <div className="mb-1 text-xs font-medium text-muted-foreground">Ruiki</div>Chào bạn, hôm nay mình có thể giúp gì?
           </article>
-          <div className="ruiki-chat-message flex items-center justify-between gap-3 rounded-xl border border-border p-3 text-sm" style={surfaceStyle("composer", chat.composer)} data-testid="preview-composer">
-            <span className="text-muted-foreground">Nhắn tin cho Ruiki...</span><span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground"><ArrowUp className="size-4" /></span>
+          <div className="ruiki-chat-message space-y-3 rounded-xl border border-border p-3 text-sm" style={surfaceStyle("composer", chat.composer)} data-testid="preview-composer">
+            <div className="text-muted-foreground">Nhắn tin cho Ruiki...</div>
+            <div className="flex items-center gap-2 border-t border-border/50 pt-2" aria-hidden="true">
+              <Plus className="size-5 text-muted-foreground" /><span className="flex-1"/>
+              <span className="flex items-center gap-1.5 rounded-lg border border-border px-2 py-1.5 text-xs"><MessageSquare className="size-4"/> Chat <ChevronDown className="size-3"/></span>
+              <Mic className="size-4 text-muted-foreground" />
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground"><ArrowUp className="size-4" /></span>
+            </div>
           </div>
         </div>
       </div>
