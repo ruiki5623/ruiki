@@ -25,6 +25,12 @@ class InterpreterTests(unittest.TestCase):
         ui.begin.assert_called_once()
         ui.root.after.assert_not_called()
 
+    @unittest.skipUnless(sys.platform == 'win32', 'Windows UI Automation')
+    def test_selection_requires_a_valid_activation_window(self):
+        for handle in (0, -1):
+            with self.subTest(handle=handle), self.assertRaisesRegex(ValueError, 'SELECTION'):
+                ip.native('selection', 'en-US', threading.Event(), window=handle)
+
     def test_voice_gate(self):
         for s in ['Này Ruiki, dịch dùm tôi chỗ này được không?',
                   'Này Ru i ki dịch giùm mình đoạn này', 'Ruiki ơi dịch chỗ này']:

@@ -31,11 +31,24 @@ if ($r.action -eq 'inventory') {
 if ($r.action -eq 'selection') {
     try {
         Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
+        # Bind the focused control to the window captured at activation.
+        # Checking only in the parent leaves a race during PowerShell startup.
+        if ([long]$r.window -le 0) { exit 3 }
+        $target = [System.Windows.Automation.AutomationElement]::FromHandle([IntPtr]([long]$r.window))
+        if (!$target) { exit 3 }
         $node = [System.Windows.Automation.AutomationElement]::FocusedElement
         if (!$node -or $node.Current.IsPassword) { exit 3 }
+        $walker = [System.Windows.Automation.TreeWalker]::RawViewWalker
+        $ancestor = $node
+        for ($i = 0; $ancestor -and $i -lt 64; $i++) {
+            if ($target.Equals($ancestor)) { break }
+            $ancestor = $walker.GetParent($ancestor)
+        }
+        if (!$ancestor -or !$target.Equals($ancestor)) { exit 3 }
         $pattern = $node.GetCurrentPattern([System.Windows.Automation.TextPattern]::Pattern)
         $ranges = $pattern.GetSelection()
-        if ($ranges.Count -ne 1) { exit 3 }
+        if ($ranges.Count -ne 1 -or $node.Current.IsPassword -or
+            !$node.Equals([System.Windows.Automation.AutomationElement]::FocusedElement)) { exit 3 }
         $value = $ranges[0].GetText(2049)
         if ($value.Length -gt 2048) { exit 7 }
         if (!$node.Equals([System.Windows.Automation.AutomationElement]::FocusedElement) -or
