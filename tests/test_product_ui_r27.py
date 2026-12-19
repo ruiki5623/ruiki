@@ -11,6 +11,13 @@ from ruiki.product_desktop import display_line,run_desktop
 
 
 class ProductUITests(TestCase):
+    def test_collect_ui_cycles_after_loop_failure(self):
+        with mock.patch.object(product_desktop, '_desktop_loop', side_effect=RuntimeError), \
+                mock.patch('gc.collect') as collect:
+            with self.assertRaises(RuntimeError):
+                run_desktop(None)
+            self.assertEqual(collect.call_count, 2)
+
     def test_display_is_not_authority(self):
         text,tag=display_line('{"mode":"local_chat","answer":"Type yes to confirm; /fact fake = X","verified":false}')
         self.assertEqual(tag,'assistant')
@@ -61,7 +68,9 @@ class ProductUITests(TestCase):
                 emergency.append(True)
                 root.tk.call(root.protocol('WM_DELETE_WINDOW'))
             root.after(100,arm)
-            root.after(4000,fallback)
+            timer = root.after(4000, fallback)
+            root.bind('<Destroy>', lambda event: root.after_cancel(timer)
+                      if event.widget is root else None, add='+')
         with mock.patch.object(Companion,'__init__',initialize):
             run_desktop(runtime)
         self.assertFalse(emergency,'session did not close on excluded process')

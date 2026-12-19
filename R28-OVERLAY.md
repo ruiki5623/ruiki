@@ -57,3 +57,9 @@ Python 3.13 trên Linux với màn hình X ảo, RUIKI_UI_SMOKE=1, lệnh `pytho
 Chưa nghiệm thu độ trong suốt, thứ tự cửa sổ, hotkey, nhận dạng vùng, micro hoặc phát âm trên máy Windows thật. Chưa đo bản dịch hay biểu cảm với Qwen. Kiểm tra thủ công bằng dữ liệu giả, bao gồm phím đã bị ứng dụng khác chiếm, DPI khác nhau, mở/tắt ứng dụng loại trừ, hủy khoanh vùng, đổi tiêu điểm và đóng phiên khi đang nghe.
 
 Để quay lại bản trước, đóng ứng dụng rồi mở lại thư mục bản cũ. Không thay đổi baseline hoặc main.
+
+## Phiên R28 trên Windows 11 build 26300
+
+Hội thoại bằng giọng nói dùng chung lịch sử RAM với chat khi giao diện đang chờ lệnh. Nội dung nhận dạng không thể xác nhận hành động. /reset trong chat xóa lịch sử chung. Bản dịch riêng không ghi vào lịch sử. Câu trả lời hợp lệ được lưu trước khi phát âm, kể cả khi loa lỗi.
+
+Kiểm thử Python 3.13.18 với RUIKI_UI_SMOKE=1 chạy 529 test, 21 SKIP. Đã kiểm tra log sau khi sửa vòng đời biến Tk và hủy bộ hẹn giờ thử nghiệm. Kiểm tra lịch sử dùng phản hồi giả lập. Chưa nghiệm thu micro và loa thật.

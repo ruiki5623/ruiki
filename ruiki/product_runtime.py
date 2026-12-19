@@ -5,7 +5,9 @@ A UI adapter may supply a typed input boundary; it does not parse model output
 to determine approval state.
 """
 from contextlib import nullcontext
-from .chat import Session, shell
+from threading import Lock
+from .chat import Session, shell, nonexecution_text
+from .voice_conversation_r28 import normalize_transcript
 from .product_router_r28 import ProductRouter as Router
 from .product_plan import ProductPlan
 from .session_goals_r27 import assess
@@ -32,6 +34,22 @@ class ProductRuntime:
         self.session=Session(emotion,structured=True,adaptive_context=True)
         self.plan=ProductPlan(self.session.knowledge,self.router)
         self._used=False
+        self._voice_commit = Lock()
+
+    def voice_reply(self, text):
+        '''Called only while desktop input is parked at the command prompt.'''
+        task = normalize_transcript(text)
+        reply = self.router.route(task, session=self.session)['reply']
+        answer = nonexecution_text(reply)
+        if not answer or '\0' in answer:
+            raise ValueError('VOICE_REPLY')
+        # Never hold this lock during inference or playback. Shutdown wins
+        # over late responses, even after the model slot has been released.
+        with self._voice_commit:
+            if self.router.gate.cancelled():
+                raise ValueError('MODEL_CANCELED')
+            self.session.remember(task, answer)
+        return answer
 
     def cancel(self):
         if not self.model_disabled:
@@ -67,4 +85,5 @@ class ProductRuntime:
         finally:
             self.cancel()
             self.plan.reset()
-            self.session.reset()
+            with self._voice_commit:
+                self.session.reset()

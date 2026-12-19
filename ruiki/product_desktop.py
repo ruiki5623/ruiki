@@ -39,6 +39,17 @@ def display_line(line):
 
 
 def run_desktop(runtime, *, smoke=False):
+    # Collect Tk callback cycles on their owner thread before a worker can
+    # trigger collection, and again after the UI frame releases its locals.
+    import gc
+    gc.collect()
+    try:
+        return _desktop_loop(runtime, smoke=smoke)
+    finally:
+        gc.collect()
+
+
+def _desktop_loop(runtime, *, smoke=False):
     import tkinter as tk
     from tkinter import ttk, messagebox, simpledialog, filedialog
     root=tk.Tk()
@@ -127,13 +138,9 @@ def run_desktop(runtime, *, smoke=False):
             return False
         return True
 
-    def voice_reply(text):
-        # Read-only conversation: never pass recognized speech into shell or approvals.
-        return runtime.router.route(text)['reply']['text']
-
     interpreter=Interpreter(root,None if runtime.model_disabled else runtime.router.translate,
                             companion,lambda: session_allowed() and pending is not None and pending[1]=='command',
-                            respond=None if runtime.model_disabled else voice_reply,
+                            respond=None if runtime.model_disabled else runtime.voice_reply,
                             request_scope=runtime.request_scope)
     interpreter_button=ttk.Button(header,textvariable=interpreter.title,command=interpreter.show)
     interpreter_button.pack(side='left')
