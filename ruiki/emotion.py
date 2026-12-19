@@ -7,11 +7,23 @@ import unicodedata
 _CUES = (
     'trầm cảm', 'thi trượt', 'thi rớt', 'vô dụng', 'tuyệt vọng',
     'không muốn sống', 'tự tử', 'tự sát', 'tự làm hại', 'mất người thân',
-    'đau buồn', 'depressed', 'depression', 'failed my driving test',
+    'đau buồn', 'qua đời', 'mới mất', 'thi không đậu', 'depressed', 'depression', 'failed my driving test',
     'worthless', 'hopeless', 'suicide', 'suicidal', 'self harm',
     'self-harm', 'want to die', 'grief',
 )
-_PATTERN = re.compile(r'(?<!\w)(?:' + '|'.join(re.escape(s) for s in _CUES) + r')(?!\w)')
+
+def _fold(text):
+    text = unicodedata.normalize('NFKD', text.casefold()).replace('đ', 'd')
+    return ' '.join(''.join(ch for ch in text if not unicodedata.combining(ch)).split())
+
+
+_PATTERN = re.compile(r'(?<!\w)(?:' + '|'.join(re.escape(_fold(s)) for s in _CUES) + r')(?!\w)')
+
+
+def needs_restraint(text):
+    return _PATTERN.search(_fold(text)) is not None
+
+
 _COMMON = (
     'In all expression modes, respond respectfully to distress, including context '
     'from earlier turns; do not diagnose, shame, joke about distress, or claim '
@@ -33,8 +45,7 @@ def contextual_style(task, emotion, mood):
         'calm', 'focused', 'cheerful', 'concerned'
     ):
         raise ValueError('SESSION_MODE')
-    normalized = ' '.join(unicodedata.normalize('NFKC', task).casefold().split())
-    restrained = _PATTERN.search(normalized) is not None
+    restrained = needs_restraint(task)
     if emotion == 'off':
         style = 'Use neutral, factual, respectful language without simulated emotions.'
     elif emotion == 'semi':

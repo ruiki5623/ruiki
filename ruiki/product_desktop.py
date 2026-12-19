@@ -7,6 +7,9 @@ import json
 from queue import Empty
 from threading import Thread
 from .product_bridge import InputBridge
+from .interpreter_r28 import Interpreter
+from .overlay_r28 import Companion
+from .emotion import needs_restraint
 
 BG='#101722'
 PANEL='#182333'
@@ -40,8 +43,10 @@ def run_desktop(runtime, *, smoke=False):
     from tkinter import ttk, messagebox, simpledialog, filedialog
     root=tk.Tk()
     root.title('Ruiki — Không gian làm việc Local')
-    root.geometry('1240x790')
-    root.minsize(880,600)
+    width = min(1240, max(880, root.winfo_screenwidth()-32))
+    height = min(790, max(500, root.winfo_screenheight()-90))
+    root.geometry(f'{width}x{height}')
+    root.minsize(880,500)
     root.configure(bg=BG)
     style=ttk.Style(root)
     style.theme_use('clam')
@@ -57,6 +62,9 @@ def run_desktop(runtime, *, smoke=False):
     style.configure('Accent.TButton',background=ACCENT,foreground=BG,font=('Segoe UI',10,'bold'))
     style.map('Accent.TButton',background=[('active','#9be7d8'),('disabled',PANEL)],
               foreground=[('disabled',MUTED)])
+    style.map('TCombobox',fieldbackground=[('readonly',PANEL)],foreground=[('readonly',TEXT)],
+              selectbackground=[('readonly',PANEL)],selectforeground=[('readonly',TEXT)])
+    style.map('TCheckbutton',background=[('active',PANEL)],foreground=[('active',TEXT)])
     style.configure('TNotebook',background=BG,borderwidth=0)
     style.configure('TNotebook.Tab',background=PANEL,foreground=MUTED,padding=(10,7))
     style.map('TNotebook.Tab',background=[('selected',FIELD)],foreground=[('selected',ACCENT)])
@@ -93,7 +101,23 @@ def run_desktop(runtime, *, smoke=False):
     header=ttk.Frame(root,padding=(18,12))
     header.pack(fill='x')
     ttk.Label(header,text='RUIKI',style='Title.TLabel').pack(side='left')
-    ttk.Label(header,text='   LOCAL WORKSPACE  /  R27 CANDIDATE',style='Muted.TLabel').pack(side='left')
+    ttk.Label(header,text='  R28  /  LOCAL',style='Muted.TLabel').pack(side='left')
+    quiet_turn=False
+
+    def open_chat():
+        if closing:
+            return
+        if root.state() in ('withdrawn','iconic'):
+            root.deiconify()
+        root.lift()
+        if pending is not None and pending[1]=='command':
+            entry.focus_set()
+
+    companion=Companion(root,open_chat)
+    ttk.Button(header,textvariable=companion.button,command=companion.settings).pack(side='left',padx=14)
+    interpreter=Interpreter(root,None if runtime.model_disabled else runtime.router.translate,
+                            companion,lambda: not closing and pending is not None and pending[1]=='command')
+    ttk.Button(header,textvariable=interpreter.title,command=interpreter.show).pack(side='left')
     ttk.Label(header,textvariable=endpoint,style='Muted.TLabel').pack(side='right')
     ttk.Separator(root).pack(fill='x',padx=18)
 
@@ -109,7 +133,7 @@ def run_desktop(runtime, *, smoke=False):
     chatbox.pack(fill='both',expand=True)
     transcript=tk.Text(chatbox,wrap='word',state='disabled',bg=FIELD,fg=TEXT,
                        insertbackground=TEXT,relief='flat',padx=14,pady=12,font=('Segoe UI',11),
-                       height=16,width=35)
+                       height=2,width=35)
     scroll=ttk.Scrollbar(chatbox,orient='vertical',command=transcript.yview)
     transcript.configure(yscrollcommand=scroll.set)
     scroll.pack(side='right',fill='y')
@@ -130,12 +154,24 @@ def run_desktop(runtime, *, smoke=False):
         transcript.see('end')
         transcript.configure(state='disabled')
 
+    def welcome():
+        # Replace only the host's initial CLI banner before the first input.
+        transcript.configure(state='normal')
+        transcript.delete('1.0','end')
+        transcript.configure(state='disabled')
+        append('Ruiki  ·  Phiên cục bộ\n','user')
+        if runtime.model_disabled:
+            append('AI đang tắt. Thử nhập rpm 10 2 để xem cách Ruiki tính tốc độ quạt.\n','assistant')
+        else:
+            append('Nhập câu hỏi để trò chuyện. Câu trả lời của AI chưa được kiểm chứng.\n','assistant')
+        append('Bật linh vật trong Overlay. Chỉ dùng dữ liệu thử nghiệm. Lịch sử tạm thời sẽ mất khi đóng phiên.\n')
+
     def output(chunk):
         nonlocal linebuf
         linebuf+=chunk
         while '\n' in linebuf:
             line,linebuf=linebuf.split('\n',1)
-            if line.strip():
+            if line.strip() and line != 'ruiki>':
                 text,tag=display_line(line)
                 append(text+'\n',tag)
 
@@ -155,6 +191,14 @@ def run_desktop(runtime, *, smoke=False):
     def controls():
         command=not closing and pending is not None and pending[1]=='command'
         confirm=not closing and pending is not None and pending[1]=='confirm'
+        if not closing:
+            mode='review' if confirm else 'busy' if not command else 'ready'
+            if command and last_view.get('emotion')!='off':
+                if quiet_turn or last_view.get('mood')=='concerned':
+                    mode='quiet'
+                elif last_view.get('emotion')=='on' and last_view.get('mood')=='cheerful':
+                    mode='happy'
+            companion.state(mode)
         for widget in controls_list:
             widget.configure(state='normal' if command else 'disabled')
         entry.configure(state='normal' if command else 'disabled')
@@ -168,20 +212,25 @@ def run_desktop(runtime, *, smoke=False):
         else:
             review_panel.pack_forget()
             tabs.pack(fill='both',expand=True)
-        if command:
+        if command and root.state() not in ('withdrawn','iconic'):
             entry.focus_set()
 
     def submit(text,kind='command'):
-        nonlocal pending,review_preview
+        nonlocal pending,review_preview,quiet_turn
         if closing or pending is None or pending[1]!=kind:
             return False
         if kind=='confirm' and text=='yes' and review_preview is None:
+            return False
+        if interpreter.busy and kind=='command':
+            interpreter.show()
             return False
         try:
             bridge.submit(pending,text)
         except ValueError as exc:
             messagebox.showwarning('Ruiki',str(exc),parent=root)
             return False
+        if kind=='command':
+            quiet_turn=not text.lstrip().startswith('/') and needs_restraint(text)
         if kind=='command' and text.strip()=='/reset':
             transcript.configure(state='normal')
             transcript.delete('1.0','end')
@@ -231,7 +280,7 @@ def run_desktop(runtime, *, smoke=False):
     review_box=ttk.Frame(review_panel,style='Panel.TFrame')
     review_box.pack(fill='both',expand=True)
     review_text=tk.Text(review_box,wrap='word',state='disabled',bg=FIELD,fg=TEXT,
-                        padx=10,pady=10,relief='flat',width=28,height=12,font=('Segoe UI',10))
+                        padx=10,pady=10,relief='flat',width=28,height=2,font=('Segoe UI',10))
     review_scroll=ttk.Scrollbar(review_box,orient='vertical',command=review_text.yview)
     review_text.configure(yscrollcommand=review_scroll.set)
     review_scroll.pack(side='right',fill='y')
@@ -260,7 +309,7 @@ def run_desktop(runtime, *, smoke=False):
         frame=ttk.Frame(parent)
         frame.pack(fill='both',expand=True,pady=(6,8))
         keys=[x[0] for x in columns]
-        tree=ttk.Treeview(frame,columns=keys,show='headings',selectmode='browse',height=10)
+        tree=ttk.Treeview(frame,columns=keys,show='headings',selectmode='browse',height=1)
         for key,label,width in columns:
             tree.heading(key,text=label)
             tree.column(key,width=width,minwidth=45,stretch=True)
@@ -378,7 +427,7 @@ def run_desktop(runtime, *, smoke=False):
     ttk.Label(settings,text='Checkpoint mã hóa: hiện chỉ hỗ trợ CLI.\nKhông có lưu tự động, quyền quản trị hoặc kết nối cloud.',style='Muted.TLabel',wraplength=340,justify='left').pack(anchor='w',pady=12)
 
     foot=ttk.Frame(root,padding=(18,4,18,10))
-    foot.pack(fill='x')
+    foot.pack(fill='x',side='bottom',before=body)
     ttk.Label(foot,textvariable=status).pack(side='left')
     ttk.Label(foot,text='SYNTHETIC ONLY  ·  RAM  ·  CHƯA NGHIỆM THU',style='Muted.TLabel').pack(side='right')
 
@@ -432,6 +481,8 @@ def run_desktop(runtime, *, smoke=False):
                 if kind=='output':
                     output(value)
                 elif kind=='snapshot' and not closing:
+                    if not last_view:
+                        welcome()
                     render(value)
                 elif kind=='approval' and not closing:
                     review_preview=value
@@ -486,6 +537,7 @@ def run_desktop(runtime, *, smoke=False):
                     failed=True
                     append(value+'\n','warning')
                 elif kind=='done':
+                    companion.stop()
                     pending=None
                     controls()
                     status.set('Phiên đã đóng')
@@ -508,6 +560,8 @@ def run_desktop(runtime, *, smoke=False):
         if closing:
             return
         closing=True
+        interpreter.close()
+        companion.stop()
         cancel_timer('poll')
         cancel_timer('watchdog')
         bridge.close()
@@ -542,6 +596,8 @@ def run_desktop(runtime, *, smoke=False):
                 cancel_timer(name)
         finally:
             handlers.clear()
+            interpreter.close()
+            companion.close()
             root.destroy()
     if smoke and (smoke_error or failed or smoke_stage!=5):
         raise RuntimeError(smoke_error or 'DESKTOP_SMOKE_FAILED')
