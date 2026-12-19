@@ -7,113 +7,11 @@ import { Switch } from "@/components/ui/switch"
 import { Slider } from "@/components/ui/slider"
 import { cn } from "@/lib/utils"
 import { ColorStudio } from "@/components/color-studio"
-const accentColors = [
-  {
-    id: "blue",
-    label: "Blue",
-    color: "#3b82f6",
-    vars: {
-      "--primary": "#3b82f6",
-      "--ring": "#3b82f6",
-      "--chart-1": "#3b82f6",
-      "--sidebar-primary": "#3b82f6",
-      "--sidebar-ring": "#3b82f6",
-      "--glow-blue": "#3b82f6",
-    },
-    varsLight: {
-      "--primary": "#2563eb",
-      "--ring": "#2563eb",
-      "--chart-1": "#2563eb",
-      "--sidebar-primary": "#2563eb",
-      "--sidebar-ring": "#2563eb",
-      "--glow-blue": "#2563eb",
-    },
-  },
-  {
-    id: "purple",
-    label: "Purple",
-    color: "#7c3aed",
-    vars: {
-      "--primary": "#7c3aed",
-      "--ring": "#7c3aed",
-      "--chart-1": "#7c3aed",
-      "--sidebar-primary": "#7c3aed",
-      "--sidebar-ring": "#7c3aed",
-      "--glow-blue": "#7c3aed",
-    },
-    varsLight: {
-      "--primary": "#6d28d9",
-      "--ring": "#6d28d9",
-      "--chart-1": "#6d28d9",
-      "--sidebar-primary": "#6d28d9",
-      "--sidebar-ring": "#6d28d9",
-      "--glow-blue": "#6d28d9",
-    },
-  },
-  {
-    id: "green",
-    label: "Green",
-    color: "#10b981",
-    vars: {
-      "--primary": "#10b981",
-      "--ring": "#10b981",
-      "--chart-1": "#10b981",
-      "--sidebar-primary": "#10b981",
-      "--sidebar-ring": "#10b981",
-      "--glow-blue": "#10b981",
-    },
-    varsLight: {
-      "--primary": "#059669",
-      "--ring": "#059669",
-      "--chart-1": "#059669",
-      "--sidebar-primary": "#059669",
-      "--sidebar-ring": "#059669",
-      "--glow-blue": "#059669",
-    },
-  },
-  {
-    id: "amber",
-    label: "Amber",
-    color: "#f59e0b",
-    vars: {
-      "--primary": "#f59e0b",
-      "--ring": "#f59e0b",
-      "--chart-1": "#f59e0b",
-      "--sidebar-primary": "#f59e0b",
-      "--sidebar-ring": "#f59e0b",
-      "--glow-blue": "#f59e0b",
-    },
-    varsLight: {
-      "--primary": "#d97706",
-      "--ring": "#d97706",
-      "--chart-1": "#d97706",
-      "--sidebar-primary": "#d97706",
-      "--sidebar-ring": "#d97706",
-      "--glow-blue": "#d97706",
-    },
-  },
-  {
-    id: "cyan",
-    label: "Cyan",
-    color: "#06b6d4",
-    vars: {
-      "--primary": "#06b6d4",
-      "--ring": "#06b6d4",
-      "--chart-1": "#06b6d4",
-      "--sidebar-primary": "#06b6d4",
-      "--sidebar-ring": "#06b6d4",
-      "--glow-blue": "#06b6d4",
-    },
-    varsLight: {
-      "--primary": "#0891b2",
-      "--ring": "#0891b2",
-      "--chart-1": "#0891b2",
-      "--sidebar-primary": "#0891b2",
-      "--sidebar-ring": "#0891b2",
-      "--glow-blue": "#0891b2",
-    },
-  },
-] as const
+import { accentMap, isAccentHex, resolveAccent } from "@/lib/theme/accent"
+import { useThemeContext } from "@/components/theme/theme-provider"
+import SettingsThemeTab from "./settings-theme-tab"
+
+const accentColors = Object.entries(accentMap)
 
 const BG_SOURCE_MAX_LENGTH = 1_600_000
 
@@ -207,7 +105,8 @@ export function AppearanceTab() {
   const lang = "vi" as string
   const [mounted, setMounted] = useState(false)
   const [uploadError, setUploadError] = useState("")
-  const [activeAccent, setActiveAccent] = useState("blue")
+  const { config, accentId, accentColor, setAccent, setPalette } = useThemeContext()
+  const activeAccent = accentId === "palette" ? config.palette : accentId
   const [customAccent, setCustomAccent] = useState("#3b82f6")
   const [bg, setBg] = useState({ enabled: false, image: "none", fileName: "", dim: 0.35, blur: 0, zoom: 1 })
   const [compact, setCompact] = useState(false)
@@ -226,7 +125,7 @@ export function AppearanceTab() {
         layout: "Bố cục không gian làm việc", compact: "Chế độ thu gọn", compactDesc: "Giảm khoảng cách giữa các thành phần",
         motion: "Hiển thị hiệu ứng chuyển động", motionDesc: "Bật hiệu ứng hover và chuyển động",
         collapseSidebar: "Thu gọn thanh bên", collapseSidebarDesc: "Khởi động với thanh bên thu gọn",
-        surfaceOpacity: "Độ trong suốt giao diện", surfaceOpacityDesc: "Chỉnh độ đục của card, sidebar và topbar khi bật wallpaper.",
+        surfaceOpacity: "Độ đục Glass", surfaceOpacityDesc: "Mức độ đục cơ sở của bề mặt khi bật ảnh nền.",
         surfaceBlur: "Độ mờ kính giao diện", surfaceBlurDesc: "Chỉnh độ mờ nền phía sau card, sidebar và topbar để dễ nhìn hơn.",
         dark: "Tối", light: "Sáng", system: "Hệ thống",
       }
@@ -246,9 +145,6 @@ export function AppearanceTab() {
 
   useEffect(() => {
     setMounted(true)
-    const savedAccent = window.localStorage.getItem("ruiki-ui-accent") || "palette"
-    setActiveAccent(savedAccent)
-    if (/^#[0-9a-f]{6}$/i.test(savedAccent)) setCustomAccent(savedAccent)
 
     window.localStorage.removeItem("--bg-image")
     const storedSource = window.localStorage.getItem("ruiki-ui-bg-source") || "none"
@@ -286,12 +182,11 @@ export function AppearanceTab() {
     })
   }, [])
 
+  useEffect(() => setCustomAccent(accentColor), [accentColor])
+
   const handleAccent = (id: string) => {
-    setActiveAccent(id)
-    const preset = accentColors.find(c => c.id === id)
-    if (preset) setCustomAccent(preset.color)
-    window.localStorage.setItem("ruiki-ui-accent", id)
-    window.dispatchEvent(new CustomEvent("accent-set", { detail: { id } }))
+    if (id === "default") setPalette("default")
+    else setAccent(id)
   }
 
   const applyBackground = (next: typeof bg) => {
@@ -355,20 +250,20 @@ export function AppearanceTab() {
   ]
 
   return (
-    <div className="flex flex-col gap-5">
-      <div className="rounded-xl border border-border bg-card p-6">
-        <h3 className="mb-4 text-sm font-semibold text-foreground">{copy.theme}</h3>
-        <div className="grid grid-cols-3 gap-3">
+    <div className="flex min-w-0 flex-col gap-5">
+      <div className="rounded-xl border border-border bg-card p-4 sm:p-6">
+        <h3 className="mb-4 text-sm font-semibold text-foreground">Chủ đề</h3>
+        <div className="grid grid-cols-3 gap-2">
           {themeOptions.map((item) => {
             const isActive = mounted && theme === item.id
             return (
               <button
                 key={item.id}
-                onClick={() => setTheme(item.id)}
+                onClick={() => setTheme(item.id)} aria-pressed={isActive}
                 className={cn(
-                  "flex flex-col items-center gap-2 rounded-xl border p-4 transition-all",
+                  "flex flex-col items-center gap-2 rounded-xl border p-2 sm:p-3 transition-all",
                   isActive
-                    ? "border-primary bg-primary/5 shadow-[0_0_15px_rgba(59,130,246,0.1)]"
+                    ? "border-primary bg-primary/5 shadow-sm shadow-primary/10"
                     : "border-border hover:border-primary/30"
                 )}
               >
@@ -379,44 +274,29 @@ export function AppearanceTab() {
             )
           })}
         </div>
-        <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-border pt-4">
-          <label className="text-sm text-muted-foreground" htmlFor="custom-accent">Màu tự chọn</label>
-          <input id="custom-accent" type="color" value={/^#[0-9a-f]{6}$/i.test(customAccent) ? customAccent : "#A7B7E4"} onChange={(event) => setCustomAccent(event.target.value)} className="h-9 w-12 cursor-pointer rounded border border-border bg-transparent p-1" />
-          <Input value={customAccent} maxLength={7} onChange={(event) => setCustomAccent(event.target.value)} className="h-9 w-28 font-mono text-xs" aria-label="Custom accent hex" />
-          <Button type="button" variant="outline" disabled={!/^#[0-9a-f]{6}$/i.test(customAccent)} onClick={() => handleAccent(customAccent)}>Áp dụng màu này</Button>
-        </div>
-      </div>
-
-      <div className="rounded-xl border border-border bg-card p-6">
-        <h3 className="mb-4 text-sm font-semibold text-foreground">{copy.accent}</h3>
-        <div className="flex flex-wrap gap-3">
-          {accentColors.map((c) => {
-            const isActive = activeAccent === c.id
-            return (
-              <button
-                key={c.id}
-                onClick={() => handleAccent(c.id)}
-                className={cn(
-                  "flex flex-col items-center gap-1.5 rounded-lg p-2 transition-all",
-                  isActive ? "bg-secondary" : "hover:bg-secondary/50"
-                )}
-              >
-                <div
-                  className={cn(
-                    "h-8 w-8 rounded-full transition-all",
-                    isActive ? "ring-2 ring-foreground ring-offset-2 ring-offset-card scale-110" : ""
-                  )}
-                  style={{ backgroundColor: c.color, boxShadow: isActive ? `0 0 12px ${c.color}50` : "" }}
-                />
-                <span className="text-[10px] text-muted-foreground">{c.label}</span>
+        <div className="mt-5 border-t border-border pt-4">
+          <h3 className="mb-3 text-sm font-semibold">{copy.accent}</h3>
+          <div className="flex flex-wrap gap-2">
+            {[["default", { label: "Mặc định", dark: resolveAccent("palette","default","dark"), light: resolveAccent("palette","default","light") }] as const, ...accentColors].map(([id, c]) => {
+              const isActive = activeAccent === id
+              const swatch = isActive ? accentColor : c[activeSurfaceMode]
+              return <button key={id} aria-label={c.label} aria-pressed={isActive} onClick={() => handleAccent(id)} className={cn("flex min-w-14 flex-col items-center gap-1.5 rounded-lg p-2 transition-all hover:bg-primary/10",isActive && "bg-primary/10 text-primary")}>
+                <span className={cn("size-8 rounded-full border border-border",isActive && "ring-2 ring-primary ring-offset-2 ring-offset-card")} style={{backgroundColor: swatch}}/>
+                <span className="text-xs">{c.label}</span>
               </button>
-            )
-          })}
+            })}
+          </div>
+        </div>
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <label className="text-sm text-muted-foreground" htmlFor="custom-accent">Màu tự chọn</label>
+          <input id="custom-accent" type="color" value={isAccentHex(customAccent) ? customAccent : accentColor} onChange={(event) => setCustomAccent(event.target.value)} className="h-9 w-12 cursor-pointer rounded border border-border bg-transparent p-1" />
+          <Input value={customAccent} maxLength={7} onChange={(event) => setCustomAccent(event.target.value)} className="h-9 w-28 font-mono text-xs" aria-label="Custom accent hex" />
+          <Button type="button" variant="outline" disabled={!isAccentHex(customAccent)} onClick={() => handleAccent(customAccent)}>Áp dụng màu này</Button>
         </div>
         <ColorStudio color={customAccent} onChange={(color) => { setCustomAccent(color); handleAccent(color) }} />
       </div>
 
-      <div className="rounded-xl border border-border bg-card/80 p-6 backdrop-blur-xl">
+      <div className="rounded-xl border border-border bg-card p-4 sm:p-6 backdrop-blur-xl">
         <div className="mb-5 flex items-start justify-between gap-4">
           <div>
             <h3 className="text-sm font-semibold text-foreground">{copy.background}</h3>
@@ -427,7 +307,7 @@ export function AppearanceTab() {
           </Button>
         </div>
 
-        <div className="grid gap-6 md:grid-cols-3">
+        <div className="grid gap-6 xl:grid-cols-3">
           <div className="space-y-3">
             <div className="overflow-hidden rounded-xl border border-border bg-secondary/40">
               <div
@@ -447,7 +327,7 @@ export function AppearanceTab() {
             </div>
           </div>
 
-          <div className="space-y-4 md:col-span-2">
+          <div className="space-y-4 xl:col-span-2">
             <div className="flex items-center justify-between rounded-lg border border-border bg-secondary/40 px-4 py-3">
               <div>
                 <p className="text-sm text-foreground">{copy.wallpaper}</p>
@@ -482,20 +362,27 @@ export function AppearanceTab() {
               </Button>
               <p className="truncate text-xs text-muted-foreground">{bg.fileName || copy.recommended}</p>
             </div>
-            {uploadError ? <p className="text-xs text-amber-400">{uploadError}</p> : null}
+            {uploadError ? <p className="text-xs text-warning">{uploadError}</p> : null}
 
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <GlassSlider label={copy.dim} value={bg.dim} min={0} max={0.8} step={0.01} format={(v) => v.toFixed(2)} onChange={(value) => applyBackground({ ...bg, dim: value })} />
               <GlassSlider label={copy.blur} value={bg.blur} min={0} max={20} step={1} format={(v) => `${Math.round(v)}`} onChange={(value) => applyBackground({ ...bg, blur: Math.round(value) })} />
-              <div className="md:col-span-2">
+              <div className="sm:col-span-2">
                 <GlassSlider label={copy.zoom} value={bg.zoom} min={1} max={1.6} step={0.01} format={(v) => v.toFixed(2)} onChange={(value) => applyBackground({ ...bg, zoom: value })} />
               </div>
-              <div className="md:col-span-2 rounded-lg border border-border/60 bg-secondary/25 px-4 py-4">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="rounded-xl border border-border bg-card p-4 sm:p-6">
+        <h3 className="mb-4 text-sm font-semibold">Glass & độ đục</h3>
+              <div className="space-y-3">
                 <div className="mb-3">
                   <p className="text-sm text-foreground">{copy.surfaceOpacity} · {activeSurfaceLabel}</p>
                   <p className="text-xs text-muted-foreground">{copy.surfaceOpacityDesc}</p>
                 </div>
-                <GlassSlider label={copy.surfaceOpacity} value={activeSurfaceValue} min={0.45} max={0.98} step={0.01} format={(v) => v.toFixed(2)} onChange={applySurfaceOpacity} />
+                <GlassSlider label={copy.surfaceOpacity} value={activeSurfaceValue} min={0.45} max={0.98} step={0.01} format={(v) => `${Math.round(v*100)}%`} onChange={applySurfaceOpacity} />
                 <div className="mt-4">
                   <div className="mb-3">
                     <p className="text-sm text-foreground">{copy.surfaceBlur} · {activeSurfaceLabel}</p>
@@ -504,12 +391,10 @@ export function AppearanceTab() {
                   <GlassSlider label={copy.surfaceBlur} value={activeSurfaceBlurValue} min={0} max={32} step={1} format={(v) => `${Math.round(v)}px`} onChange={applySurfaceBlur} />
                 </div>
               </div>
-            </div>
-          </div>
-        </div>
+        <SettingsThemeTab/>
       </div>
 
-      <div className="rounded-xl border border-border bg-card p-6">
+      <div className="rounded-xl border border-border bg-card p-4 sm:p-6">
         <h3 className="mb-4 text-sm font-semibold text-foreground">{copy.layout}</h3>
         <div className="flex flex-col gap-4">
           <div className="flex items-center justify-between">
@@ -557,7 +442,7 @@ function GlassSlider({
   onChange: (value: number) => void
 }) {
   return (
-    <div className="space-y-2 max-w-lg">
+    <div className="space-y-2 w-full">
       <div className="flex items-center justify-between">
         <p className="text-sm text-foreground">{label}</p>
         <p className="tabular-nums text-xs text-muted-foreground">{format(value)}</p>

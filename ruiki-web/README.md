@@ -1,4 +1,4 @@
-# Ruiki Workspace 0.4.2 — Lab.IoT native frontend port
+# Ruiki Workspace 0.4.3 — Lab.IoT native frontend port
 
 Independent local-first frontend preview based on Ruiki R28 integration candidate
 `90075e14bb2cfd594714d54a21b82cb68b41fe3f`. It does not change the Python Core,
@@ -90,6 +90,26 @@ The script uses a synthetic four-quadrant image and does not access your files.
   executes. The mic is disabled until a voice adapter connects.
 - Existing chat background and opacity preferences apply to the new composer.
   The text area grows with input, capped at 180 CSS pixels.
+
+## 0.4.3 — vertical settings and unified accent
+
+- Lab.IoT-style vertical settings navigation: Chung, Giao diện & Glass,
+  Chat and Overlay. Narrow screens stack the vertical menu above the content.
+- One theme section combines the mode, color presets (including red), custom
+  HEX/HSV/RGB/harmonies, wallpaper, Glass, and per-component opacity.
+  Removed the redundant palette/mode tab; modal opacity is still reserved
+  for future integration.
+- ThemeProvider is the sole writer of the effective accent. Legacy palette-only
+  preferences and explicit preset/HEX selections retain their precedence.
+  Primary, accent shades, ring, sidebar, glow, and button hover follow the
+  resolved accent. Native color picker and color harmony swatches intentionally
+  show their own colors; semantic warning/error/success colors, uploaded
+  wallpaper, and explicitly customized chat surfaces are independent.
+- All existing localStorage keys are retained; old palette/opacity and custom
+  accent settings are read without a reset. Browser regression includes legacy
+  purple palette + red custom accent, red/purple switching, light/dark,
+  opacity changes, persistence, vertical navigation and mobile sizing.
+- Verification: production build, TypeScript and Chromium smoke passed.
 
 ## Boundaries / next checkpoint
 

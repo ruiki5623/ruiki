@@ -23,12 +23,16 @@ import {
   loadThemeConfig,
   applyTheme,
 } from '@/lib/theme/theme-config';
-import { getPresetById } from '@/lib/theme/color-palette';
+import { normalizeAccent, resolveAccent } from '@/lib/theme/accent';
+import { palettePresets } from '@/lib/theme/color-palette';
 
 // --- Context type ---
 
 interface ThemeContextValue {
   config: ThemeConfig;
+  accentId: string;
+  accentColor: string;
+  setAccent: (id: string) => void;
   /** Đổi palette (theo preset id) */
   setPalette: (paletteId: string) => void;
   /** Chuyển chế độ sáng/tối */
@@ -62,6 +66,7 @@ interface ThemeProviderProps {
 export function ThemeProvider({ children, initialConfig }: ThemeProviderProps) {
   const { resolvedTheme, setTheme } = useTheme();
   const [ready, setReady] = useState(false);
+  const [accentId, setAccentId] = useState("palette");
   const [config, setConfig] = useState<ThemeConfig>(() => {
     const saved = defaultThemeConfig;
     return {
@@ -76,32 +81,33 @@ export function ThemeProvider({ children, initialConfig }: ThemeProviderProps) {
     };
   });
 
-  useEffect(() => { setConfig(loadThemeConfig()); setReady(true); }, []);
+  useEffect(() => {
+    setConfig(loadThemeConfig());
+    try { setAccentId(normalizeAccent(localStorage.getItem("ruiki-ui-accent"))); } catch {}
+    setReady(true);
+  }, []);
+  const setAccent = useCallback((id: string) => {
+    const next = normalizeAccent(id);
+    setAccentId(next);
+    try { localStorage.setItem("ruiki-ui-accent", next); } catch {}
+  }, []);
   useEffect(() => {
     if (!ready || !resolvedTheme) return;
     const mode = resolvedTheme === 'dark' ? 'dark' : 'light';
     if (config.mode !== mode) { setConfig(prev => ({ ...prev, mode })); return; }
-    applyTheme(config);
-  }, [config, ready, resolvedTheme]);
+    applyTheme(config, accentId);
+  }, [config, ready, resolvedTheme, accentId]);
 
   // --- Actions ---
 
   const setPalette = useCallback((paletteId: string) => {
-    // Validate preset tồn tại
-    try {
-      getPresetById(paletteId);
-      // Accent uses the palette's CSS color when no explicit custom hex is selected.
-      localStorage.removeItem('ruiki-ui-accent');
-      window.dispatchEvent(new CustomEvent('accent-set', { detail: { id: 'palette' } }));
-    } catch {
-      console.warn(`Palette "${paletteId}" không tồn tại, dùng mặc định`);
-      return;
-    }
+    if (!palettePresets.some(p => p.id === paletteId)) return;
+    setAccent("palette");
     setConfig(prev => {
       const next = { ...prev, palette: paletteId };
       return next;
     });
-  }, []);
+  }, [setAccent]);
 
   const setMode = useCallback((mode: 'light' | 'dark') => {
     setTheme(mode);
@@ -123,22 +129,24 @@ export function ThemeProvider({ children, initialConfig }: ThemeProviderProps) {
   );
 
   const resetToDefaults = useCallback(() => {
-    localStorage.removeItem("ruiki-ui-accent");
-    window.dispatchEvent(new CustomEvent("accent-set", { detail: { id: "palette" } }));
+    setAccent("palette");
     setConfig({ ...defaultThemeConfig });
     setTheme(defaultThemeConfig.mode);
-  }, [setTheme]);
+  }, [setTheme, setAccent]);
 
   const value = useMemo<ThemeContextValue>(
     () => ({
       config,
+      accentId,
+      accentColor: resolveAccent(accentId, config.palette, resolvedTheme === "light" ? "light" : "dark"),
+      setAccent,
       setPalette,
       setMode,
       setOpacity,
       resetToDefaults,
       toggleMode,
     }),
-    [config, setPalette, setMode, setOpacity, resetToDefaults, toggleMode]
+    [config, accentId, resolvedTheme, setAccent, setPalette, setMode, setOpacity, resetToDefaults, toggleMode]
   );
 
   return (

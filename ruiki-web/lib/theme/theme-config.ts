@@ -1,3 +1,4 @@
+import { resolveAccent, accentForeground } from "./accent";
 /**
  * Theme Config — Quản lý chế độ sáng/tối, độ trong suốt, CSS variables
  * Sinh CSS variables tự động dựa trên palette + mode + opacity
@@ -219,7 +220,7 @@ export function generateCssVariables(
 
 // --- Áp dụng CSS variables vào DOM ---
 
-export function applyTheme(config: ThemeConfig): void {
+export function applyTheme(config: ThemeConfig, accentId: string): void {
   if (typeof document === 'undefined') return;
 
   const palette = getPresetById(config.palette).colors;
@@ -230,9 +231,25 @@ export function applyTheme(config: ThemeConfig): void {
   );
 
   const root = document.documentElement;
+  const color = resolveAccent(accentId, config.palette, config.mode);
+  // All interactive accent aliases derive from this one value in globals.css.
+  root.style.setProperty('--primary', color);
+  root.style.setProperty('--primary-foreground', accentForeground(color));
+  // Replace the old palette shades too; no stale purple shade when a custom hue wins.
+  for (const vars of [lightVars, darkVars]) {
+    const shades = [50,100,200,300,400,500,600,700,800,900];
+    const mixes = [94,85,67,45,22,0,14,30,48,64];
+    for (const [i, shade] of shades.entries()) {
+      const value = mixes[i] === 0 ? color : `color-mix(in srgb, ${i < 5 ? 'white' : 'black'} ${mixes[i]}%, ${color})`;
+      for (const family of ['primary','accent']) {
+        const entry = vars.find(v => v.name === `--color-${family}-${shade}`);
+        if (entry) entry.value = value;
+      }
+    }
+  }
 
   // Gỡ biến cũ
-  const existingStyle = root.querySelector('[data-theme-style]');
+  const existingStyle = document.querySelector('[data-theme-style]');
   if (existingStyle) existingStyle.remove();
 
   // Tạo style element chứa cả light và dark
@@ -252,7 +269,7 @@ ${darkCss}
 }
 `;
 
-  root.appendChild(style);
+  document.head.appendChild(style);
 
   // Set data-theme attribute
   root.setAttribute('data-theme', config.mode);

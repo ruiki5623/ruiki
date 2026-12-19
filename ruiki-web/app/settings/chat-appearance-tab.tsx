@@ -21,7 +21,7 @@ function SurfaceControls({ kind, label, auto, value, onChange }: {
 }) {
   const { resolvedTheme } = useTheme()
   const accent = useAccentColor()
-  const automatic = kind === "user" ? (isHexColor(accent) ? accent : "#3B82F6") : resolvedTheme === "light" ? "#FFFFFF" : "#1E293B"
+  const automatic = kind === "user" ? accent : resolvedTheme === "light" ? "#FFFFFF" : "#1E293B"
   const current = value.color ?? automatic
   const [draft, setDraft] = useState(current)
   useEffect(() => setDraft(current), [current])
@@ -71,7 +71,7 @@ export function ChatAppearanceTab({ chat, onChange }: {
           </div>
         </div>
       </div>
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-3">
         {fields.map(field => <SurfaceControls key={field.key} kind={field.key} label={field.label} auto={field.auto} value={chat[field.key]} onChange={value => onChange({ ...chat, [field.key]: value })} />)}
       </div>
       <Button variant="outline" onClick={() => onChange(defaultWorkspacePreferences.chat)}><RotateCcw className="size-4" /> Khôi phục màu chat mặc định</Button>

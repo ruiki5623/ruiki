@@ -40,9 +40,30 @@ with sync_playwright() as p:
     if os.environ.get("RUIKI_SCREENSHOTS"): page.screenshot(path=str(Path(os.environ["RUIKI_SCREENSHOTS"])/"ruiki-composer.png"),full_page=True)
     page.get_by_role("textbox",name="Nhập yêu cầu").fill("Kiểm tra UI")
     page.get_by_role("button",name="Gửi",exact=True).click();page.get_by_text("Yêu cầu được ghi nhận",exact=False).last.wait_for()
-    page.get_by_role("button",name="Cài đặt",exact=True).click();page.get_by_role("button",name="Giao diện",exact=True).click();page.get_by_role("heading",name="Appearance Studio").wait_for()
-    page.get_by_role("button",name="Sáng",exact=False).first.click();page.wait_for_function("!document.documentElement.classList.contains('dark')")
-    page.get_by_role("button",name="Tối",exact=False).first.click();page.wait_for_function("document.documentElement.classList.contains('dark')")
+    page.get_by_role("button",name="Cài đặt",exact=True).click();page.get_by_role("button",name="Giao diện & Glass",exact=True).click();page.get_by_role("heading",name="Chủ đề",exact=True).wait_for()
+    nav=page.get_by_test_id("settings-navigation")
+    assert nav.evaluate("(e)=>getComputedStyle(e).flexDirection")=="column"
+    assert nav.bounding_box()["x"] < page.get_by_test_id("settings-content").bounding_box()["x"]
+    assert page.get_by_role("button",name="Bảng màu & độ đục",exact=True).count()==0
+    page.get_by_role("heading",name="Glass & độ đục").wait_for()
+    # Red must win over legacy purple, including hover, glow and generated tokens.
+    page.get_by_role("button",name="Tím",exact=True).click()
+    page.wait_for_function("document.documentElement.style.getPropertyValue('--primary') === '#7C3AED'")
+    page.get_by_role("button",name="Đỏ",exact=True).click()
+    page.wait_for_function("document.documentElement.style.getPropertyValue('--primary') === '#EF4444'")
+    def assert_accent(expected):
+        page.wait_for_function("(color)=>getComputedStyle(document.documentElement).getPropertyValue('--primary').trim()===color",arg=expected)
+        aliases=page.evaluate("""()=>{const s=getComputedStyle(document.documentElement);return ['--primary','--ring','--sidebar-primary','--sidebar-ring','--glow-blue','--glow-purple','--color-primary-500','--color-accent-500'].map(k=>s.getPropertyValue(k).trim().toUpperCase())}""")
+        assert aliases==[expected]*len(aliases),aliases
+        # Computed ghost hover uses the new accent tint, not the old purple constant.
+        assert page.evaluate("""()=>{const e=document.createElement('div'); e.style.color='var(--accent)'; document.body.append(e); const color=getComputedStyle(e).color; const c=document.createElement('canvas').getContext('2d'); c.fillStyle=color; c.fillRect(0,0,1,1); const [r,g,b]=c.getImageData(0,0,1,1).data;e.remove();return r>b && r>g}""")
+    assert_accent("#EF4444")
+    page.get_by_role("slider",name="Độ đục thanh bên").press("Home")
+    page.wait_for_function("getComputedStyle(document.documentElement).getPropertyValue('--opacity-sidebar').trim()==='0'")
+    assert_accent("#EF4444")
+    page.get_by_role("slider",name="Độ đục thanh bên").press("End")
+    page.get_by_role("button",name="Sáng",exact=False).first.click();page.wait_for_function("!document.documentElement.classList.contains('dark')");assert_accent("#DC2626")
+    page.get_by_role("button",name="Tối",exact=False).first.click();page.wait_for_function("document.documentElement.classList.contains('dark')");assert_accent("#EF4444")
     page.get_by_role("textbox",name="Custom accent hex").fill("#E19C7B")
     page.get_by_role("button",name="Áp dụng màu này").click()
     page.wait_for_function("document.documentElement.style.getPropertyValue('--primary') === '#E19C7B'")
@@ -59,7 +80,7 @@ with sync_playwright() as p:
     page.wait_for_function("document.documentElement.dataset.sidebarCollapsed === '1' && document.documentElement.dataset.wallpaper === '1'")
     assert page.evaluate("document.documentElement.style.getPropertyValue('--primary')")=="#E19C7B"
     page.get_by_role("button",name="Thu gọn thanh bên").click()
-    page.get_by_role("button",name="Cài đặt",exact=True).click();page.get_by_role("button",name="Giao diện",exact=True).click()
+    page.get_by_role("button",name="Cài đặt",exact=True).click();page.get_by_role("button",name="Giao diện & Glass",exact=True).click()
     page.locator("canvas").wait_for()
     if os.environ.get("RUIKI_SCREENSHOTS"): page.screenshot(path=str(Path(os.environ["RUIKI_SCREENSHOTS"])/"ruiki-appearance.png"),full_page=True)
     # Chat settings are nested and have three independent actual surfaces.
@@ -105,14 +126,17 @@ with sync_playwright() as p:
     page.get_by_test_id("overlay-bubble").wait_for()
     assert page.get_by_test_id("overlay-bubble").evaluate("(e)=>getComputedStyle(e).opacity")=="1"
     if os.environ.get("RUIKI_SCREENSHOTS"): page.screenshot(path=str(Path(os.environ["RUIKI_SCREENSHOTS"])/"ruiki-overlay-settings.png"),full_page=True)
-    page.get_by_role("button",name="Giao diện",exact=True).click();page.get_by_role("button",name="Chat",exact=True).click()
+    page.get_by_role("button",name="Giao diện & Glass",exact=True).click();page.get_by_role("button",name="Chat",exact=True).click()
     for kind in ("assistant","user","composer"):
         assert page.get_by_test_id("preview-"+kind).evaluate("(e)=>getComputedStyle(e).backgroundColor")==previews[kind]
     page.get_by_role("button",name="Phiên mới").click()
     if os.environ.get("RUIKI_SCREENSHOTS"): page.screenshot(path=str(Path(os.environ["RUIKI_SCREENSHOTS"])/"ruiki-home.png"),full_page=True)
     page.set_viewport_size({"width":390,"height":844})
     page.get_by_role("button",name="Mở menu").click();page.get_by_role("button",name="Cài đặt",exact=True).click()
-    page.get_by_role("button",name="Giao diện",exact=True).click();page.get_by_role("button",name="Chat",exact=True).click()
+    page.get_by_role("button",name="Giao diện & Glass",exact=True).click()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    if os.environ.get("RUIKI_SCREENSHOTS"): page.screenshot(path=str(Path(os.environ["RUIKI_SCREENSHOTS"])/"ruiki-settings-mobile.png"),full_page=True)
+    page.get_by_role("button",name="Chat",exact=True).click()
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     page.get_by_role("button",name="Overlay",exact=True).click()
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
@@ -122,6 +146,30 @@ with sync_playwright() as p:
     page.get_by_role("combobox",name="Chế độ trò chuyện").select_option("agent")
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     if os.environ.get("RUIKI_SCREENSHOTS"): page.screenshot(path=str(Path(os.environ["RUIKI_SCREENSHOTS"])/"ruiki-composer-mobile.png"),full_page=True)
+    # Seed genuine v0.4.2 keys with a purple palette and explicit red accent.
+    legacy=browser.new_page(viewport={"width":1366,"height":768})
+    legacy.add_init_script("""if(!sessionStorage.getItem('seeded')) {
+      localStorage.setItem('ruiki-ui-theme-config',JSON.stringify({palette:'purple',mode:'dark',opacity:{sidebar:.51,header:.72,modal:.83,card:.64}}));
+      localStorage.setItem('ruiki-ui-accent','#D92335');localStorage.setItem('ruiki-ui-mode','dark');
+      sessionStorage.setItem('seeded','1');}""")
+    legacy.goto(URL)
+    legacy.wait_for_function("document.documentElement.style.getPropertyValue('--primary') === '#D92335'")
+    legacy.get_by_role("button",name="Cài đặt",exact=True).click()
+    legacy.get_by_role("button",name="Giao diện & Glass",exact=True).click()
+    assert legacy.get_by_role("textbox",name="Custom accent hex").input_value()=="#D92335"
+    assert legacy.get_by_role("slider",name="Độ đục thanh bên").get_attribute("aria-valuenow")=="51"
+    assert legacy.get_by_role("slider",name="Độ đục thẻ").get_attribute("aria-valuenow")=="64"
+    legacy.get_by_role("button",name="Chat",exact=True).click()
+    assert legacy.get_by_role("textbox",name="HEX Tin nhắn của bạn").input_value()=="#D92335"
+    legacy.reload()
+    legacy.wait_for_function("document.documentElement.style.getPropertyValue('--primary') === '#D92335'")
+    legacy.evaluate("localStorage.removeItem('ruiki-ui-accent')")
+    legacy.reload()
+    legacy.wait_for_function("document.documentElement.style.getPropertyValue('--primary') && document.documentElement.style.getPropertyValue('--primary') !== '#D92335'")
+    legacy.get_by_role("button",name="Cài đặt",exact=True).click()
+    legacy.get_by_role("button",name="Giao diện & Glass",exact=True).click()
+    assert legacy.get_by_role("button",name="Tím",exact=True).get_attribute("aria-pressed")=="true"
+    legacy.close()
     assert not errors, errors
-    print("PASS: chat/agent mode switching, attachment metadata preview, disabled offline mic, chat preview, navigation, light/dark, accent, wallpaper upload/persistence, glass blur, sidebar collapse/persistence, independent chat/composer colors and alpha, overlay toggle/alpha/crop/persistence, full-width slider, mobile overflow, no page errors")
+    print("PASS: vertical settings, merged glass, red/purple accent tokens, legacy settings migration, chat/agent mode switching, attachment metadata preview, disabled offline mic, chat preview, navigation, light/dark, accent, wallpaper upload/persistence, glass blur, sidebar collapse/persistence, independent chat/composer colors and alpha, overlay toggle/alpha/crop/persistence, full-width slider, mobile overflow, no page errors")
     browser.close()
