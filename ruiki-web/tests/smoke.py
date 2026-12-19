@@ -63,6 +63,23 @@ with sync_playwright() as p:
     page.set_viewport_size({"width":1366,"height":768})
 
     assert nav.bounding_box()["x"] < page.get_by_test_id("settings-content").bounding_box()["x"]
+    # Scroll the document, not a fake inner panel. Both header and settings nav
+    # must remain positioned in the viewport while long content moves.
+    page.evaluate("window.scrollTo(0, 1000)")
+    page.wait_for_function("window.scrollY >= 900")
+    page.wait_for_function("""()=>{const n=document.querySelector('[data-testid=settings-navigation]').getBoundingClientRect();const h=document.querySelector('.iot-topbar').getBoundingClientRect();return h.top>=-1 && h.top<=1 && n.top>=h.bottom && n.top<=100 && n.bottom<=innerHeight}""")
+    before=nav.bounding_box()["y"]
+    page.evaluate("window.scrollTo(0, 1500)")
+    page.wait_for_function("window.scrollY >= 1400")
+    assert abs(nav.bounding_box()["y"]-before)<2
+    assert nav.get_by_role("button",name="Chat",exact=True).is_visible()
+    if os.environ.get("RUIKI_SCREENSHOTS"): page.screenshot(path=str(Path(os.environ["RUIKI_SCREENSHOTS"])/"ruiki-sticky-settings.png"))
+    nav.get_by_role("button",name="Chat",exact=True).click()
+    page.get_by_test_id("chat-style-preview").wait_for()
+    assert page.evaluate("window.scrollY")<10
+    nav.get_by_role("button",name="Giao diện & Glass",exact=True).click()
+    page.get_by_role("heading",name="Chủ đề",exact=True).wait_for()
+
     assert page.get_by_role("button",name="Bảng màu & độ đục",exact=True).count()==0
     page.get_by_role("heading",name="Glass & độ đục").wait_for()
     # Red must win over legacy purple, including hover, glow and generated tokens.
@@ -224,5 +241,5 @@ with sync_playwright() as p:
     assert legacy.get_by_role("button",name="Tím",exact=True).get_attribute("aria-pressed")=="true"
     legacy.close()
     assert not errors, errors
-    print("PASS: Runtime consolidation, translation preview/settings/persistence, vertical settings, merged glass, red/purple accent tokens, legacy settings migration, chat/agent mode switching, attachment metadata preview, disabled offline mic, chat preview, navigation, light/dark, accent, wallpaper upload/persistence, glass blur, sidebar collapse/persistence, independent chat/composer colors and alpha, overlay toggle/alpha/crop/persistence, full-width slider, mobile overflow, no page errors")
+    print("PASS: sticky navigation during scrolling, Runtime consolidation, translation preview/settings/persistence, vertical settings, merged glass, red/purple accent tokens, legacy settings migration, chat/agent mode switching, attachment metadata preview, disabled offline mic, chat preview, navigation, light/dark, accent, wallpaper upload/persistence, glass blur, sidebar collapse/persistence, independent chat/composer colors and alpha, overlay toggle/alpha/crop/persistence, full-width slider, mobile overflow, no page errors")
     browser.close()

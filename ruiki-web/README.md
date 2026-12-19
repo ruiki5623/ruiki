@@ -1,4 +1,4 @@
-# Ruiki Workspace 0.4.5 — Lab.IoT native frontend port
+# Ruiki Workspace 0.4.6 — Lab.IoT native frontend port
 
 Independent local-first frontend preview based on Ruiki R28 integration candidate
 `90075e14bb2cfd594714d54a21b82cb68b41fe3f`. It does not change the Python Core,
@@ -133,6 +133,15 @@ The script uses a synthetic four-quadrant image and does not access your files.
 - Translation preferences persist using the existing workspace storage key,
   with backward-compatible defaults. Preview starts OFF for existing users.
   Manual text is not persisted or sent anywhere.
+
+## 0.4.6 — sticky settings navigation
+
+- The outer workspace clips horizontal overflow without becoming a scroll
+  container, so the settings navigation and top bar follow document scrolling.
+- Desktop settings menu stays below the header; if the viewport is unusually
+  short, its own menu can scroll. Mobile retains the stacked layout.
+- Browser regression checks sticky positioning while scrolling 1000/1500px
+  and clicking another settings category while scrolled down.
 
 ## Boundaries / next checkpoint
 

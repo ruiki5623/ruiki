@@ -11,7 +11,7 @@ export function DashboardLayout({children,page,onNavigate,onNew,sessions,session
   useEffect(()=>setMobileNavOpen(false),[page])
   const toggle=()=>{const next=!collapsed;document.documentElement.dataset.sidebarCollapsed=next?"1":"0";localStorage.setItem("ruiki-ui-sidebar-collapsed",String(next));setCollapsed(next)}
   const width=collapsed?84:sidebarWidth
-  return <div className="app-bg flex min-h-dvh overflow-x-hidden bg-background">
+  return <div className="app-bg flex min-h-dvh overflow-x-clip bg-background">
     {mobileNavOpen&&<button aria-label="Đóng menu" className="fixed inset-0 z-30 bg-black/50 md:hidden" onClick={()=>setMobileNavOpen(false)}/>}
     <Sidebar width={width} mobileOpen={mobileNavOpen} page={page} onNavigate={p=>{onNavigate(p);setMobileNavOpen(false)}} onNew={()=>{onNew();setMobileNavOpen(false)}} sessions={sessions} sessionId={sessionId} onSession={id=>{onSession(id);setMobileNavOpen(false)}}/>
     {!collapsed&&<div className="ruiki-resize fixed top-0 z-50 hidden h-dvh w-1.5 cursor-col-resize hover:bg-primary/30 md:block" style={{left:sidebarWidth-3}} onPointerDown={e=>{resizeRef.current={startX:e.clientX,width:sidebarWidth};e.currentTarget.setPointerCapture(e.pointerId)}} onPointerMove={e=>{if(!resizeRef.current)return;const next=Math.max(210,Math.min(340,resizeRef.current.width+e.clientX-resizeRef.current.startX));setSidebarWidth(next);localStorage.setItem("ruiki-ui-sidebar-width",String(Math.round(next)))}} onPointerUp={()=>resizeRef.current=null} onPointerCancel={()=>resizeRef.current=null} title="Thay đổi độ rộng thanh bên"/>}
