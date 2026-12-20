@@ -1,4 +1,4 @@
-# Ruiki — Research lead pool (260 candidates)
+# Ruiki — Research lead pool (271 candidates)
 
 > **2026-12-06 research reset:** Priority labels and prior source-verification counts below are historical, not a current selection decision. See [Research reset v2](research-reset-v2.md) for problem-first evidence and experiment ordering. No entries are approved dependencies. Original IDs are preserved for provenance.
 
@@ -463,3 +463,16 @@ These seven entries are **research leads only (E0 / pending upstream verificatio
 | R267 | [HRNPH/AIwaifu](https://github.com/HRNPH/AIwaifu) | Neuro-sama-inspired AI VTuber architecture; inspect GPL obligations | E0 — pending verification; study only |
 
 Next gate: validate canonical repository identity and license files, pin upstream commit, inspect dependencies/security and Windows/local inference compatibility, then run isolated synthetic tests before any adoption.
+
+## 22 — Developer Agent interoperability and local coding leads (2026-12-20)
+
+Four leads transferred from the UI branch's `docs/research/ruiki-ideas.md` (commits fb06ac2349da and 7461952f11ef). Registration only, not dependency approval. Owner-machine target: i7-10700, 48 GB RAM, RTX 3060 8 GB, Windows.
+
+| ID | Repository / source | Hypothesis | Status |
+|---|---|---|---|
+| R268 | [banyohavlusu23/Qwen4-35B-A3B-Fable-5-Coding-Distilled-GGUF](https://huggingface.co/banyohavlusu23/Qwen4-35B-A3B-Fable-5-Coding-Distilled-GGUF) | Local MoE coding candidate; compare against existing Qwen3.5-4B and Muse Glimmer 1.5; validate PLE support/source provenance, memory and speed | E1 preliminary: public model card reviewed; not pinned, audited or run |
+| R269 | [lymvista/DeskDive](https://github.com/lymvista/DeskDive) | Optional desktop observation and control adapter via MCP, local approval, physical takeover; compare existing Overlay/permission controls | E1 preliminary: README reviewed; not pinned, audited or run |
+| R270 | [microsoft/ai-agents-for-beginners](https://github.com/microsoft/ai-agents-for-beginners) | Reference patterns for tool use, planning, metacognition, protocols, context, memory, local and secure agents | E1 preliminary: course index and local-agent guidance reviewed; not pinned or reproduced |
+| R271 | [khangvicky/Ui_Nexus_Agent](https://github.com/khangvicky/Ui_Nexus_Agent) | Windows agent message bus, MCP, task handoff and durable mailbox; Ruiki adapter required | E1 preliminary: upstream README retrieved; not pinned, audited, installed or run |
+
+Use synthetic workspaces, pinned sources, license and security review, bounded resource tests, explicit permissions and rollback. No automatic downloads or installation, hooks, desktop access, external disclosure, baseline change or promotion. Qwen4 community distillation and advertised resource/training claims are not independently validated; the model card specifies separate PLE/Engram storage. Messaging does not increase cloud token allowances; enforce budgets and prevent loops. Existing 12 F-series foundation sources remain counted separately.
