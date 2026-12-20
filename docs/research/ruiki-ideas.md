@@ -30,3 +30,11 @@ Trạng thái: **RESEARCH_CANDIDATE / chưa kiểm thử trên máy chủ sở h
 - DeskDive: kiểm tra mã nguồn, giấy phép, phiên bản/hash, binary Windows và bảo mật trước khi cài; thử trong VM/sandbox với dữ liệu tổng hợp. Mặc định chỉ đọc; điều khiển phải được người dùng cho phép, có dừng khẩn, giới hạn ứng dụng và không vượt Evidence Gate. Không tự tải/cài hoặc gửi màn hình ra dịch vụ bên ngoài.
 - Microsoft: ưu tiên bài 04, 07, 09, 11–13, 15, 17–18; đối chiếu với Core hiện có, chỉ tái sử dụng thành phần phù hợp và giữ nguồn/giấy phép.
 - Benchmark đối sánh trên cùng tập tác vụ: đọc repo, phân tích log, sửa lỗi nhỏ qua diff, unit test và rollback; đo độ chính xác, thời gian, RAM/VRAM và lỗi safety. Không tự cấp quyền, không tự merge main, không quảng bá kết quả chưa kiểm chứng.
+
+### Ứng viên bổ sung: Ui_Nexus_Agent (20/12/2026)
+
+- Nguồn: [khangvicky/Ui_Nexus_Agent](https://github.com/khangvicky/Ui_Nexus_Agent), MIT theo README.
+- Vai trò: cầu nối trao đổi nhiệm vụ, phản hồi và bàn giao giữa Ruiki (cần adapter riêng), Codex, Claude Code và các agent tương thích trên một máy Windows. Không phải mô hình AI hay cách tăng hạn mức token.
+- Cơ chế được tác giả mô tả: Node.js 24+, MCP, mailbox cục bộ dạng file, hooks/sidecar riêng từng ứng dụng. Định tuyến theo tên chat; khả năng tương thích phụ thuộc phiên bản ứng dụng.
+- **RESEARCH_CANDIDATE / chưa thử nghiệm**. Tham khảo trước kiến trúc message bus, ID phiên/tác vụ, inbox/outbox, ACK và checkpoint. Ruiki không mặc nhiên tương thích.
+- Trước khi dùng: kiểm toán mã nguồn, installer, hooks và quyền truy cập session; thử trong VM với chat giả. Giới hạn workspace/agent nhận, lọc dữ liệu nhạy cảm, xác nhận trước khi gửi mã riêng tư lên dịch vụ đám mây; chống prompt injection, vòng lặp tự gửi, trùng nhiệm vụ và tiêu hao token ngoài ngân sách. Tin nhắn không cấp quyền thực thi hoặc bỏ qua Evidence Gate. Không tự cài, không Trust all hooks và không sửa cấu hình Codex/Claude trong giai đoạn nghiên cứu.
