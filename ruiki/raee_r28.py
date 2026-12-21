@@ -364,6 +364,7 @@ def main(argv=None):
     parser.add_argument("--retry-budget", type=int, choices=range(3), default=1)
     parser.add_argument("--short-session", action="store_true",
                         help="use a two-minute session and one-minute native idle gate")
+    parser.add_argument("--emotion", choices=("off", "semi", "on"), default="semi")
     args = parser.parse_args(argv)
     if args.short_session:
         args.idle_minutes = 1
@@ -381,8 +382,11 @@ def main(argv=None):
     except FileExistsError:
         parser.error("RAEE already running or stale lock; inspect before removing")
     os.close(fd)
+    started = time.monotonic()
+    saved = False
+    outcome = {"status": "SUPERVISOR_FAILED"}
     try:
-        end = time.monotonic() + args.watch_minutes * 60
+        end = started + args.watch_minutes * 60
         outcome = {"status": "NO_IDLE_WINDOW"}
         diagnostics = new_diagnostics()
         try:
@@ -422,11 +426,13 @@ def main(argv=None):
                   "admission_diagnostics": diagnostics,
                   **outcome}
         write_latest(path, report)
+        saved = True
         print(report["status"], flush=True)
         if outcome["status"] == "STOPPED_BY_OWNER":
             return 130
         return 0 if outcome["status"] == "REVIEW_REQUIRED" else 2
     except KeyboardInterrupt:
+        outcome = {"status": "STOPPED_BY_OWNER"}
         print("STOPPED_BY_OWNER", flush=True)
         return 130
     except (OSError, ValueError, RuntimeError) as exc:
@@ -434,6 +440,13 @@ def main(argv=None):
         return 2
     finally:
         lock.unlink(missing_ok=True)
+        from .raee_signoff import signoff
+        message = signoff(outcome, args.emotion, saved=saved, hour=time.localtime().tm_hour,
+                          elapsed=time.monotonic() - started)
+        try:
+            print(message, file=sys.stderr, flush=True)
+        except (OSError, UnicodeError):
+            pass  # Console availability must not change the exit code.
 
 
 if __name__ == "__main__":

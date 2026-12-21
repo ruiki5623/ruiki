@@ -48,6 +48,7 @@ class QueueTests(unittest.TestCase):
                     patch.object(queue, "run_worker") as worker:
                 result = queue.run_queue(None, args, 0, supervisor.new_diagnostics())
                 self.assertEqual(result["status"], "QUEUE_INCOMPLETE")
+                self.assertFalse(result["resumable"])
                 worker.assert_not_called()
             with patch.object(queue, "source_digest", return_value="changed"):
                 with self.assertRaisesRegex(ValueError, "IDENTITY"):

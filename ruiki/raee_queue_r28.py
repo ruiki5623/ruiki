@@ -87,12 +87,17 @@ def run_queue(monitor, args, end, diagnostics):
     def save():
         write_latest(path, checkpoint, schema=SCHEMA)
 
+    def summary(status):
+        return {"status": status, "queue_attempts": len(attempts),
+                "checkpoint_saved": bool(attempts),
+                "resumable": bool(attempts) and next_task(TASKS, attempts, maximum) is not None}
+
     if attempts and attempts[-1]["status"] == "RUNNING":
         attempts[-1].update(status="INTERRUPTED", result={"status": "PREVIOUS_RUN_INTERRUPTED"})
         save()
     while task := next_task(TASKS, attempts, maximum):
         if reason := stop_reason(args, end):
-            return {"status": reason, "queue_attempts": len(attempts)}
+            return summary(reason)
         attempt = {"task": task.name, "status": "RUNNING"}
         attempts.append(attempt)
         save()
@@ -104,7 +109,7 @@ def run_queue(monitor, args, end, diagnostics):
         if worker_status.startswith(("CANCELED_", "STOPPED_")):
             attempt.update(status="INTERRUPTED", result=result)
             save()
-            return {"status": worker_status, "queue_attempts": len(attempts)}
+            return summary(worker_status)
         passed = (worker_status == "REVIEW_REQUIRED"
                   and result["evidence"][task.name]["status"] == "PASS")
         attempt.update(status="SUCCEEDED" if passed else "FAILED", result=result)
@@ -112,6 +117,6 @@ def run_queue(monitor, args, end, diagnostics):
     evidence = {attempt["task"]: attempt["result"]["evidence"][attempt["task"]]
                 for attempt in attempts if attempt["status"] == "SUCCEEDED"}
     if evidence.keys() != {task.name for task in TASKS}:
-        return {"status": "QUEUE_INCOMPLETE", "queue_attempts": len(attempts)}
-    return {"status": "REVIEW_REQUIRED", "queue_attempts": len(attempts),
+        return summary("QUEUE_INCOMPLETE")
+    return {**summary("REVIEW_REQUIRED"),
             "proposal": review(evidence["batch"], evidence["profile"])}
