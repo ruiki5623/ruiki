@@ -65,7 +65,7 @@ def main():
                 expect(page.get_by_test_id("chat-message-assistant").last).to_contain_text(answer,timeout=25000)
                 expect(page.get_by_role("button",name="Gửi",exact=True)).to_be_disabled()
             send("Tên mã là R29_A","Chào ông! MOCK")
-            assert "tôi and ông" in model.requests[-1]["messages"][0]["content"]
+            assert "Xưng tôi, gọi người dùng là ông" in model.requests[-1]["messages"][0]["content"]
             assert model.requests[-1]["chat_template_kwargs"]=={"enable_thinking":False}
             screenshot=os.getenv("R29_SCREENSHOT")
             if screenshot:page.screenshot(path=screenshot,full_page=True)

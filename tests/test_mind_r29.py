@@ -31,7 +31,7 @@ class MindTests(unittest.TestCase):
         self.assertEqual(technical["temperature"], .2)
         self.assertEqual(social["temperature"], .8)
         prompt = social["messages"][0]["content"]
-        for text in ("tôi and ông", "gentle banter", "Do not add unsolicited", "one or two", "External actions are unavailable"):
+        for text in ("Xưng tôi, gọi người dùng là ông", "Có thể trêu vui", "Không tự thêm câu hỏi", "một hoặc hai câu", "Không có quyền truy cập web"):
             self.assertIn(text, prompt)
         self.assertIn("DEMO42", json.dumps(technical["messages"], ensure_ascii=False))
         self.assertIn("mildly warm", prompt)

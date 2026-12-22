@@ -44,7 +44,7 @@ def main():
             expect(page.locator(".bubble.assistant")).to_contain_text("<img src=x onerror=alert(1)> DEMO")
             assert page.locator(".bubble.assistant img").count()==0
             expect(page.locator("#meter")).to_contain_text("không thực thi")
-            assert "tôi and ông" in model.requests[-1]["messages"][0]["content"]
+            assert "Xưng tôi, gọi người dùng là ông" in model.requests[-1]["messages"][0]["content"]
             expect(page.locator("#mood")).to_have_text("Bình tĩnh")
             screenshot=os.environ.get("MIND_SCREENSHOT")
             if screenshot: page.screenshot(path=screenshot,full_page=True)

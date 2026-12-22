@@ -13,6 +13,7 @@ from time import perf_counter
 from .adapter import LocalModel, strict_json, MAX_REQUEST, MAX_RESPONSE
 from .emotion import contextual_style, conversation_style
 from .mind_r29 import CommunicationProfile
+from .language_r29 import RegisterState, language_hint, vietnamese_prompt
 from .core import Core, FIELDS, GUARD
 from .kernel import Value, validate_value
 from .memory import MemoryContext
@@ -46,6 +47,7 @@ class Session:
         self.focus=None
         self.knowledge = SessionKnowledge() if structured else None
         self.history = []
+        self.language = RegisterState()
         self.mood = 'calm'
         self.set_emotion(emotion)
 
@@ -74,6 +76,7 @@ class Session:
 
     def reset(self):
         self.history = []
+        self.language = RegisterState()
         self.mood = 'calm'
         self.focus=None
         if self.knowledge is not None:
@@ -269,6 +272,10 @@ def request_route(port, model, task, adaptive=False, history=None, emotion="off"
                   'never claim an unverified calculation was executed.')
     if profile is not None:
         prompt = profile.prompt(companion_style, emotion)
+        if companion_style == 'social':
+            linguistic_hint = language_hint(task, bounded_history(history) if history is not None else [], profile.register)
+            if linguistic_hint:
+                prompt = vietnamese_prompt(profile, emotion, linguistic_hint)
     elif companion_style == 'social':
         prompt += (' Speak as a friendly, candid technical colleague. Match the user’s language, register '
                    'and preferred level of detail. Reply directly before offering relevant help. '

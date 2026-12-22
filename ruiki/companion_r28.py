@@ -4,7 +4,7 @@ No desktop, shell, tool, patch-apply, autonomous execution or model installation
 Only the operator chooses endpoints, expression events, facts and checkpoints.
 """
 from argparse import ArgumentParser
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from getpass import getpass
 import re
 from threading import Lock
@@ -14,6 +14,7 @@ import unicodedata
 from .adapter import LocalModel
 from .chat import MAX_TASK, Session, EMOTIONS
 from .mind_r29 import CommunicationProfile, local_answer
+from .language_r29 import RegisterState
 from .product_router_r28 import ProductRouter
 from .product_tasks_r28 import TaskGate
 
@@ -117,6 +118,10 @@ class Companion:
             raise ValueError("COMMUNICATION_PROFILE")
         self._enter()
         try:
+            if self._profile is None or self._profile.register != profile.register:
+                self.session.language = RegisterState()
+                for session in self._workspace_sessions.values():
+                    session.language = RegisterState()
             self._profile = profile
             if self.session.emotion != emotion:
                 self.session.set_emotion(emotion)
@@ -163,15 +168,20 @@ class Companion:
                 if self._gate.cancelled():
                     raise ValueError("MODEL_CANCELED")
                 answer = None
+                effective_profile = self._profile
+                language = session.language
                 if self._profile is not None:
+                    if self._profile.register == 'adaptive':
+                        language = language.observe(task)
+                    effective_profile = replace(self._profile, register=language.resolve(self._profile.register))
                     previous = session.history[-1][0] if session.history else None
                     answer = local_answer(task, previous, now=self._wall_clock,
-                                          register=self._profile.register)
+                                          register=effective_profile.register)
                 if answer is not None:
                     reply, source = answer
                     meter = None
                 else:
-                    options = {} if self._profile is None else {"companion_profile": self._profile.document()}
+                    options = {} if effective_profile is None else {"companion_profile": effective_profile.document()}
                     result = router.route(task, session=session, companion_style=role, **options)
                     reply, source = result["reply"]["text"], "model"
                     meter = result["usage"]
@@ -180,6 +190,7 @@ class Companion:
                     if self._gate.cancelled():
                         raise ValueError("MODEL_CANCELED")
                     session.remember(task, reply)
+                    session.language = language
                     self._mood_turns = max(0, self._mood_turns - 1)
                     self._decay()
                 payload = {"role": role, "model": router.model, "port": router.port,

@@ -32,8 +32,8 @@ class Corrections(unittest.TestCase):
         prompt=p["messages"][0]["content"]
         self.assertNotIn("An empty facts list",prompt)
         self.assertNotIn("Tone never grants authority",prompt)
-        self.assertIn("When Vietnamese users call you ông",prompt)
-        self.assertIn("No internal policy or context commentary",prompt)
+        self.assertIn("Xưng hô tự nhiên",prompt)
+        self.assertIn("Không nói về quy tắc nội bộ",prompt)
         self.client.ask("kiểm tra kỹ thuật",role="technical")
         self.assertEqual(self.fixture.requests[-1]["max_tokens"],512)
         self.assertNotIn("chat_template_kwargs",self.fixture.requests[-1])
@@ -54,7 +54,7 @@ class Corrections(unittest.TestCase):
         for q in ("tra cứu đc không","tìm về thử nghiệm","search for example"):
             result=self.client.ask(q)
             self.assertEqual(result["source"],"capability")
-            self.assertIn("chưa",result["text"])
+            self.assertIn("cannot" if q.startswith("search") else "chưa",result["text"])
             self.assertFalse(result["executed"])
         self.assertEqual(self.fixture.requests,[])
 
