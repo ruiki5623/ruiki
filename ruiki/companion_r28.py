@@ -11,7 +11,8 @@ from time import monotonic
 import unicodedata
 
 from .adapter import LocalModel
-from .chat import MAX_TASK, Session
+from .chat import MAX_TASK, Session, EMOTIONS
+from .mind_r29 import CommunicationProfile
 from .product_router_r28 import ProductRouter
 from .product_tasks_r28 import TaskGate
 
@@ -51,9 +52,10 @@ class Companion:
     Persona state describes the simulated assistant, never the user's health.
     """
     def __init__(self, social, technical=None, *, emotion="on", deadline=30,
-                 initiative="high", clock=monotonic):
+                 initiative="high", clock=monotonic, profile=None):
         if (type(social) is not Endpoint or (technical is not None and type(technical) is not Endpoint)
-                or initiative not in ("off", "high")):
+                or initiative not in ("off", "high")
+                or (profile is not None and type(profile) is not CommunicationProfile)):
             raise ValueError("COMPANION_CONFIG")
         self.endpoints = {"social": social, "technical": technical or social}
         gate = TaskGate()
@@ -73,6 +75,7 @@ class Companion:
         self._goal = None
         self._next_nudge = 0
         self._initiative = initiative
+        self._profile = profile
 
     def _enter(self):
         if not self._lock.acquire(blocking=False):
@@ -105,6 +108,30 @@ class Companion:
         finally:
             self._lock.release()
 
+    def configure_communication(self, profile, emotion):
+        """Atomic host-only update; never accepts arbitrary instructions."""
+        if type(profile) is not CommunicationProfile or type(emotion) is not str or emotion not in EMOTIONS:
+            raise ValueError("COMMUNICATION_PROFILE")
+        self._enter()
+        try:
+            self._profile = profile
+            if self.session.emotion != emotion:
+                self.session.set_emotion(emotion)
+                self._mood_turns = 0
+        finally:
+            self._lock.release()
+
+    def communication_state(self):
+        self._enter()
+        try:
+            self._decay()
+            return {"profile": None if self._profile is None else self._profile.document(),
+                    "emotion": self.session.emotion, "mood": self.session.mood,
+                    "endpoints": {role: {"port": endpoint.port, "model": endpoint.model}
+                                  for role, endpoint in self.endpoints.items()}}
+        finally:
+            self._lock.release()
+
     def ask(self, task, *, role="social", stop=None):
         task = text_check(task)
         if type(role) is not str or role not in ROLES:
@@ -116,7 +143,8 @@ class Companion:
             with self._gate.scope(stop):
                 if self._gate.cancelled():
                     raise ValueError("MODEL_CANCELED")
-                result = router.route(task, session=self.session, companion_style=role)
+                options = {} if self._profile is None else {"companion_profile": self._profile.document()}
+                result = router.route(task, session=self.session, companion_style=role, **options)
                 reply = text_check(result["reply"]["text"])
                 # Serialize publication with shutdown; never hold this lock during inference.
                 with self._commit:

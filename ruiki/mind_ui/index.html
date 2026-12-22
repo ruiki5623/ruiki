@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ruiki-token" content="__MIND_TOKEN__">
+<title>Ruiki Mind · Conversation Lab</title>
+<link rel="stylesheet" href="/mind.css">
+<script src="/mind.js" defer></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="mark">R</span><div><strong>Ruiki Mind</strong><small>Conversation Lab / R29</small></div></div>
+  <span class="status" id="status" role="status">Đang kết nối…</span>
+</header>
+<main>
+<section class="chat panel" aria-label="Hội thoại">
+  <div class="chat-head"><div><h1>Trò chuyện</h1><p>Chế độ chỉ giao tiếp · không thực thi công cụ</p></div><button id="reset" type="button" class="subtle" disabled>Xóa hội thoại</button></div>
+  <div id="messages" class="messages" role="log" aria-live="polite"><div class="empty" id="empty"><strong>Bắt đầu trò chuyện.</strong><p>Thử trò chuyện tự nhiên, đổi chủ đề, sửa thông tin hoặc hỏi kỹ thuật.</p><small>Chỉ dùng dữ liệu thử nghiệm tổng hợp. Không nhập bí mật.</small></div></div>
+  <form id="chat-form" class="composer">
+    <label class="sr" for="message">Nội dung</label><textarea id="message" maxlength="2048" rows="3" placeholder="Nói gì đó với Ruiki…" required disabled></textarea>
+    <div class="composer-bar"><label class="role-label" for="role">Model <select id="role" disabled><option value="social">Giao tiếp</option><option value="technical">Kỹ thuật (chỉ hỏi đáp)</option></select></label><span id="count">0 / 2048</span><button id="send" disabled type="submit">Gửi</button></div>
+  </form>
+  <p class="meter" id="meter" aria-live="polite">Chưa có lượt trả lời từ model.</p>
+</section>
+<aside class="panel controls" aria-label="Điều chỉnh Ruiki">
+  <div class="control-head"><h2>Điều chỉnh Ruiki</h2><p id="endpoint">Model: chưa xác nhận</p></div>
+  <form id="settings-form">
+    <fieldset id="settings" disabled>
+      <label for="tone">Cá tính</label><select id="tone"><option value="adaptive">Thích nghi</option><option value="colleague">Đồng nghiệp kỹ thuật</option><option value="casual">Thoải mái</option></select>
+      <label for="register">Xưng hô</label><select id="register"><option value="adaptive">Theo ngữ cảnh</option><option value="toi-ong">Tôi – ông</option><option value="toi-ban">Tôi – bạn</option><option value="minh-ban">Mình – bạn</option></select>
+      <label for="detail">Độ chi tiết</label><select id="detail"><option value="brief">Ngắn</option><option value="balanced">Cân bằng</option><option value="detailed">Chi tiết</option></select>
+      <label for="humor">Hài hước</label><select id="humor"><option value="off">Tắt</option><option value="low">Nhẹ</option><option value="high">Cao (khi phù hợp)</option></select>
+      <label for="initiative">Chủ động trong hội thoại</label><select id="initiative"><option value="quiet">Thấp</option><option value="adaptive">Thích nghi</option><option value="high">Cao</option></select>
+      <label for="emotion">Cảm xúc mô phỏng</label><select id="emotion"><option value="off">Tắt</option><option value="semi">Bán phần</option><option value="on">Mở</option></select>
+      <label for="temperature" class="range-label">Độ biến thiên <output id="temp-value">0.55</output></label><input id="temperature" type="range" min="0" max="0.9" step="0.05" value="0.55">
+      <button id="apply" type="submit">Áp dụng cấu hình</button>
+    </fieldset>
+  </form>
+  <div class="mood"><div><h3>Trạng thái biểu đạt</h3><span id="mood">Bình tĩnh</span></div><label class="sr" for="event">Sự kiện</label><div class="event-row"><select id="event" disabled><option value="neutral">Bình thường</option><option value="milestone">Có tiến triển</option><option value="work">Tập trung làm việc</option><option value="setback">Gặp trở ngại</option></select><button id="set-event" type="button" class="subtle" disabled>Đặt</button></div></div>
+  <p class="note">Cấu hình và hội thoại nằm trong RAM của tiến trình. Tải lại trang không xóa ngữ cảnh; dùng Xóa hội thoại hoặc khởi động lại. Cảm xúc và chủ động chỉ điều chỉnh cách nói; không cấp quyền hành động.</p>
+</aside>
+</main>
+</body>
+</html>

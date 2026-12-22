@@ -12,6 +12,7 @@ from time import perf_counter
 
 from .adapter import LocalModel, strict_json, MAX_REQUEST, MAX_RESPONSE
 from .emotion import contextual_style
+from .mind_r29 import CommunicationProfile
 from .core import Core, FIELDS, GUARD
 from .kernel import Value, validate_value
 from .memory import MemoryContext
@@ -209,12 +210,17 @@ def nonexecution_text(reply):
     return None
 
 
-def request_route(port, model, task, adaptive=False, history=None, emotion="off", mood="calm", memory=None, plain_chat=False, session_context=None, fact_extract=False, translation=None, companion_style=None):
+def request_route(port, model, task, adaptive=False, history=None, emotion="off", mood="calm", memory=None, plain_chat=False, session_context=None, fact_extract=False, translation=None, companion_style=None, companion_profile=None):
     if companion_style is not None:
         if (type(companion_style) is not str or companion_style not in ('social', 'technical')
                 or plain_chat is not True or adaptive is not True or fact_extract is not False
                 or memory is not None or translation is not None):
             raise ValueError('COMPANION_MODE')
+    profile = None
+    if companion_profile is not None:
+        if companion_style is None:
+            raise ValueError('COMPANION_MODE')
+        profile = CommunicationProfile.parse(companion_profile)
     if type(fact_extract) is not bool:
         raise ValueError('LEARN_MODE')
     if fact_extract and (adaptive is not True or plain_chat is not True or history is not None or memory is not None or session_context is not None or emotion!='off' or mood!='calm'):
@@ -261,7 +267,9 @@ def request_route(port, model, task, adaptive=False, history=None, emotion="off"
                   'If information is missing, say so; never invent it. '
                   'For supported engineering calculations, prefer explicit rpm or scale commands; '
                   'never claim an unverified calculation was executed.')
-    if companion_style == 'social':
+    if profile is not None:
+        prompt = profile.prompt(companion_style, emotion)
+    elif companion_style == 'social':
         prompt += (' Speak as a friendly, candid technical colleague. Match the user’s language, register '
                    'and preferred level of detail. Reply directly before offering relevant help. '
                    'Avoid canned introductions, needless disclaimers, repetitive summaries and forced jokes. '
@@ -336,6 +344,8 @@ def request_route(port, model, task, adaptive=False, history=None, emotion="off"
     if companion_style is not None:
         # Experimental presets only. Never change legacy routing/translation/extraction.
         payload['temperature'] = 0.35 if companion_style == 'social' else 0.1
+    if profile is not None:
+        payload['temperature'] = profile.temperature if companion_style == 'social' else min(profile.temperature, 0.2)
     body = json.dumps(payload,ensure_ascii=False).encode('utf-8')
     if len(body)>MAX_REQUEST: raise ValueError('REQUEST_SIZE')
     conn = http.client.HTTPConnection('127.0.0.1',port,timeout=30)
@@ -353,6 +363,8 @@ def request_route(port, model, task, adaptive=False, history=None, emotion="off"
         choices=doc['choices']
         if type(choices) is not list or len(choices)!=1: raise ValueError('RESPONSE_SCHEMA')
         choice=choices[0]; msg=choice['message']; content=msg['content']
+        if profile is not None and choice.get('finish_reason') == 'length' and not msg.get('tool_calls') and not msg.get('function_call'):
+            raise ValueError('MODEL_OUTPUT_LIMIT')
         if choice.get('finish_reason')!='stop' or msg.get('tool_calls') or msg.get('function_call') or type(content) is not str or len(content)>(12288 if adaptive else 512):
             raise ValueError('RESPONSE_SCHEMA')
     except (TypeError,AttributeError,KeyError) as exc: raise ValueError('RESPONSE_SCHEMA') from exc
@@ -403,7 +415,7 @@ class Router:
         if type(adaptive) is not bool: raise ValueError('ADAPTIVE_MODE')
         self.port,self.model,self.deadline,self.adaptive=port,model,deadline,adaptive
 
-    def route(self,task,*,session=None,memory=None,companion_style=None):
+    def route(self,task,*,session=None,memory=None,companion_style=None,companion_profile=None):
         if type(task) is not str or not 1<=len(task)<=MAX_TASK: raise ValueError('TASK')
         request = dict(port=self.port, model=self.model, task=task, adaptive=self.adaptive)
         if session is not None:
@@ -417,6 +429,10 @@ class Router:
             if not plain_chat or type(companion_style) is not str or companion_style not in ('social','technical'):
                 raise ValueError('COMPANION_MODE')
             request['companion_style']=companion_style
+        if companion_profile is not None:
+            if companion_style is None:
+                raise ValueError('COMPANION_MODE')
+            request['companion_profile'] = CommunicationProfile.parse(companion_profile).document()
         if plain_chat:
             request['plain_chat']=True
             if session is not None and session.knowledge is not None:
@@ -468,10 +484,10 @@ def worker():
         if len(raw)>MAX_REQUEST: raise ValueError('REQUEST_SIZE')
         d=strict_json(raw)
         required={'port','model','task'}
-        allowed=required | {'adaptive','history','emotion','mood','memory','plain_chat','session_context','fact_extract','translation','companion_style'}
+        allowed=required | {'adaptive','history','emotion','mood','memory','plain_chat','session_context','fact_extract','translation','companion_style','companion_profile'}
         if type(d) is not dict or not required <= set(d) <= allowed:
             raise ValueError('WORKER_SCHEMA')
-        result=request_route(d['port'],d['model'],d['task'],d.get('adaptive',False),d.get('history'),d.get('emotion','off'),d.get('mood','calm'),d.get('memory'),d.get('plain_chat',False),d.get('session_context'),d.get('fact_extract',False),d.get('translation'),d.get('companion_style'))
+        result=request_route(d['port'],d['model'],d['task'],d.get('adaptive',False),d.get('history'),d.get('emotion','off'),d.get('mood','calm'),d.get('memory'),d.get('plain_chat',False),d.get('session_context'),d.get('fact_extract',False),d.get('translation'),d.get('companion_style'),d.get('companion_profile'))
     except ValueError as exc:
         code=str(exc)
         result={'error':code if re.fullmatch(r'[A-Z][A-Z0-9_]{0,63}',code) else 'WORKER_INPUT'}
