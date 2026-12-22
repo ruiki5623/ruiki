@@ -4,19 +4,23 @@ import { useEffect, useRef, useState } from "react"
 import { ArrowUp, Bot, ChevronDown, File, MessageSquare, Mic, Plus, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
+import type { MindRole } from "@/lib/mind"
 import { surfaceStyle, type SurfaceStyle } from "@/lib/workspace-preferences"
 
 export type ChatMode = "chat" | "agent"
 export type AttachmentPreview = { id: string; name: string; size: number }
 const MAX_ATTACHMENTS = 8
 
-export function ChatComposer({ text, onTextChange, mode, onModeChange, onSend, surface }: {
+export function ChatComposer({ text, onTextChange, mode, onModeChange, onSend, surface, busy=false, mindRole="social", onMindRoleChange }:  {
   text: string
   onTextChange: (value: string) => void
   mode: ChatMode
   onModeChange: (value: ChatMode) => void
   onSend: (attachments: AttachmentPreview[]) => void
   surface: SurfaceStyle
+  busy?: boolean
+  mindRole?: MindRole
+  onMindRoleChange?: (value: MindRole)=>void
 }) {
   const [attachments, setAttachments] = useState<AttachmentPreview[]>([])
   const [attachmentStatus, setAttachmentStatus] = useState("")
@@ -32,7 +36,7 @@ export function ChatComposer({ text, onTextChange, mode, onModeChange, onSend, s
   }, [text])
 
   function submit() {
-    if (!text.trim() && !attachments.length) return
+    if (busy || (!text.trim() && !attachments.length)) return
     onSend(attachments)
     setAttachments([])
     setAttachmentStatus("")
@@ -69,7 +73,7 @@ export function ChatComposer({ text, onTextChange, mode, onModeChange, onSend, s
       }} />
       <Button type="button" aria-label="Đính kèm tệp preview" title="Chọn tệp (chỉ lưu tên trong phiên demo)" variant="ghost" size="icon" className="rounded-xl" onClick={() => filePicker.current?.click()} disabled={attachments.length >= MAX_ATTACHMENTS}><Plus className="size-5" /></Button>
       <span className="min-w-0 flex-1" />
-      <span className="hidden text-xs text-muted-foreground sm:inline">Local</span>
+      {mode==="chat"&&onMindRoleChange?<select aria-label="Vai trò model" title="Chọn model giao tiếp hoặc hỏi đáp kỹ thuật" disabled={busy} className="max-w-[110px] rounded-lg border border-border bg-card px-2 py-1.5 text-xs" value={mindRole} onChange={e=>onMindRoleChange(e.target.value as MindRole)}><option value="social">Giao tiếp</option><option value="technical">Kỹ thuật</option></select>:<span className="hidden text-xs text-muted-foreground sm:inline">Local</span>}
       <div className={cn("relative flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-border px-2.5 text-sm focus-within:ring-2 focus-within:ring-ring", mode === "agent" && "border-primary/40 bg-primary/10 text-primary")}>
         <ModeIcon aria-hidden="true" className="size-4 shrink-0 pointer-events-none" />
         <span aria-hidden="true" className="pointer-events-none font-medium">{mode === "agent" ? "Agent" : "Chat"}</span>
@@ -82,7 +86,7 @@ export function ChatComposer({ text, onTextChange, mode, onModeChange, onSend, s
       <span title="Giọng nói chưa kết nối trong bản preview" className="shrink-0">
         <Button type="button" aria-label="Micro — chưa kết nối" variant="ghost" size="icon" className="rounded-xl" disabled><Mic className="size-4" /></Button>
       </span>
-      <Button type="button" aria-label="Gửi" title="Gửi yêu cầu" disabled={!text.trim() && !attachments.length} onClick={submit} size="icon" className="rounded-xl"><ArrowUp className="size-5" /></Button>
+      <Button type="button" aria-label="Gửi" title="Gửi yêu cầu" disabled={busy || (!text.trim() && !attachments.length)} onClick={submit} size="icon" className="rounded-xl"><ArrowUp className="size-5" /></Button>
     </div>
   </div>
 }

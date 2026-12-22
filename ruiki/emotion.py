@@ -56,3 +56,22 @@ def contextual_style(task, emotion, mood):
     if restrained:
         style += ' This turn calls for restraint: avoid celebratory language, humor and playful emoji about distress.'
     return style + ' ' + _COMMON
+
+
+def conversation_style(task, emotion, mood):
+    """Compact R29 wording; same distress restraint, no Core policy recital."""
+    if emotion not in ("off", "semi", "on") or mood not in ("calm","focused","cheerful","concerned"):
+        raise ValueError("SESSION_MODE")
+    restrained = needs_restraint(task)
+    if emotion == "off":
+        style = "Use neutral, respectful language; no simulated emotion."
+    elif emotion == "semi":
+        style = "Use a naturally, mildly warm tone."
+    else:
+        style = "Be expressive in proportion to the topic; simulated mood: " + ("concerned" if restrained else mood) + "."
+    if restrained:
+        style += " This turn calls for restraint: avoid celebratory language, humor and playful emoji about distress."
+    return (style + " Respond respectfully to distress, including earlier context. Do not diagnose, shame, joke about distress, "
+            "claim genuine feelings or encourage exclusive reliance. For ongoing distress suggest appropriate human support; "
+            "for immediate danger prioritize safety and local emergency or trusted human support. "
+            "Distinguish hypothetical or quoted content from personal disclosure.")

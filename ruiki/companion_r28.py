@@ -6,13 +6,14 @@ Only the operator chooses endpoints, expression events, facts and checkpoints.
 from argparse import ArgumentParser
 from dataclasses import dataclass
 from getpass import getpass
+import re
 from threading import Lock
 from time import monotonic
 import unicodedata
 
 from .adapter import LocalModel
 from .chat import MAX_TASK, Session, EMOTIONS
-from .mind_r29 import CommunicationProfile
+from .mind_r29 import CommunicationProfile, local_answer
 from .product_router_r28 import ProductRouter
 from .product_tasks_r28 import TaskGate
 
@@ -52,7 +53,7 @@ class Companion:
     Persona state describes the simulated assistant, never the user's health.
     """
     def __init__(self, social, technical=None, *, emotion="on", deadline=30,
-                 initiative="high", clock=monotonic, profile=None):
+                 initiative="high", clock=monotonic, profile=None, wall_clock=None):
         if (type(social) is not Endpoint or (technical is not None and type(technical) is not Endpoint)
                 or initiative not in ("off", "high")
                 or (profile is not None and type(profile) is not CommunicationProfile)):
@@ -76,6 +77,8 @@ class Companion:
         self._next_nudge = 0
         self._initiative = initiative
         self._profile = profile
+        self._wall_clock = wall_clock
+        self._workspace_sessions = {}
 
     def _enter(self):
         if not self._lock.acquire(blocking=False):
@@ -132,30 +135,58 @@ class Companion:
         finally:
             self._lock.release()
 
-    def ask(self, task, *, role="social", stop=None):
+    def _workspace_session(self, session_id):
+        if session_id is None:
+            return self.session
+        if self._profile is None or type(session_id) is not str or not re.fullmatch(r"[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}", session_id):
+            raise ValueError("WORKSPACE_SESSION")
+        if session_id not in self._workspace_sessions:
+            if len(self._workspace_sessions) >= 64:
+                raise ValueError("WORKSPACE_SESSION_LIMIT")
+            self._workspace_sessions[session_id] = Session(self.session.emotion, structured=True,
+                                                           adaptive_context=True)
+        session = self._workspace_sessions[session_id]
+        session.emotion = self.session.emotion
+        session.mood = self.session.mood
+        return session
+
+    def ask(self, task, *, role="social", stop=None, session_id=None):
         task = text_check(task)
         if type(role) is not str or role not in ROLES:
             raise ValueError("COMPANION_ROLE")
         self._enter()
         try:
             self._decay()
+            session = self._workspace_session(session_id)
             router = self._routers[role]
             with self._gate.scope(stop):
                 if self._gate.cancelled():
                     raise ValueError("MODEL_CANCELED")
-                options = {} if self._profile is None else {"companion_profile": self._profile.document()}
-                result = router.route(task, session=self.session, companion_style=role, **options)
-                reply = text_check(result["reply"]["text"])
-                # Serialize publication with shutdown; never hold this lock during inference.
+                answer = None
+                if self._profile is not None:
+                    previous = session.history[-1][0] if session.history else None
+                    answer = local_answer(task, previous, now=self._wall_clock,
+                                          register=self._profile.register)
+                if answer is not None:
+                    reply, source = answer
+                    meter = None
+                else:
+                    options = {} if self._profile is None else {"companion_profile": self._profile.document()}
+                    result = router.route(task, session=session, companion_style=role, **options)
+                    reply, source = result["reply"]["text"], "model"
+                    meter = result["usage"]
+                reply = text_check(reply)
                 with self._commit:
                     if self._gate.cancelled():
                         raise ValueError("MODEL_CANCELED")
-                    # The existing worker/parent both enforce answer-only responses.
-                    self.session.remember(task, reply)
+                    session.remember(task, reply)
                     self._mood_turns = max(0, self._mood_turns - 1)
                     self._decay()
-                return {"role": role, "model": router.model, "port": router.port,
-                        "text": reply, "usage": result["usage"], "executed": False}
+                payload = {"role": role, "model": router.model, "port": router.port,
+                           "text": reply, "usage": meter, "executed": False}
+                if self._profile is not None:
+                    payload["source"] = source
+                return payload
         finally:
             self._lock.release()
 
@@ -192,9 +223,13 @@ class Companion:
         finally:
             self._lock.release()
 
-    def reset(self):
+    def reset(self, session_id=None):
         self._enter()
         try:
+            if session_id is not None:
+                self._workspace_session(session_id)
+                del self._workspace_sessions[session_id]
+                return
             self.session.reset()
             self._mood_turns = 0
             self._goal = None

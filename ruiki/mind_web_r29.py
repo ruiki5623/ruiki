@@ -7,6 +7,7 @@ from argparse import ArgumentParser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from secrets import token_urlsafe, compare_digest
+from urllib.parse import urlsplit
 import json
 import re
 
@@ -75,9 +76,14 @@ class MindHandler(BaseHTTPRequestHandler):
         files = {"/": ("index.html", "text/html; charset=utf-8"),
                  "/mind.css": ("mind.css", "text/css; charset=utf-8"),
                  "/mind.js": ("mind.js", "application/javascript; charset=utf-8")}
-        if self.path not in files:
+        path = urlsplit(self.path).path
+        if path == "/bridge/token":
+            # Same loopback boundary as the lab page. No CORS; server-side
+            # workspace proxy reads it, never exposes it to its browser.
+            return self.document(200, {"token": self.server.token})
+        if path not in files:
             return self.document(404, {"error": "NOT_FOUND"})
-        name, mime = files[self.path]
+        name, mime = files[path]
         try:
             body = (STATIC / name).read_bytes()
         except OSError:
@@ -114,13 +120,17 @@ class MindHandler(BaseHTTPRequestHandler):
             elif self.path == "/api/settings" and set(body) == {"profile", "emotion"}:
                 client.configure_communication(CommunicationProfile.parse(body["profile"]), body["emotion"])
                 result = client.communication_state()
-            elif self.path == "/api/chat" and set(body) == {"text", "role"}:
-                result = client.ask(body["text"], role=body["role"])
+            elif self.path == "/api/chat" and set(body) in ({"text", "role"}, {"text", "role", "session_id"}):
+                if "session_id" in body and body["session_id"] is None:
+                    raise ValueError("WORKSPACE_SESSION")
+                result = client.ask(body["text"], role=body["role"], session_id=body.get("session_id"))
             elif self.path == "/api/event" and set(body) == {"event"}:
                 client.event(body["event"])
                 result = client.communication_state()
-            elif self.path == "/api/reset" and not body:
-                client.reset()
+            elif self.path == "/api/reset" and (not body or set(body) == {"session_id"}):
+                if body and body["session_id"] is None:
+                    raise ValueError("WORKSPACE_SESSION")
+                client.reset(body.get("session_id"))
                 result = client.communication_state()
             else:
                 return self.document(400, {"error": "ROUTE_OR_BODY"})

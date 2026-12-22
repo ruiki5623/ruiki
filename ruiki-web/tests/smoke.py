@@ -47,7 +47,7 @@ with sync_playwright() as p:
     mode.select_option("chat")
     if os.environ.get("RUIKI_SCREENSHOTS"): page.screenshot(path=str(Path(os.environ["RUIKI_SCREENSHOTS"])/"ruiki-composer.png"),full_page=True)
     page.get_by_role("textbox",name="Nhập yêu cầu").fill("Kiểm tra UI")
-    page.get_by_role("button",name="Gửi",exact=True).click();page.get_by_text("Yêu cầu được ghi nhận",exact=False).last.wait_for()
+    page.get_by_role("button",name="Gửi",exact=True).click();page.get_by_text("Chưa kết nối Mind ở 3091.",exact=False).last.wait_for()
     page.get_by_role("button",name="Cài đặt",exact=True).click();page.get_by_role("button",name="Giao diện & Glass",exact=True).click();page.get_by_role("heading",name="Chủ đề",exact=True).wait_for()
     nav=page.get_by_test_id("settings-navigation")
     assert nav.evaluate("(e)=>getComputedStyle(e).flexDirection")=="column"

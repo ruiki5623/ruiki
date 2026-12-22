@@ -1,5 +1,11 @@
 # Ruiki Workspace 0.4.7 — Lab.IoT native frontend port
 
+**R29 integration:** this original Glass workspace now connects to the
+loopback Mind service (3091) through a bounded Next.js bridge. The standalone
+Mind lab is retained for diagnostics, not the default workspace. See
+[the R29 integration and Windows launch guide](../docs/research/r29-glass-integration.md).
+The historical preview notes below describe earlier versions.
+
 Independent local-first frontend preview based on Ruiki R28 integration candidate
 `90075e14bb2cfd594714d54a21b82cb68b41fe3f`. It does not change the Python Core,
 the baseline, model launcher, native desktop UI, or evidence gates.
