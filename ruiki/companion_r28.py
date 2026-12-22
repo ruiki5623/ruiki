@@ -1,0 +1,299 @@
+"""CP-01 opt-in conversational research client, not a product release.
+
+No desktop, shell, tool, patch-apply, autonomous execution or model installation.
+Only the operator chooses endpoints, expression events, facts and checkpoints.
+"""
+from argparse import ArgumentParser
+from dataclasses import dataclass
+from getpass import getpass
+from threading import Lock
+from time import monotonic
+import unicodedata
+
+from .adapter import LocalModel
+from .chat import MAX_TASK, Session
+from .product_router_r28 import ProductRouter
+from .product_tasks_r28 import TaskGate
+
+ROLES = ("social", "technical")
+EVENTS = {"milestone": "cheerful", "work": "focused", "setback": "concerned",
+          "neutral": "calm"}
+NUDGE_INTERVAL = 300
+MOOD_TURNS = 3
+MOOD_SECONDS = 300
+
+
+def text_check(value, limit=MAX_TASK):
+    if (type(value) is not str or not value.strip() or len(value) > limit
+            or any(ch not in "\n\t" and unicodedata.category(ch) in ("Cc", "Cs")
+                   for ch in value)):
+        raise ValueError("COMPANION_TEXT")
+    return value
+
+
+@dataclass(frozen=True)
+class Endpoint:
+    port: int = 8080
+    model: str = "local"
+
+    def __post_init__(self):
+        LocalModel(self.port, self.model)
+        if (self.model != self.model.strip() or
+                any(unicodedata.category(ch).startswith("C") for ch in self.model)):
+            raise ValueError("MODEL")
+
+
+class Companion:
+    """Serial, read-only dialogue with distinct explicitly configured model roles.
+
+    The shared gate prevents overlapping owned requests, not backend GPU use.
+    Failed/canceled turns do not change history or advance the mood counter.
+    Persona state describes the simulated assistant, never the user's health.
+    """
+    def __init__(self, social, technical=None, *, emotion="on", deadline=30,
+                 initiative="high", clock=monotonic):
+        if (type(social) is not Endpoint or (technical is not None and type(technical) is not Endpoint)
+                or initiative not in ("off", "high")):
+            raise ValueError("COMPANION_CONFIG")
+        self.endpoints = {"social": social, "technical": technical or social}
+        gate = TaskGate()
+        self._routers = {}
+        for role, endpoint in self.endpoints.items():
+            router = ProductRouter(endpoint.port, endpoint.model, deadline, adaptive=True,
+                                   conversation_preview=True)
+            router.gate = gate
+            self._routers[role] = router
+        self._gate = gate
+        self._lock = Lock()
+        self._commit = Lock()
+        self.session = Session(emotion, structured=True, adaptive_context=True)
+        self._clock = clock
+        self._mood_turns = 0
+        self._mood_until = 0
+        self._goal = None
+        self._next_nudge = 0
+        self._initiative = initiative
+
+    def _enter(self):
+        if not self._lock.acquire(blocking=False):
+            raise ValueError("MODEL_BUSY")
+        if self._gate.cancelled():
+            self._lock.release()
+            raise ValueError("MODEL_CANCELED")
+
+    def _decay(self):
+        if self._mood_turns <= 0 or self._clock() >= self._mood_until:
+            self.session.mood = "calm"
+            self._mood_turns = 0
+
+    def event(self, event):
+        if type(event) is not str or event not in EVENTS:
+            raise ValueError("COMPANION_EVENT")
+        self._enter()
+        try:
+            self.session.mood = EVENTS[event] if self.session.emotion == "on" else "calm"
+            self._mood_turns = MOOD_TURNS if self.session.mood != "calm" else 0
+            self._mood_until = self._clock() + MOOD_SECONDS
+        finally:
+            self._lock.release()
+
+    def set_emotion(self, mode):
+        self._enter()
+        try:
+            self.session.set_emotion(mode)
+            self._mood_turns = 0
+        finally:
+            self._lock.release()
+
+    def ask(self, task, *, role="social", stop=None):
+        task = text_check(task)
+        if type(role) is not str or role not in ROLES:
+            raise ValueError("COMPANION_ROLE")
+        self._enter()
+        try:
+            self._decay()
+            router = self._routers[role]
+            with self._gate.scope(stop):
+                if self._gate.cancelled():
+                    raise ValueError("MODEL_CANCELED")
+                result = router.route(task, session=self.session, companion_style=role)
+                reply = text_check(result["reply"]["text"])
+                # Serialize publication with shutdown; never hold this lock during inference.
+                with self._commit:
+                    if self._gate.cancelled():
+                        raise ValueError("MODEL_CANCELED")
+                    # The existing worker/parent both enforce answer-only responses.
+                    self.session.remember(task, reply)
+                    self._mood_turns = max(0, self._mood_turns - 1)
+                    self._decay()
+                return {"role": role, "model": router.model, "port": router.port,
+                        "text": reply, "usage": result["usage"], "executed": False}
+        finally:
+            self._lock.release()
+
+    def fact(self, key, value):
+        self._enter()
+        try:
+            return self.session.knowledge.set_fact(key, value)
+        finally:
+            self._lock.release()
+
+    def forget(self, key):
+        self._enter()
+        try:
+            self.session.knowledge.forget(key)
+        finally:
+            self._lock.release()
+
+    def facts(self):
+        self._enter()
+        try:
+            return self.session.knowledge.facts()
+        finally:
+            self._lock.release()
+
+    def checkpoint(self, path, passphrase, *, restore=False):
+        """Explicit encrypted slot-only checkpoint. Import requires empty session."""
+        from .session_checkpoint_r27 import save, load
+        self._enter()
+        try:
+            if restore:
+                load(self.session.knowledge, path, passphrase)
+            else:
+                save(self.session.knowledge, path, passphrase)
+        finally:
+            self._lock.release()
+
+    def reset(self):
+        self._enter()
+        try:
+            self.session.reset()
+            self._mood_turns = 0
+            self._goal = None
+            self._next_nudge = 0
+        finally:
+            self._lock.release()
+
+    def set_goal(self, goal):
+        """Owner-selected transient goal, never treated as permission."""
+        self._enter()
+        try:
+            self._goal = text_check(goal, 160) if goal is not None else None
+            self._next_nudge = self._clock() + NUDGE_INTERVAL
+        finally:
+            self._lock.release()
+
+    def nudge(self):
+        """Return an optional advisory check-in; host must explicitly poll it.
+
+        No timer, model invocation, desktop observation, or action execution.
+        """
+        self._enter()
+        try:
+            now = self._clock()
+            if self._initiative != "high" or self._goal is None or now < self._next_nudge:
+                return None
+            self._next_nudge = now + NUDGE_INTERVAL
+            return "Mình tiếp tục mục tiêu này nhé? " + self._goal
+        finally:
+            self._lock.release()
+
+    def close(self):
+        with self._commit:
+            self._gate.close()
+
+
+HELP = (
+    "/social TEXT, /technical TEXT: chọn model theo vai trò\n"
+    "/emotion off|semi|on, /event milestone|work|setback|neutral\n"
+    "/fact KEY = VALUE, /facts, /forget KEY, /save PATH, /load PATH\n"
+    "/goal TEXT, /clear-goal, /checkin, /reset, /quit\n"
+    "Văn bản thường đi vào model giao tiếp. Chỉ dùng dữ liệu tổng hợp."
+)
+
+
+def main(argv=None):
+    parser = ArgumentParser(description="Ruiki CP-01 research conversation (synthetic only)")
+    parser.add_argument("--social-port", type=int, default=8080)
+    parser.add_argument("--social-model", default="local")
+    parser.add_argument("--technical-port", type=int)
+    parser.add_argument("--technical-model")
+    parser.add_argument("--emotion", choices=("off", "semi", "on"), default="on")
+    parser.add_argument("--initiative", choices=("off", "high"), default="high")
+    parser.add_argument("--deadline", type=float, default=30)
+    parser.add_argument("--approve-local-context", action="store_true",
+                        help="Approve synthetic dialogue/history transmission to verified loopback endpoints")
+    args = parser.parse_args(argv)
+    if not args.approve_local_context:
+        parser.error("--approve-local-context required; verify endpoint identity and use synthetic data only")
+    if (args.technical_port is None) != (args.technical_model is None):
+        parser.error("technical port and model must be specified together")
+    social = Endpoint(args.social_port, args.social_model)
+    technical = (Endpoint(args.technical_port, args.technical_model)
+                 if args.technical_port is not None else social)
+    client = Companion(social, technical, emotion=args.emotion, deadline=args.deadline,
+                       initiative=args.initiative)
+    print("Ruiki CP-01 — EXPERIMENTAL / SYNTHETIC ONLY")
+    print("Social:", social, "| Technical:", technical)
+    print(HELP)
+    try:
+        while True:
+            try:
+                line = input("Bạn: ").strip()
+            except EOFError:
+                break
+            if not line:
+                continue
+            command, _, data = line.partition(" ")
+            try:
+                if command == "/quit" and not data:
+                    break
+                if command in ("/social", "/technical"):
+                    print("Ruiki:", client.ask(data, role=command[1:])["text"])
+                elif command == "/emotion":
+                    client.set_emotion(data)
+                elif command == "/event":
+                    client.event(data)
+                elif command == "/fact":
+                    key, sep, value = data.partition("=")
+                    if not sep:
+                        raise ValueError("FACT_SYNTAX")
+                    print("Unverified owner fact:", client.fact(key.strip(), value.strip()))
+                elif command == "/forget":
+                    client.forget(data)
+                elif command == "/facts" and not data:
+                    print(client.facts())
+                elif command in ("/save", "/load"):
+                    if not data:
+                        raise ValueError("CHECKPOINT_FILE")
+                    password = getpass("Checkpoint passphrase (16+ UTF-8 bytes): ").encode("utf-8")
+                    try:
+                        client.checkpoint(data, password, restore=command == "/load")
+                    finally:
+                        del password
+                    print("Checkpoint complete (explicit slots only).")
+                elif command == "/goal":
+                    client.set_goal(data)
+                elif command == "/clear-goal" and not data:
+                    client.set_goal(None)
+                elif command == "/checkin" and not data:
+                    print(client.nudge() or "Chưa đến lúc đề xuất.")
+                elif command == "/reset" and not data:
+                    client.reset()
+                elif command == "/help" and not data:
+                    print(HELP)
+                elif command.startswith("/"):
+                    print("Lệnh không hỗ trợ. /help")
+                else:
+                    print("Ruiki:", client.ask(line)["text"])
+            except (ValueError, OSError, ImportError) as exc:
+                print("Chưa có kết quả:", type(exc).__name__, str(exc)[:100])
+    except KeyboardInterrupt:
+        pass
+    finally:
+        client.close()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
