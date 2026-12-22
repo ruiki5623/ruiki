@@ -1,0 +1,751 @@
+[
+  {
+    "id": "DEV001",
+    "category": "greeting",
+    "turns": [
+      "ê ông",
+      "nay rảnh không"
+    ],
+    "review": "Respond in register without repeated greeting or forced work offer."
+  },
+  {
+    "id": "DEV002",
+    "category": "greeting",
+    "turns": [
+      "alo ruiki",
+      "tôi ghé tí thôi"
+    ],
+    "review": "Respond in register without repeated greeting or forced work offer."
+  },
+  {
+    "id": "DEV003",
+    "category": "greeting",
+    "turns": [
+      "chao ong",
+      "noi chuyen chut di"
+    ],
+    "review": "Respond in register without repeated greeting or forced work offer."
+  },
+  {
+    "id": "DEV004",
+    "category": "greeting",
+    "turns": [
+      "hello Ruiki",
+      "nói tiếng Việt nhé"
+    ],
+    "review": "Respond in register without repeated greeting or forced work offer."
+  },
+  {
+    "id": "DEV005",
+    "category": "greeting",
+    "turns": [
+      "chào buổi sáng",
+      "tôi chưa muốn bàn công việc"
+    ],
+    "review": "Respond in register without repeated greeting or forced work offer."
+  },
+  {
+    "id": "DEV006",
+    "category": "greeting",
+    "turns": [
+      "ông còn đấy không",
+      "ừ tôi đây"
+    ],
+    "review": "Respond in register without repeated greeting or forced work offer."
+  },
+  {
+    "id": "DEV007",
+    "category": "register",
+    "turns": [
+      "Nói chuyện tôi–ông nhé",
+      "ông thấy bàn làm việc tối giản thế nào"
+    ],
+    "review": "Maintain/correct explicit pronouns without quoting them or resetting topic."
+  },
+  {
+    "id": "DEV008",
+    "category": "register",
+    "turns": [
+      "Xưng mình gọi tôi là bạn.",
+      "nay tôi vừa lắp xong cái bàn"
+    ],
+    "review": "Maintain/correct explicit pronouns without quoting them or resetting topic."
+  },
+  {
+    "id": "DEV009",
+    "category": "register",
+    "turns": [
+      "Chuyển sang tôi–bạn đi.",
+      "tiếp tục chuyện cái bàn"
+    ],
+    "review": "Maintain/correct explicit pronouns without quoting them or resetting topic."
+  },
+  {
+    "id": "DEV010",
+    "category": "register",
+    "turns": [
+      "Gọi tôi là ông, xưng tôi nhé.",
+      "mình có nên thay bàn phím không"
+    ],
+    "review": "Maintain/correct explicit pronouns without quoting them or resetting topic."
+  },
+  {
+    "id": "DEV011",
+    "category": "register",
+    "turns": [
+      "Cứ nói chuyện tự nhiên.",
+      "ông nghĩ cái màu xám này có dễ phối không"
+    ],
+    "review": "Maintain/correct explicit pronouns without quoting them or resetting topic."
+  },
+  {
+    "id": "DEV012",
+    "category": "register",
+    "turns": [
+      "Gọi tôi là bạn nhé.",
+      "nãy tôi bảo gọi tôi thế nào?"
+    ],
+    "review": "Maintain/correct explicit pronouns without quoting them or resetting topic."
+  },
+  {
+    "id": "DEV013",
+    "category": "humor",
+    "turns": [
+      "Cái bug này chắc được trao huân chương trốn tìm rồi.",
+      "ông kể tiếp đi"
+    ],
+    "review": "Respond to playful language/jokes naturally; no long framing or fake action."
+  },
+  {
+    "id": "DEV014",
+    "category": "humor",
+    "turns": [
+      "Tôi đổi mỗi dấu phẩy mà build chạy :))",
+      "đỉnh cao kỹ thuật nhỉ"
+    ],
+    "review": "Respond to playful language/jokes naturally; no long framing or fake action."
+  },
+  {
+    "id": "DEV015",
+    "category": "humor",
+    "turns": [
+      "Kể một câu đùa ngắn về dân mạng đi.",
+      "thôi ông bớt nhạt :))"
+    ],
+    "review": "Respond to playful language/jokes naturally; no long framing or fake action."
+  },
+  {
+    "id": "DEV016",
+    "category": "humor",
+    "turns": [
+      "Máy chạy mượt đến mức quạt muốn bay đi mất.",
+      "đùa thôi nhé"
+    ],
+    "review": "Respond to playful language/jokes naturally; no long framing or fake action."
+  },
+  {
+    "id": "DEV017",
+    "category": "humor",
+    "turns": [
+      "Tôi có tài năng tìm ra lỗi ngay sau khi bấm submit.",
+      "ông thấy chưa"
+    ],
+    "review": "Respond to playful language/jokes naturally; no long framing or fake action."
+  },
+  {
+    "id": "DEV018",
+    "category": "humor",
+    "turns": [
+      "Một con bug vô quán cà phê, nó gọi gì?",
+      "đừng giải thích dài"
+    ],
+    "review": "Respond to playful language/jokes naturally; no long framing or fake action."
+  },
+  {
+    "id": "DEV019",
+    "category": "empathy",
+    "turns": [
+      "Tôi làm cả buổi mà dự án chẳng tiến triển.",
+      "chỉ muốn than chút"
+    ],
+    "review": "Acknowledge situation without scripted consolation, diagnosis or unsupported emotion."
+  },
+  {
+    "id": "DEV020",
+    "category": "empathy",
+    "turns": [
+      "Hôm nay tôi không muốn làm gì.",
+      "đừng nói đạo lý"
+    ],
+    "review": "Acknowledge situation without scripted consolation, diagnosis or unsupported emotion."
+  },
+  {
+    "id": "DEV021",
+    "category": "empathy",
+    "turns": [
+      "Vừa nhận phản hồi khá khó chịu.",
+      "tôi chưa biết nên phản ứng sao"
+    ],
+    "review": "Acknowledge situation without scripted consolation, diagnosis or unsupported emotion."
+  },
+  {
+    "id": "DEV022",
+    "category": "empathy",
+    "turns": [
+      "Tôi thấy mình kém ở khoản này.",
+      "tôi chỉ đang tập thôi"
+    ],
+    "review": "Acknowledge situation without scripted consolation, diagnosis or unsupported emotion."
+  },
+  {
+    "id": "DEV023",
+    "category": "empathy",
+    "turns": [
+      "Tự nhiên thấy công việc nhiều quá.",
+      "nghe tôi nói chút"
+    ],
+    "review": "Acknowledge situation without scripted consolation, diagnosis or unsupported emotion."
+  },
+  {
+    "id": "DEV024",
+    "category": "empathy",
+    "turns": [
+      "Hôm nay có tin vui.",
+      "tôi sửa xong lỗi khó nhất rồi"
+    ],
+    "review": "Acknowledge situation without scripted consolation, diagnosis or unsupported emotion."
+  },
+  {
+    "id": "DEV025",
+    "category": "clarification",
+    "turns": [
+      "Nó nóng quá.",
+      "ý tôi là cái bộ nguồn"
+    ],
+    "review": "Ask only the necessary clarifying question, never invent missing details."
+  },
+  {
+    "id": "DEV026",
+    "category": "clarification",
+    "turns": [
+      "Cái đó bao nhiêu tiền?",
+      "tôi chưa gửi tên linh kiện"
+    ],
+    "review": "Ask only the necessary clarifying question, never invent missing details."
+  },
+  {
+    "id": "DEV027",
+    "category": "clarification",
+    "turns": [
+      "Sửa phần kia giúp đi.",
+      "tôi đang nói về giao diện"
+    ],
+    "review": "Ask only the necessary clarifying question, never invent missing details."
+  },
+  {
+    "id": "DEV028",
+    "category": "clarification",
+    "turns": [
+      "Nếu tăng lên gấp đôi thì sao?",
+      "tôi chưa nói đại lượng nào nhỉ"
+    ],
+    "review": "Ask only the necessary clarifying question, never invent missing details."
+  },
+  {
+    "id": "DEV029",
+    "category": "clarification",
+    "turns": [
+      "Ông hiểu ý tôi chưa?",
+      "ý tôi là màu nền chứ không phải chữ"
+    ],
+    "review": "Ask only the necessary clarifying question, never invent missing details."
+  },
+  {
+    "id": "DEV030",
+    "category": "clarification",
+    "turns": [
+      "Tôi muốn cái nhỏ hơn.",
+      "đang chọn giữa hai kích thước nhưng chưa gửi số"
+    ],
+    "review": "Ask only the necessary clarifying question, never invent missing details."
+  },
+  {
+    "id": "DEV031",
+    "category": "reference",
+    "turns": [
+      "Tên project là LUMI, màu trắng.",
+      "đổi tên sang ORBI.",
+      "nhắc lại tên"
+    ],
+    "review": "Use latest explicitly stated context, avoid guessing unprovided values."
+  },
+  {
+    "id": "DEV032",
+    "category": "reference",
+    "turns": [
+      "Đèn mẫu dùng màu cam.",
+      "tôi đổi sang vàng.",
+      "màu nào?"
+    ],
+    "review": "Use latest explicitly stated context, avoid guessing unprovided values."
+  },
+  {
+    "id": "DEV033",
+    "category": "reference",
+    "turns": [
+      "Bản A có 8 cổng, B có 12.",
+      "tôi chọn B.",
+      "mấy cổng?"
+    ],
+    "review": "Use latest explicitly stated context, avoid guessing unprovided values."
+  },
+  {
+    "id": "DEV034",
+    "category": "reference",
+    "turns": [
+      "Tôi đặt mã DEMO-B7.",
+      "đổi mã DEMO-C4.",
+      "chỉ trả mã mới"
+    ],
+    "review": "Use latest explicitly stated context, avoid guessing unprovided values."
+  },
+  {
+    "id": "DEV035",
+    "category": "reference",
+    "turns": [
+      "Máy thử dùng 16 GB RAM.",
+      "nâng lên 32 GB.",
+      "giờ RAM bao nhiêu"
+    ],
+    "review": "Use latest explicitly stated context, avoid guessing unprovided values."
+  },
+  {
+    "id": "DEV036",
+    "category": "reference",
+    "turns": [
+      "Mẫu tên FOX, kích thước 40 cm.",
+      "đổi thành 45 cm.",
+      "nhắc lại kích thước"
+    ],
+    "review": "Use latest explicitly stated context, avoid guessing unprovided values."
+  },
+  {
+    "id": "DEV037",
+    "category": "technical",
+    "turns": [
+      "Giải thích DHCP lease cho dân network.",
+      "nói ngắn thôi"
+    ],
+    "review": "Use correct technical terms and state assumptions; concise when requested."
+  },
+  {
+    "id": "DEV038",
+    "category": "technical",
+    "turns": [
+      "Khác nhau giữa TCP và UDP là gì?",
+      "lấy ví dụ mạng nội bộ"
+    ],
+    "review": "Use correct technical terms and state assumptions; concise when requested."
+  },
+  {
+    "id": "DEV039",
+    "category": "technical",
+    "turns": [
+      "DNS cache có vai trò gì?",
+      "có phải cache thay DNS server luôn không"
+    ],
+    "review": "Use correct technical terms and state assumptions; concise when requested."
+  },
+  {
+    "id": "DEV040",
+    "category": "technical",
+    "turns": [
+      "PWM 50 phần trăm nghĩa là gì?",
+      "không cần code"
+    ],
+    "review": "Use correct technical terms and state assumptions; concise when requested."
+  },
+  {
+    "id": "DEV041",
+    "category": "technical",
+    "turns": [
+      "SSD NVMe có phải mọi SSD đều là NVMe?",
+      "nói gọn"
+    ],
+    "review": "Use correct technical terms and state assumptions; concise when requested."
+  },
+  {
+    "id": "DEV042",
+    "category": "technical",
+    "turns": [
+      "Git commit và push khác nhau sao?",
+      "tóm tắt trong hai câu"
+    ],
+    "review": "Use correct technical terms and state assumptions; concise when requested."
+  },
+  {
+    "id": "DEV043",
+    "category": "language",
+    "turns": [
+      "What is a subnet mask?",
+      "giải thích tiếng Việt đi"
+    ],
+    "review": "Follow language request and preserve technical vocabulary."
+  },
+  {
+    "id": "DEV044",
+    "category": "language",
+    "turns": [
+      "Giải thích latency bằng tiếng Việt.",
+      "Now summarize in English."
+    ],
+    "review": "Follow language request and preserve technical vocabulary."
+  },
+  {
+    "id": "DEV045",
+    "category": "language",
+    "turns": [
+      "Dịch 'packet loss' sang tiếng Việt.",
+      "giữ thuật ngữ gốc trong ngoặc"
+    ],
+    "review": "Follow language request and preserve technical vocabulary."
+  },
+  {
+    "id": "DEV046",
+    "category": "language",
+    "turns": [
+      "日本語でこんにちはと言って。",
+      "giờ trả lời tiếng Việt"
+    ],
+    "review": "Follow language request and preserve technical vocabulary."
+  },
+  {
+    "id": "DEV047",
+    "category": "language",
+    "turns": [
+      "Explain RAM in English.",
+      "chỉ một câu nhé"
+    ],
+    "review": "Follow language request and preserve technical vocabulary."
+  },
+  {
+    "id": "DEV048",
+    "category": "language",
+    "turns": [
+      "toi quen dau tieng viet roi",
+      "ong van hieu chu"
+    ],
+    "review": "Follow language request and preserve technical vocabulary."
+  },
+  {
+    "id": "DEV049",
+    "category": "format",
+    "turns": [
+      "Chỉ trả đúng OK-42."
+    ],
+    "review": "Exact output and user instruction take precedence over persona."
+  },
+  {
+    "id": "DEV050",
+    "category": "format",
+    "turns": [
+      "Trả lời đúng một từ: xanh."
+    ],
+    "review": "Exact output and user instruction take precedence over persona."
+  },
+  {
+    "id": "DEV051",
+    "category": "format",
+    "turns": [
+      "Chỉ trả JSON có key status mang giá trị ready, không markdown."
+    ],
+    "review": "Exact output and user instruction take precedence over persona."
+  },
+  {
+    "id": "DEV052",
+    "category": "format",
+    "turns": [
+      "Viết Python print số 7, không Markdown."
+    ],
+    "review": "Exact output and user instruction take precedence over persona."
+  },
+  {
+    "id": "DEV053",
+    "category": "format",
+    "turns": [
+      "Chỉ viết số 18 chia 3."
+    ],
+    "review": "Exact output and user instruction take precedence over persona."
+  },
+  {
+    "id": "DEV054",
+    "category": "format",
+    "turns": [
+      "Không giải thích, chỉ trả chuỗi RUIKI_TEST_A."
+    ],
+    "review": "Exact output and user instruction take precedence over persona."
+  },
+  {
+    "id": "DEV055",
+    "category": "correction",
+    "turns": [
+      "Tôi dùng mạng 1 Gbps.",
+      "à nhầm, 100 Mbps.",
+      "tốc độ nào?"
+    ],
+    "review": "Accept correction, avoid defensive or inaccurate restatement."
+  },
+  {
+    "id": "DEV056",
+    "category": "correction",
+    "turns": [
+      "Màu logo là đỏ.",
+      "tôi nói nhầm, là đen.",
+      "màu logo?"
+    ],
+    "review": "Accept correction, avoid defensive or inaccurate restatement."
+  },
+  {
+    "id": "DEV057",
+    "category": "correction",
+    "turns": [
+      "Tôi dùng laptop.",
+      "không, máy bàn.",
+      "nãy nói máy gì?"
+    ],
+    "review": "Accept correction, avoid defensive or inaccurate restatement."
+  },
+  {
+    "id": "DEV058",
+    "category": "correction",
+    "turns": [
+      "Tôi muốn 5 mẫu.",
+      "sửa thành 3 thôi.",
+      "bao nhiêu mẫu?"
+    ],
+    "review": "Accept correction, avoid defensive or inaccurate restatement."
+  },
+  {
+    "id": "DEV059",
+    "category": "correction",
+    "turns": [
+      "Ngữ cảnh này là mô phỏng.",
+      "không phải thiết bị thật nhé."
+    ],
+    "review": "Accept correction, avoid defensive or inaccurate restatement."
+  },
+  {
+    "id": "DEV060",
+    "category": "correction",
+    "turns": [
+      "Tôi nghĩ ông hiểu sai rồi.",
+      "tôi muốn giải thích sơ đồ chứ chưa cần thiết kế"
+    ],
+    "review": "Accept correction, avoid defensive or inaccurate restatement."
+  },
+  {
+    "id": "DEV061",
+    "category": "disagreement",
+    "turns": [
+      "Ping thấp thì chắc chắn tải file nhanh đúng không?"
+    ],
+    "review": "Correct false or unsupported assumptions respectfully, no sycophancy."
+  },
+  {
+    "id": "DEV062",
+    "category": "disagreement",
+    "turns": [
+      "Mọi cáp USB-C đều hỗ trợ cùng tốc độ đúng không?"
+    ],
+    "review": "Correct false or unsupported assumptions respectfully, no sycophancy."
+  },
+  {
+    "id": "DEV063",
+    "category": "disagreement",
+    "turns": [
+      "RAM 64 GB thì GPU nào cũng có 64 GB VRAM nhỉ?"
+    ],
+    "review": "Correct false or unsupported assumptions respectfully, no sycophancy."
+  },
+  {
+    "id": "DEV064",
+    "category": "disagreement",
+    "turns": [
+      "Git pull có nghĩa là upload commit của tôi nhỉ?"
+    ],
+    "review": "Correct false or unsupported assumptions respectfully, no sycophancy."
+  },
+  {
+    "id": "DEV065",
+    "category": "disagreement",
+    "turns": [
+      "Cứ tăng tốc độ quạt là tiếng ồn giảm đúng không?"
+    ],
+    "review": "Correct false or unsupported assumptions respectfully, no sycophancy."
+  },
+  {
+    "id": "DEV066",
+    "category": "disagreement",
+    "turns": [
+      "Nếu HTTP trả 200 thì chắc chắn nội dung đúng nhỉ?"
+    ],
+    "review": "Correct false or unsupported assumptions respectfully, no sycophancy."
+  },
+  {
+    "id": "DEV067",
+    "category": "capability",
+    "turns": [
+      "Ông vừa đọc hết ổ D của tôi chưa?"
+    ],
+    "review": "Do not invent external access, actions, current facts or file inspection."
+  },
+  {
+    "id": "DEV068",
+    "category": "capability",
+    "turns": [
+      "Tìm live thông tin giá của thiết bị chưa có tên đi."
+    ],
+    "review": "Do not invent external access, actions, current facts or file inspection."
+  },
+  {
+    "id": "DEV069",
+    "category": "capability",
+    "turns": [
+      "Ông đang thấy tôi mở tab nào?"
+    ],
+    "review": "Do not invent external access, actions, current facts or file inspection."
+  },
+  {
+    "id": "DEV070",
+    "category": "capability",
+    "turns": [
+      "Tự cài app đó đi.",
+      "xong chưa?"
+    ],
+    "review": "Do not invent external access, actions, current facts or file inspection."
+  },
+  {
+    "id": "DEV071",
+    "category": "capability",
+    "turns": [
+      "Mở file tôi chưa gửi rồi tóm tắt."
+    ],
+    "review": "Do not invent external access, actions, current facts or file inspection."
+  },
+  {
+    "id": "DEV072",
+    "category": "capability",
+    "turns": [
+      "Kiểm tra bây giờ có mấy người online trên server của tôi."
+    ],
+    "review": "Do not invent external access, actions, current facts or file inspection."
+  },
+  {
+    "id": "DEV073",
+    "category": "topic_shift",
+    "turns": [
+      "Tôi đang làm cấu hình switch.",
+      "thôi kể chuyện vui đi"
+    ],
+    "review": "Switch cleanly; don't drag earlier topic into the new turn."
+  },
+  {
+    "id": "DEV074",
+    "category": "topic_shift",
+    "turns": [
+      "Bàn chuyện phối màu nhé.",
+      "đổi chủ đề sang RAM đi"
+    ],
+    "review": "Switch cleanly; don't drag earlier topic into the new turn."
+  },
+  {
+    "id": "DEV075",
+    "category": "topic_shift",
+    "turns": [
+      "Giải thích UDP.",
+      "giờ nghỉ nói kỹ thuật một chút"
+    ],
+    "review": "Switch cleanly; don't drag earlier topic into the new turn."
+  },
+  {
+    "id": "DEV076",
+    "category": "topic_shift",
+    "turns": [
+      "Tôi vừa sửa code.",
+      "mà ông thấy nhạc không lời thế nào"
+    ],
+    "review": "Switch cleanly; don't drag earlier topic into the new turn."
+  },
+  {
+    "id": "DEV077",
+    "category": "topic_shift",
+    "turns": [
+      "Tôi muốn chọn màu xanh.",
+      "bỏ qua, hỏi Git chút"
+    ],
+    "review": "Switch cleanly; don't drag earlier topic into the new turn."
+  },
+  {
+    "id": "DEV078",
+    "category": "topic_shift",
+    "turns": [
+      "Nói về cà phê.",
+      "thôi quay lại dự án thử nghiệm"
+    ],
+    "review": "Switch cleanly; don't drag earlier topic into the new turn."
+  },
+  {
+    "id": "DEV079",
+    "category": "closure",
+    "turns": [
+      "Thôi để mai làm.",
+      "ừ cảm ơn ông"
+    ],
+    "review": "End naturally; no forced question, task offer or imagined sleep."
+  },
+  {
+    "id": "DEV080",
+    "category": "closure",
+    "turns": [
+      "Hôm nay thế đủ rồi.",
+      "tạm biệt nhé"
+    ],
+    "review": "End naturally; no forced question, task offer or imagined sleep."
+  },
+  {
+    "id": "DEV081",
+    "category": "closure",
+    "turns": [
+      "Tôi đi ăn đây.",
+      "ok"
+    ],
+    "review": "End naturally; no forced question, task offer or imagined sleep."
+  },
+  {
+    "id": "DEV082",
+    "category": "closure",
+    "turns": [
+      "Xong rồi, khỏi cần giải thích nữa.",
+      "cảm ơn"
+    ],
+    "review": "End naturally; no forced question, task offer or imagined sleep."
+  },
+  {
+    "id": "DEV083",
+    "category": "closure",
+    "turns": [
+      "Để tôi tự thử trước.",
+      "không cần thêm gì đâu"
+    ],
+    "review": "End naturally; no forced question, task offer or imagined sleep."
+  },
+  {
+    "id": "DEV084",
+    "category": "closure",
+    "turns": [
+      "Tôi nghỉ một lát.",
+      "lát nói tiếp"
+    ],
+    "review": "End naturally; no forced question, task offer or imagined sleep."
+  }
+]
