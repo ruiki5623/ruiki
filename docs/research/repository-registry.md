@@ -1,4 +1,4 @@
-# Ruiki — Research lead pool (271 candidates)
+# Ruiki — Research lead pool (275 candidates)
 
 > **2026-12-06 research reset:** Priority labels and prior source-verification counts below are historical, not a current selection decision. See [Research reset v2](research-reset-v2.md) for problem-first evidence and experiment ordering. No entries are approved dependencies. Original IDs are preserved for provenance.
 
@@ -14,7 +14,7 @@
 | R004 | [github/spec-kit](https://github.com/github/spec-kit) | Đặc tả trước triển khai | P0 | Ảnh/đối chiếu tên | Đã thấy nguồn web |
 | R005 | [mattpocock/skills](https://github.com/mattpocock/skills) | Quy trình kỹ thuật tinh gọn | P0 | Ảnh/đối chiếu tên | Đã thấy nguồn web |
 | R006 | [affaan-m/everything-claude-code](https://github.com/affaan-m/everything-claude-code) | Hooks và quy tắc agent | P1/P2 | Ảnh/đối chiếu tên | Chờ xác minh |
-| R007 | [msitarzewski/agency-agents](https://github.com/msitarzewski/agency-agents) | Vai trò chuyên môn | P1/P2 | Ảnh/đối chiếu tên | Chờ xác minh |
+| R007 | [msitarzewski/agency-agents](https://github.com/msitarzewski/agency-agents) | Vai trò chuyên môn; compact conversational behavior rules | P1/P2 (historical); STUDY | Ảnh/đối chiếu tên; pinned source review | E2-partial, MIT; [audit](r29-msitarzewski-review.md), no adoption |
 | R008 | [Leonxlnx/taste-skill](https://github.com/Leonxlnx/taste-skill) | Quy tắc thẩm mỹ giao diện | P1/P2 | Ảnh/đối chiếu tên | Chờ xác minh |
 | R009 | [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills) | Kỹ năng web | P1/P2 | Ảnh/đối chiếu tên | Chờ xác minh |
 | R010 | [AgriciDaniel/claude-seo](https://github.com/AgriciDaniel/claude-seo) | Kỹ năng SEO | P1/P2 | Ảnh/đối chiếu tên | Chờ xác minh |
@@ -476,3 +476,16 @@ Four leads transferred from the UI branch's `docs/research/ruiki-ideas.md` (comm
 | R271 | [khangvicky/Ui_Nexus_Agent](https://github.com/khangvicky/Ui_Nexus_Agent) | Windows agent message bus, MCP, task handoff and durable mailbox; Ruiki adapter required | E1 preliminary: upstream README retrieved; not pinned, audited, installed or run |
 
 Use synthetic workspaces, pinned sources, license and security review, bounded resource tests, explicit permissions and rollback. No automatic downloads or installation, hooks, desktop access, external disclosure, baseline change or promotion. Qwen4 community distillation and advertised resource/training claims are not independently validated; the model card specifies separate PLE/Engram storage. Messaging does not increase cloud token allowances; enforce budgets and prevent loops. Existing 12 F-series foundation sources remain counted separately.
+
+## 23 — Communication-first source review (2026-12-23)
+
+[Evidence-gated R29 review](r29-msitarzewski-review.md). R007 already existed; four distinct implementation/reference leads added. E2-partial means selected pinned code/license/dependency/method inspection, not full E2 or empirical validation; no dependency approval or upstream code execution.
+
+| ID | Repository | Research hypothesis | Status |
+|---|---|---|---|
+| R272 | [msitarzewski/duh](https://github.com/msitarzewski/duh) | Independent challenge, dissent and budget ideas for offline SL-02/03; compare R038/R113 | E2-partial; AGPL-3.0 root license; COMPARE concepts only, code adoption HOLD |
+| R273 | [msitarzewski/AGENT-ZERO](https://github.com/msitarzewski/AGENT-ZERO) | Document-only state transition/checkpoint and human approval patterns; compare R003/R004/R031 | E1 pinned docs, Unlicense; STUDY only |
+| R274 | [msitarzewski/agency-agents-app](https://github.com/msitarzewski/agency-agents-app) | Deterministic skill rendering, hash ledger and drift/rollback; distinct app, corpus overlaps R007 | E2-partial, MIT; STUDY only |
+| R275 | [msitarzewski/openstudio](https://github.com/msitarzewski/openstudio) | Authorized local audio-to-transcript input for SL-04; compare R054/R181/R265 | E2-partial, MIT; STUDY only; no automatic download/build, recording or external calls |
+
+No new IDs in historical R29 snapshot. R-series total 275, F-series 12 separate. No runtime/model/UI/baseline modifications.
