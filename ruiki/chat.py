@@ -209,7 +209,12 @@ def nonexecution_text(reply):
     return None
 
 
-def request_route(port, model, task, adaptive=False, history=None, emotion="off", mood="calm", memory=None, plain_chat=False, session_context=None, fact_extract=False, translation=None):
+def request_route(port, model, task, adaptive=False, history=None, emotion="off", mood="calm", memory=None, plain_chat=False, session_context=None, fact_extract=False, translation=None, companion_style=None):
+    if companion_style is not None:
+        if (type(companion_style) is not str or companion_style not in ('social', 'technical')
+                or plain_chat is not True or adaptive is not True or fact_extract is not False
+                or memory is not None or translation is not None):
+            raise ValueError('COMPANION_MODE')
     if type(fact_extract) is not bool:
         raise ValueError('LEARN_MODE')
     if fact_extract and (adaptive is not True or plain_chat is not True or history is not None or memory is not None or session_context is not None or emotion!='off' or mood!='calm'):
@@ -256,6 +261,17 @@ def request_route(port, model, task, adaptive=False, history=None, emotion="off"
                   'If information is missing, say so; never invent it. '
                   'For supported engineering calculations, prefer explicit rpm or scale commands; '
                   'never claim an unverified calculation was executed.')
+    if companion_style == 'social':
+        prompt += (' Speak as a friendly, candid technical colleague. Match the user’s language, register '
+                   'and preferred level of detail. Reply directly before offering relevant help. '
+                   'Avoid canned introductions, needless disclaimers, repetitive summaries and forced jokes. '
+                   'Be conversational for casual chat; serious when appropriate. Do not flatter reflexively. '
+                   'Respect explicit output formats above style; never invent evidence or claim actions.')
+    elif companion_style == 'technical':
+        prompt += (' Act as a concise engineering colleague: distinguish facts, assumptions, '
+                   'uncertainty and actionable next steps when useful. Question weak premises respectfully. '
+                   'Ask only for genuinely missing inputs; never invent measurements or test results. '
+                   'Respect exact output formats and never claim an unexecuted action.')
     if emotion not in EMOTIONS or mood not in MOODS or (not adaptive and (history is not None or emotion != 'off' or mood != 'calm')):
         raise ValueError('SESSION_MODE')
     if adaptive:
@@ -317,6 +333,9 @@ def request_route(port, model, task, adaptive=False, history=None, emotion="off"
         content=task if memory is None else json.dumps({'query':task,'memory':context},ensure_ascii=False)
     messages.append({'role':'user','content':content})
     payload = {'model':model,'stream':False,'temperature':0,'max_tokens':256 if fact_extract else 512 if adaptive else 128,'messages':messages}
+    if companion_style is not None:
+        # Experimental presets only. Never change legacy routing/translation/extraction.
+        payload['temperature'] = 0.35 if companion_style == 'social' else 0.1
     body = json.dumps(payload,ensure_ascii=False).encode('utf-8')
     if len(body)>MAX_REQUEST: raise ValueError('REQUEST_SIZE')
     conn = http.client.HTTPConnection('127.0.0.1',port,timeout=30)
@@ -384,7 +403,7 @@ class Router:
         if type(adaptive) is not bool: raise ValueError('ADAPTIVE_MODE')
         self.port,self.model,self.deadline,self.adaptive=port,model,deadline,adaptive
 
-    def route(self,task,*,session=None,memory=None):
+    def route(self,task,*,session=None,memory=None,companion_style=None):
         if type(task) is not str or not 1<=len(task)<=MAX_TASK: raise ValueError('TASK')
         request = dict(port=self.port, model=self.model, task=task, adaptive=self.adaptive)
         if session is not None:
@@ -394,6 +413,10 @@ class Router:
             if not self.adaptive: raise ValueError('MEMORY_CONTEXT')
             request['memory'] = memory
         plain_chat=self.conversation_preview and memory is None
+        if companion_style is not None:
+            if not plain_chat or type(companion_style) is not str or companion_style not in ('social','technical'):
+                raise ValueError('COMPANION_MODE')
+            request['companion_style']=companion_style
         if plain_chat:
             request['plain_chat']=True
             if session is not None and session.knowledge is not None:
@@ -445,10 +468,10 @@ def worker():
         if len(raw)>MAX_REQUEST: raise ValueError('REQUEST_SIZE')
         d=strict_json(raw)
         required={'port','model','task'}
-        allowed=required | {'adaptive','history','emotion','mood','memory','plain_chat','session_context','fact_extract','translation'}
+        allowed=required | {'adaptive','history','emotion','mood','memory','plain_chat','session_context','fact_extract','translation','companion_style'}
         if type(d) is not dict or not required <= set(d) <= allowed:
             raise ValueError('WORKER_SCHEMA')
-        result=request_route(d['port'],d['model'],d['task'],d.get('adaptive',False),d.get('history'),d.get('emotion','off'),d.get('mood','calm'),d.get('memory'),d.get('plain_chat',False),d.get('session_context'),d.get('fact_extract',False),d.get('translation'))
+        result=request_route(d['port'],d['model'],d['task'],d.get('adaptive',False),d.get('history'),d.get('emotion','off'),d.get('mood','calm'),d.get('memory'),d.get('plain_chat',False),d.get('session_context'),d.get('fact_extract',False),d.get('translation'),d.get('companion_style'))
     except ValueError as exc:
         code=str(exc)
         result={'error':code if re.fullmatch(r'[A-Z][A-Z0-9_]{0,63}',code) else 'WORKER_INPUT'}
