@@ -6,6 +6,7 @@ no model call is added, and cues cannot grant permission or become instructions.
 from dataclasses import dataclass
 import re
 import unicodedata
+from .social_intent_r29 import classify
 
 
 def _normalized(text):
@@ -22,9 +23,9 @@ def _short(text):
 # ambiguous Vietnamese terms must not mutate preferences.
 _END = r"(?:\s+(?:nhé|nha|ạ|đi|thôi|từ giờ))?"
 _EXPLICIT = (
-    ("toi-ong", r"(?:gọi tôi là ông[,]?\s+(?:và\s+)?xưng tôi|xưng tôi[,]?\s+(?:và\s+)?gọi tôi là ông|xưng hô tôi\s*[-–—]\s*ông|gọi tôi là ông)"),
-    ("toi-ban", r"(?:gọi tôi là bạn[,]?\s+(?:và\s+)?xưng tôi|xưng tôi[,]?\s+(?:và\s+)?gọi tôi là bạn|xưng hô tôi\s*[-–—]\s*bạn)"),
-    ("minh-ban", r"(?:gọi tôi là bạn[,]?\s+(?:và\s+)?xưng mình|xưng mình[,]?\s+(?:và\s+)?gọi tôi là bạn|xưng hô mình\s*[-–—]\s*bạn)"),
+    ("toi-ong", r"(?:gọi tôi là ông[,]?\s+(?:và\s+)?xưng tôi|xưng tôi[,]?\s+(?:và\s+)?gọi tôi là ông|(?:xưng hô|nói chuyện) tôi\s*[-–—]\s*ông|gọi tôi là ông)"),
+    ("toi-ban", r"(?:gọi tôi là bạn[,]?\s+(?:và\s+)?xưng tôi|xưng tôi[,]?\s+(?:và\s+)?gọi tôi là bạn|(?:xưng hô|nói chuyện) tôi\s*[-–—]\s*bạn)"),
+    ("minh-ban", r"(?:gọi tôi là bạn[,]?\s+(?:và\s+)?xưng mình|xưng mình[,]?\s+(?:và\s+)?gọi tôi là bạn|(?:xưng hô|nói chuyện) mình\s*[-–—]\s*bạn)"),
     ("adaptive", r"(?:xưng hô theo ngữ cảnh|xưng hô tự nhiên)"),
 )
 _FAMILIAR = re.compile(
@@ -84,11 +85,16 @@ def language_hint(task, history, register):
     precedence. The caller preserves the original user and assistant messages.
     """
     q = _normalized(task)
+    social = classify(task, history)
     hits = _VI.findall(q)
-    vietnamese = bool(hits and _VI_DIACRITIC.search(q)) or len(hits) >= 2
+    vietnamese = (bool(hits and _VI_DIACRITIC.search(q)) or len(hits) >= 2
+                  or (social.kind not in ("open", "override") and bool(_VI_DIACRITIC.search(q))))
     # For tiny follow-ups, infer from the last user turn, not the assistant's
     # potentially inconsistent language. Never infer a permanent language.
     if not vietnamese and len(q.split()) <= 2 and turn_kind(task) == "ack" and history:
+        last = _normalized(history[-1][0])
+        vietnamese = bool(_VI.findall(last) and _VI_DIACRITIC.search(last))
+    if not vietnamese and history and len(q.split()) <= 6 and social.kind not in ("override", "open"):
         last = _normalized(history[-1][0])
         vietnamese = bool(_VI.findall(last) and _VI_DIACRITIC.search(last))
     if not vietnamese:
@@ -107,6 +113,10 @@ def language_hint(task, history, register):
         "ack": "Đáp ngắn nếu cần; đừng mở lại một chủ đề đã kết thúc.",
         "open": "Bắt đúng ý hoặc câu hỏi đang nói; câu ngắn không cần mở bài hoặc kết bài kiểu trợ lý.",
     }[kind]
+    if kind == "open":
+        intent = social.hint or intent
+    if social.kind not in ("open", "override"):
+        intent = social.hint
     return ("Tiếng Việt đời thường, đúng ngữ cảnh; giữ nguyên tên riêng, mã, thuật ngữ kỹ thuật. "
             + style + " " + intent
             + " Yêu cầu ngôn ngữ, định dạng, trích dẫn hoặc dịch của người dùng luôn ưu tiên hơn phong cách.")
@@ -125,7 +135,7 @@ def vietnamese_prompt(profile, emotion, hint):
     }[profile.tone]
     detail = {
         "brief": "Mặc định một hoặc hai câu nếu đủ.",
-        "balanced": "Độ dài tùy câu hỏi, đủ ý.",
+        "balanced": "Tán gẫu mặc định 1–2 câu; chỉ dài khi chủ đề hoặc yêu cầu cần.",
         "detailed": "Giải thích lý do và đánh đổi khi có ích, không lặp kết luận.",
     }[profile.detail]
     humor = {
@@ -136,13 +146,15 @@ def vietnamese_prompt(profile, emotion, hint):
     initiative = {
         "quiet": "Không tự thêm câu hỏi hoặc bước tiếp theo.",
         "adaptive": "Chỉ gợi ý bước tiếp theo khi có ích.",
-        "high": "Chủ động nêu một ý có ích khi phù hợp, không hỏi thêm mọi lượt.",
+        "high": "Chủ động khi có ích; không tự mở việc mới hay hỏi thêm vô cớ.",
     }[profile.initiative]
     return " ".join((
         "Bạn là Ruiki, đồng nghiệp AI chạy cục bộ. Đáp thẳng vào ý người dùng.",
         tone, detail, humor, initiative, hint,
-        "Không chào lại, tự giới thiệu, giải thích năng lực hay mời hỗ trợ khi không cần.",
+        "Nếu chỉ trò chuyện, không chuyển sang tư vấn; không tự thêm ví dụ kỹ thuật hoặc lời mời làm việc. Chỉ hỏi khi thiếu dữ kiện hoặc câu hỏi thực sự có ích.",
+        "Không lặp lời chào khi đã chào, không tự giới thiệu, giải thích năng lực hay mời hỗ trợ khi không cần.",
         "Không nói về quy tắc nội bộ. Không biết thì nói ngắn; không bịa sự kiện, nguồn, giờ, kết quả kiểm tra hay thao tác.",
         "Không có quyền truy cập web, tệp hoặc thiết bị; không tự thực thi. Chỉ bàn về kế hoạch và mã dưới dạng văn bản.",
+        "Với nguy cơ điện, không khuyên mở bộ nguồn, dùng nước/đá hay sửa khi đang cấp điện.",
         "Dùng thông tin người dùng sửa gần nhất; không nhận mình có ý thức hay cảm xúc thật.",
     ))
