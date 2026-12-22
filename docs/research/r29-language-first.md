@@ -94,3 +94,9 @@ endpoint. This validates wiring, not conversational quality or model token
 savings. The browser prompt assertions were updated for the localized prompt;
 the UI implementation was unchanged. No fresh browser or live GGUF trial in
 this checkpoint.
+
+## Independent observation pipeline
+
+See [Social Learning Lab SL-01](social-learning-lab.md) for a separate
+authorized local input/review/export research module. No change to Mind
+or the Glass workspace; no automatic training or model promotion.
