@@ -62,3 +62,17 @@ paired preferences and failures. No training or model replacement authorized.
 Static and mock HTTP checks test cue labels, prompt routing, session register,
 single inference calls, no execution, blinded A/B, and failure abort. Python 3.13 Linux full regression: 638 run, 623 passed, 15 skipped, 0 failures/errors (66.040 s). Nine new CP-05 tests passed; existing language tests 10/10. No model quality claims. No real
 llama-server or Windows inference run performed by the assistant.
+
+## CP-05.1 — controlled failure evidence
+A live Windows A/B trial stopped at MODEL_OUTPUT_LIMIT before creating a
+review. The runner now records the failed turn (no partial reply), retains any
+successful preceding turns, and marks later turns in that arm
+NOT_RUN_AFTER_ERROR. It runs the other arm and independent cases after this
+specific error, with no retry. Other errors stop the trial and retain available
+evidence; a failed subprocess cannot establish its last attempted turn.
+`review.json`, `owner-key.json`, and `run-status.json` are written after the
+controlled run. Incomplete cases have comparable=false; do not score them as
+complete comparisons or discard their failure rate. Exit 0: complete, 2:
+completed with model limits, 1: stopped. Read the review before the mapping.
+Preflight failure, abrupt process termination or disk errors can still prevent
+report creation. No changes to token limits, model, prompt, UI or datasets.

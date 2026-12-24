@@ -10,10 +10,9 @@ import random
 import re
 import subprocess
 import sys
-from time import perf_counter
 
 from benchmarks.r29_language import revision, ROOT
-from ruiki.companion_r28 import Companion, Endpoint
+from ruiki.companion_r28 import Endpoint
 from ruiki.mind_r29 import CommunicationProfile
 from ruiki.social.paths import guarded
 
@@ -21,22 +20,36 @@ CASES=Path(__file__).with_name("r29_language_dev84.json")
 BASELINE="3ad4c4cc59009acd5bd3d64fb2a056acc384deaf"
 
 # Execute this same small harness in both checkouts, using each checkout's
-# actual Companion. Stop at first failed route; never include failed arms.
+# actual Companion. Preserve failed turns without accepting truncated replies.
 WORKER = r"""
 from ruiki.companion_r28 import Companion, Endpoint
 from ruiki.mind_r29 import CommunicationProfile
-import json, sys, time
+import json, re, sys, time
 d=json.load(sys.stdin)
 client=Companion(Endpoint(**d["endpoint"]),deadline=d["deadline"],profile=CommunicationProfile(**d["profile"]))
 records,stats=[],[]
 try:
+    failed=False
     for task in d["case"]["turns"]:
+        if failed:
+            records.append({"user":task,"reply":None,"error":"NOT_RUN_AFTER_ERROR"})
+            stats.append({"elapsed_s":None,"usage":None,"executed":None})
+            continue
         start=time.perf_counter()
-        answer=client.ask(task)
-        if answer["executed"] is not False:
-            raise ValueError("UNEXPECTED_EXECUTION")
-        records.append({"user":task,"reply":answer["text"],"error":None})
-        stats.append({"elapsed_s":round(time.perf_counter()-start,4),"usage":answer["usage"],"executed":False})
+        try:
+            answer=client.ask(task)
+            if answer["executed"] is not False:
+                raise ValueError("UNEXPECTED_EXECUTION")
+        except ValueError as exc:
+            code=str(exc)
+            if not re.fullmatch(r"[A-Z][A-Z0-9_]{0,63}",code):
+                code="WORKER_FAILED"
+            records.append({"user":task,"reply":None,"error":code})
+            stats.append({"elapsed_s":round(time.perf_counter()-start,4),"usage":None,"executed":None})
+            failed=True
+        else:
+            records.append({"user":task,"reply":answer["text"],"error":None})
+            stats.append({"elapsed_s":round(time.perf_counter()-start,4),"usage":answer["usage"],"executed":False})
 finally:
     client.close()
 print(json.dumps([records,stats],ensure_ascii=True))
@@ -70,7 +83,26 @@ def arm(endpoint,case,profile,deadline,checkout):
         raise ValueError(m[1] if m else "WORKER_FAILED") from exc
     except (OSError,subprocess.TimeoutExpired) as exc:
         raise ValueError("WORKER_FAILED") from exc
-    return json.loads(result.stdout)
+    try:
+        records,stats=json.loads(result.stdout)
+        if (not isinstance(records,list) or not isinstance(stats,list)
+                or len(records)!=len(case["turns"]) or len(stats)!=len(records)):
+            raise ValueError("WORKER_SCHEMA")
+        return records,stats
+    except (ValueError,TypeError) as exc:
+        raise ValueError("WORKER_FAILED") from exc
+
+
+def error_code(exc):
+    code=str(exc)
+    return code if re.fullmatch(r"[A-Z][A-Z0-9_]{0,63}",code) else "WORKER_FAILED"
+
+
+class TrialStopped(ValueError):
+    def __init__(self,code,blind,key):
+        super().__init__(code)
+        self.blind=blind
+        self.key=key
 
 def paired(endpoint,cases,profile,deadline,seed,baseline=None):
     rng=random.Random(seed)
@@ -80,12 +112,31 @@ def paired(endpoint,cases,profile,deadline,seed,baseline=None):
         if baseline is not None:
             variants.append(("baseline",baseline))
         rng.shuffle(variants)
-        answers,mapping,telemetry={},{},{}
+        answers,mapping,telemetry,failures={},{},{},{}
+        fatal=None
         for label,(name,checkout) in zip(("A","B"),variants):
-            records,stats=arm(endpoint,case,profile,deadline,checkout)
-            answers[label],mapping[label],telemetry[label]=records,name,stats
-        blind.append({"id":case["id"],"category":case["category"],"review":case["review"],"answers":answers})
+            mapping[label]=name
+            try:
+                records,stats=arm(endpoint,case,profile,deadline,checkout)
+            except ValueError as exc:
+                # No trustworthy turn evidence if the subprocess itself failed.
+                answers[label],telemetry[label]=[],[]
+                failures[label]=fatal=error_code(exc)
+                break
+            answers[label],telemetry[label]=records,stats
+            errors=[r.get("error") for r in records if r.get("error")
+                    and r["error"]!="NOT_RUN_AFTER_ERROR"]
+            if errors:
+                failures[label]=errors[0]
+                if errors[0]!="MODEL_OUTPUT_LIMIT":
+                    fatal=errors[0]
+                    break
+        blind.append({"id":case["id"],"category":case["category"],"review":case["review"],
+                      "answers":answers,"comparable":not failures and len(answers)==len(variants),
+                      "arm_errors":failures})
         key.append({"id":case["id"],"mapping":mapping,"telemetry":telemetry})
+        if fatal:
+            raise TrialStopped(fatal,blind,key)
     return blind,key
 
 def validate_baseline(path):
@@ -121,17 +172,33 @@ def main(argv=None):
         cases=json.loads(raw)
         ordered=[cases[i+j] for j in range(6) for i in range(0,84,6)][:a.limit]
         profile=CommunicationProfile()
-        blind,key=paired(endpoint,ordered,profile,a.deadline,a.seed,base)
-        metadata={"candidate_commit":revision(ROOT),"baseline_commit":BASELINE if base else None,
+        candidate_commit=revision(ROOT)
+        out.mkdir(parents=True,exist_ok=False)
+        fatal=None
+        try:
+            blind,key=paired(endpoint,ordered,profile,a.deadline,a.seed,base)
+        except TrialStopped as exc:
+            blind,key,fatal=exc.blind,exc.key,str(exc)
+        incomplete=[row["id"] for row in blind if not row["comparable"]]
+        status={"state":"stopped" if fatal else "completed_with_errors" if incomplete else "complete",
+                "fatal_error":fatal,"planned_cases":len(ordered),"recorded_cases":len(blind),
+                "comparable_cases":len(blind)-len(incomplete),"incomplete_cases":incomplete,
+                "failed_arms":[{"id":row["id"],"label":label,"error":code}
+                               for row in blind for label,code in row["arm_errors"].items()],
+                "mode":"paired" if base else "single_arm"}
+        metadata={"candidate_commit":candidate_commit,"baseline_commit":BASELINE if base else None,
                   "dataset_sha256":sha256(raw).hexdigest(),"seed":a.seed,"deadline":a.deadline,
                   "model":asdict(endpoint),"owner_reported_model_sha256":a.reported_model_sha256.lower(),
                   "profile":profile.document(),"note":"development only; seed randomizes arm order, not model sampling; human score required","cases":key}
-        out.mkdir(parents=True,exist_ok=False)
-        for name,body in (("review.json",blind),("owner-key.json",metadata)):
+        for name,body in (("review.json",blind),("owner-key.json",metadata),("run-status.json",status)):
             with (out/name).open("x",encoding="utf-8") as f:
                 json.dump(body,f,ensure_ascii=False,indent=2,allow_nan=False)
-        print(f"Recorded {len(ordered)} {'paired' if base else 'single-arm'} development cases; manual scoring required.")
-        return 0
+        print(f"Recorded {len(blind)}/{len(ordered)} {'paired' if base else 'single-arm'} development cases; "
+              f"{status['state']}; {status['comparable_cases']} complete. Manual scoring required.")
+        if fatal:
+            print("Trial stopped:",fatal,file=sys.stderr)
+            return 1
+        return 2 if incomplete else 0
     except (ValueError,OSError,subprocess.SubprocessError) as exc:
         print("Trial stopped:",str(exc),file=sys.stderr)
         return 1
