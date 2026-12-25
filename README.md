@@ -4,7 +4,13 @@
 
 Ruiki is a research project for a personal, multidisciplinary, local-first AI assistant. Its objective is to distill reusable principles and skills, retrieve and compose them under resource constraints, and retain new skills only after verification.
 
-**Status:** Research core preview 0.1.0a1. Importable Python package and synthetic demo; no production application, real-model quality or target-hardware performance claim yet.
+> **Tình trạng dự án · 26/12/2026**  
+> Hướng phát triển hiện tại của Ruiki đã đi vào bế tắc. Dự án đang xem xét phương án xây dựng lại Ruiki từ đầu. Toàn bộ dữ liệu cũ, mã nguồn và kết quả thử nghiệm sẽ được giữ lại để tham khảo.
+>
+> **Project status · 26 December 2026**  
+> Ruiki’s current development approach has reached an impasse. We are exploring a rebuild from scratch. We will retain all existing data, source code and experimental results for reference.
+
+**Previous research preview:** 0.1.0a1. Importable Python package and synthetic demo; no production application, real-model quality or target-hardware performance claim yet.
 
 Run from the repository root with Python 3.13 (tested) and SQLite FTS5:
 
