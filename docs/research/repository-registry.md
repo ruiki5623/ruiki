@@ -1,4 +1,4 @@
-# Ruiki — Research lead pool (275 candidates)
+# Ruiki — Research lead pool (276 candidates)
 
 > **2026-12-06 research reset:** Priority labels and prior source-verification counts below are historical, not a current selection decision. See [Research reset v2](research-reset-v2.md) for problem-first evidence and experiment ordering. No entries are approved dependencies. Original IDs are preserved for provenance.
 
@@ -489,3 +489,12 @@ Use synthetic workspaces, pinned sources, license and security review, bounded r
 | R275 | [msitarzewski/openstudio](https://github.com/msitarzewski/openstudio) | Authorized local audio-to-transcript input for SL-04; compare R054/R181/R265 | E2-partial, MIT; STUDY only; no automatic download/build, recording or external calls |
 
 No new IDs in historical R29 snapshot. R-series total 275, F-series 12 separate. No runtime/model/UI/baseline modifications.
+
+
+## 24 — Personal AI interaction and execution (2026-12-30)
+
+| ID | Repository | Research hypothesis | Status |
+|---|---|---|---|
+| R276 | [codeWithNitish01/OpenUltron](https://github.com/codeWithNitish01/OpenUltron) | Voice interaction, desktop execution and local-first assistant integration; compare R201/R203/R035 and existing Ruiki interfaces | E0 — repository identity confirmed via GitHub metadata; study only; source, license, offline operation, Windows compatibility and resource costs not yet verified |
+
+Registration only. No dependency approval, installation, code reuse or runtime changes. Current totals: 276 R-series entries and 12 separate F-series sources (288 research entries).
